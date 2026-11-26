@@ -17,21 +17,40 @@ import {
   Sparkles,
   Loader2,
   ShieldCheck,
+  Coins,
 } from 'lucide-react'
-import type { Profile, Conversation, Message } from '@/types/database'
+import type { Profile, Conversation, Message, Gift } from '@/types/database'
+import { GiftDrawer } from '@/components/gifts/GiftDrawer'
+import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
+import { useOnlineIds } from '@/contexts/PresenceContext'
 
 interface ChatRoomProps {
   conversation: Conversation
   currentUserId: string
   currentUserGender: 'male' | 'female'
+  currentUserProfile?: Profile | null
   partner: Profile
   initialMessages: Message[]
 }
+
+const FEMININE_GIFTS = new Set([
+  'sucette',
+  'glace',
+  'rose',
+  'bague',
+  'robe de soirée',
+  'voiture de sport',
+  'croisière',
+  'couronne',
+  'île paradisiaque',
+  'grande roue',
+])
 
 export const ChatRoom: React.FC<ChatRoomProps> = ({
   conversation: initialConv,
   currentUserId,
   currentUserGender,
+  currentUserProfile,
   partner,
   initialMessages,
 }) => {
@@ -45,11 +64,19 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   const [isUnlocking, setIsUnlocking] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
+  // Gestion des cadeaux
+  const [isGiftDrawerOpen, setIsGiftDrawerOpen] = useState(false)
+  const [isSendingGift, setIsSendingGift] = useState(false)
+  const [currentUserBalance, setCurrentUserBalance] = useState<number>(
+    Math.floor(Number(currentUserProfile?.token_balance ?? 0))
+  )
+
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const displayName = partner.first_name || 'Utilisateur'
-  const isOccupied = partner.in_call || partner.status === 'busy' || partner.status === 'in_call'
-  const isOnline = partner.status === 'online' && !isOccupied
+  const onlineIds = useOnlineIds()
+  const isOccupied = isProfileOccupied(partner, onlineIds)
+  const isOnline = isProfileOnline(partner, onlineIds)
 
   const isMan = currentUserGender === 'male'
   const isUnlocked = !isMan || conversation.is_unlocked_by_man
@@ -62,6 +89,48 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   useEffect(() => {
     scrollToBottom('auto')
   }, [scrollToBottom])
+
+  // Synchronisation du solde de l'utilisateur en direct
+  useEffect(() => {
+    if (!currentUserId) return
+
+    async function fetchBalance() {
+      const { data } = await supabase
+        .from('profiles')
+        .select('token_balance')
+        .eq('id', currentUserId)
+        .single()
+
+      if (data && typeof data.token_balance === 'number') {
+        setCurrentUserBalance(Math.floor(data.token_balance))
+      }
+    }
+
+    fetchBalance()
+
+    const balanceChannel = supabase
+      .channel(`profile-balance-${currentUserId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'profiles',
+          filter: `id=eq.${currentUserId}`,
+        },
+        (payload) => {
+          const updated = payload.new as Profile
+          if (updated && updated.token_balance !== undefined) {
+            setCurrentUserBalance(Math.floor(Number(updated.token_balance)))
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(balanceChannel)
+    }
+  }, [currentUserId, supabase])
 
   // Marquer immédiatement les messages comme lus dès l'entrée dans la conversation
   useEffect(() => {
@@ -142,7 +211,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
     }
   }, [conversation.id, currentUserId, scrollToBottom, supabase])
 
-  // Envoi de message
+  // Envoi de message texte ordinaire
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
     const content = inputText.trim()
@@ -164,6 +233,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           sender_id: currentUserId,
           receiver_id: partner.id,
           content,
+          message_type: 'text',
           is_read: false,
         })
         .select()
@@ -187,13 +257,50 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
     }
   }
 
+  // Envoi d'un cadeau via RPC atomique send_gift
+  const handleSendGift = async (gift: Gift) => {
+    if (isSendingGift) return
+    setIsSendingGift(true)
+
+    try {
+      const { data, error } = await supabase.rpc('send_gift', {
+        p_receiver_id: partner.id,
+        p_gift_id: gift.id,
+      })
+
+      if (error) {
+        setToastMessage(`Erreur : ${error.message}`)
+        throw new Error(error.message)
+      }
+
+      const res = data as {
+        success?: boolean
+        message?: string
+        new_balance?: number
+      } | null
+
+      if (res?.new_balance !== undefined) {
+        setCurrentUserBalance(Math.floor(Number(res.new_balance)))
+      }
+
+      setIsGiftDrawerOpen(false)
+      setToastMessage(`Cadeau ${gift.name} ${gift.emoji} envoyé avec succès !`)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Erreur lors de l'envoi du cadeau."
+      setToastMessage(msg)
+      throw err
+    } finally {
+      setIsSendingGift(false)
+    }
+  }
+
   // Déblocage par l'homme (règle asymétrique)
   const handleUnlockConversation = async () => {
     if (isUnlocking) return
     setIsUnlocking(true)
 
     try {
-      const { data, error } = await supabase.rpc('unlock_conversation', {
+      const { error } = await supabase.rpc('unlock_conversation', {
         p_conversation_id: conversation.id,
       })
 
@@ -215,16 +322,16 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-dvh h-screen max-w-md mx-auto bg-[#0D0B0B] text-stone-100 overflow-hidden relative">
+    <div className="flex flex-col h-dvh h-screen max-w-md mx-auto bg-[var(--app-bg)] text-[var(--app-text-primary)] overflow-hidden relative transition-colors duration-200">
       {/* Toast de notification */}
       {toastMessage && (
         <div className="fixed top-4 inset-x-4 max-w-sm mx-auto z-50 animate-in fade-in slide-in-from-top duration-300">
-          <div className="p-3 rounded-2xl bg-stone-900 border border-[#E05A47]/60 text-white text-xs flex items-center justify-between shadow-2xl backdrop-blur-md">
+          <div className="p-3 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-primary)]/60 text-[var(--app-text-primary)] text-xs flex items-center justify-between shadow-2xl backdrop-blur-md">
             <span>{toastMessage}</span>
             <button
               type="button"
               onClick={() => setToastMessage(null)}
-              className="text-stone-400 hover:text-white ml-2 text-sm font-bold"
+              className="text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] ml-2 text-sm font-bold"
             >
               ✕
             </button>
@@ -233,11 +340,11 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
       )}
 
       {/* En-tête de la discussion */}
-      <header className="sticky top-0 z-30 bg-[#0D0B0B]/90 backdrop-blur-xl px-4 py-3 border-b border-stone-800 flex items-center justify-between gap-3 shrink-0">
+      <header className="sticky top-0 z-30 bg-[var(--app-header-bg)] backdrop-blur-xl px-4 py-3 border-b border-[var(--app-border)] flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/messages"
-            className="w-9 h-9 rounded-full bg-stone-900 border border-stone-800 flex items-center justify-center text-stone-300 hover:text-white hover:bg-stone-800 transition-all cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-full bg-[var(--app-surface)] border border-[var(--app-border)] flex items-center justify-center text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] hover:border-[var(--app-border-hover)] transition-all cursor-pointer shrink-0"
             aria-label="Retour aux messages"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -245,7 +352,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
 
           {/* Photo & Statut */}
           <div className="relative w-10 h-10 rounded-full shrink-0">
-            <div className="w-full h-full rounded-full overflow-hidden border border-stone-700 bg-stone-800">
+            <div className="w-full h-full rounded-full overflow-hidden border border-[var(--app-border)] bg-[var(--app-surface)]">
               {partner.avatar_url ? (
                 <Image
                   src={partner.avatar_url}
@@ -255,14 +362,17 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full bg-gradient-to-tr from-[#E05A47]/40 to-[#F59E0B]/40 flex items-center justify-center text-sm font-bold text-white">
+                <div
+                  style={{ background: 'var(--app-button-gradient)' }}
+                  className="w-full h-full flex items-center justify-center text-sm font-bold text-white"
+                >
                   {displayName.charAt(0).toUpperCase()}
                 </div>
               )}
             </div>
 
             <span
-              className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#0D0B0B] ${
+              className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[var(--app-bg)] ${
                 isOccupied
                   ? 'bg-rose-500'
                   : isOnline
@@ -274,11 +384,11 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
 
           {/* Nom et statut textuel */}
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-white truncate flex items-center gap-1.5">
+            <h2 className="text-sm font-bold text-[var(--app-text-primary)] truncate flex items-center gap-1.5">
               <span>{displayName}</span>
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             </h2>
-            <p className="text-[10px] text-stone-400 flex items-center gap-1">
+            <p className="text-[10px] text-[var(--app-text-muted)] flex items-center gap-1">
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
                   isOccupied
@@ -300,7 +410,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           <button
             type="button"
             onClick={() => router.push('/discover')}
-            className="w-9 h-9 rounded-full bg-stone-900 border border-stone-800 text-stone-300 hover:text-[#E05A47] hover:border-[#E05A47]/40 flex items-center justify-center transition-all cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-full bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text-secondary)] hover:text-[var(--app-primary)] hover:border-[var(--app-border-hover)] flex items-center justify-center transition-all cursor-pointer shrink-0"
             title="Aller vers la galerie pour appel vidéo"
           >
             <Video className="w-4 h-4" />
@@ -312,14 +422,14 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 overscroll-contain">
         {/* En-tête sécurisé de la conversation */}
         <div className="text-center py-4 space-y-1">
-          <div className="w-12 h-12 rounded-2xl bg-stone-900 border border-stone-800 mx-auto flex items-center justify-center text-stone-500 mb-2">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] mx-auto flex items-center justify-center text-[var(--app-text-muted)] mb-2 shadow-sm">
             <Sparkles className="w-5 h-5 text-amber-400" />
           </div>
-          <p className="text-xs font-semibold text-stone-300">
+          <p className="text-xs font-semibold text-[var(--app-text-secondary)]">
             Conversation privée avec {displayName}
           </p>
-          <p className="text-[10px] text-stone-500 max-w-xs mx-auto">
-            Les messages sont transmis instantanément en toute sécurité.
+          <p className="text-[10px] text-[var(--app-text-muted)] max-w-xs mx-auto">
+            Les messages et cadeaux sont transmis instantanément en toute sécurité.
           </p>
         </div>
 
@@ -327,17 +437,102 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
         {messages.map((message) => {
           const isMe = message.sender_id === currentUserId
           const time = formatMessageTime(message.created_at)
+          const isGift = message.message_type === 'gift'
 
+          if (isGift) {
+            // Affichage soigné de la bulle spéciale Cadeau
+            const parts = (message.content || '').split(' ')
+            const emoji = parts[0] || '🎁'
+            const giftName = parts.slice(1).join(' ') || message.content
+            const isFem = FEMININE_GIFTS.has(giftName.toLowerCase().trim())
+            const actionText = isMe
+              ? `${giftName} envoyé${isFem ? 'e' : ''}`
+              : `${giftName} reçu${isFem ? 'e' : ''}`
+
+            return (
+              <div
+                key={message.id}
+                className={`flex flex-col my-2 ${isMe ? 'items-end' : 'items-start'}`}
+              >
+                <div
+                  className={`max-w-[85%] rounded-3xl p-3.5 shadow-2xl border transition-all ${
+                    isMe
+                      ? 'bg-gradient-to-br from-[#261711] via-[#1C120D] to-[#120B08] border-amber-500/50 shadow-amber-950/40 rounded-br-xs'
+                      : 'bg-gradient-to-br from-[#24111C] via-[#1A0C14] to-[#12070E] border-rose-500/50 shadow-rose-950/40 rounded-bl-xs'
+                  }`}
+                >
+                  {/* Badge titre */}
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <span className="text-xs">✨</span>
+                    <span
+                      className={`text-[10px] font-black uppercase tracking-wider ${
+                        isMe ? 'text-amber-400' : 'text-pink-400'
+                      }`}
+                    >
+                      {isMe ? 'Cadeau envoyé' : 'Cadeau reçu'}
+                    </span>
+                  </div>
+
+                  {/* Bloc visuel emoji + nom */}
+                  <div className="flex items-center gap-3 my-1">
+                    <div
+                      className={`w-13 h-13 rounded-2xl flex items-center justify-center shrink-0 border shadow-inner ${
+                        isMe
+                          ? 'bg-amber-500/15 border-amber-500/30'
+                          : 'bg-pink-500/15 border-pink-500/30'
+                      }`}
+                    >
+                      <span className="text-3xl filter drop-shadow-md">
+                        {emoji}
+                      </span>
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-black text-white leading-tight">
+                        {emoji} {actionText}
+                      </p>
+                      <p className="text-[10px] text-stone-300 mt-0.5 truncate">
+                        {isMe ? `Pour ${displayName}` : `De la part de ${displayName}`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Heure et statut */}
+                  <div
+                    className={`flex items-center justify-end gap-1 mt-2 pt-1.5 border-t text-[9px] ${
+                      isMe
+                        ? 'border-amber-500/20 text-amber-200/70'
+                        : 'border-pink-500/20 text-pink-200/70'
+                    }`}
+                  >
+                    <span>{time}</span>
+                    {isMe && (
+                      <span>
+                        {message.is_read ? (
+                          <CheckCheck className="w-3 h-3 text-amber-400" />
+                        ) : (
+                          <Check className="w-3 h-3 text-amber-400/70" />
+                        )}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )
+          }
+
+          // Message texte standard
           return (
             <div
               key={message.id}
               className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
             >
               <div
+                style={isMe ? { background: 'var(--app-button-gradient)' } : undefined}
                 className={`max-w-[78%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed break-words shadow-md ${
                   isMe
-                    ? 'bg-gradient-to-tr from-[#E05A47] to-[#EA580C] text-white rounded-br-xs'
-                    : 'bg-stone-900 border border-stone-800 text-stone-100 rounded-bl-xs'
+                    ? 'text-white rounded-br-xs'
+                    : 'bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text-primary)] rounded-bl-xs'
                 }`}
               >
                 <p className="whitespace-pre-wrap">{message.content}</p>
@@ -345,7 +540,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                 {/* Heure et accusé de lecture */}
                 <div
                   className={`flex items-center justify-end gap-1 mt-1 text-[9px] ${
-                    isMe ? 'text-white/80' : 'text-stone-400'
+                    isMe ? 'text-white/80' : 'text-[var(--app-text-muted)]'
                   }`}
                 >
                   <span>{time}</span>
@@ -368,15 +563,15 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
       </div>
 
       {/* Pied de page : RÈGLE ASYMÉTRIQUE DE PAIEMENT / CHAMP DE SAISIE */}
-      <footer className="p-3 border-t border-stone-800 bg-[#0D0B0B]/95 backdrop-blur-xl shrink-0 safe-area-bottom">
+      <footer className="p-3 border-t border-[var(--app-border)] bg-[var(--app-nav-bg)] backdrop-blur-xl shrink-0 safe-area-bottom">
         {!isUnlocked ? (
           /* ÉTAT BLOQUÉ : L'homme doit débloquer pour écrire */
-          <div className="p-3.5 rounded-2xl bg-gradient-to-b from-stone-900 to-[#141111] border border-amber-500/30 text-center space-y-3 shadow-xl">
+          <div className="p-3.5 rounded-2xl bg-[var(--app-surface)] border border-amber-500/30 text-center space-y-3 shadow-xl">
             <div className="flex items-center justify-center gap-2 text-amber-400 text-xs font-bold">
               <Lock className="w-4 h-4" />
               <span>Discussion non débloquée</span>
             </div>
-            <p className="text-[11px] text-stone-300 leading-relaxed max-w-xs mx-auto">
+            <p className="text-[11px] text-[var(--app-text-secondary)] leading-relaxed max-w-xs mx-auto">
               Vous pouvez lire les messages de {displayName}. Débloquez la discussion pour
               lui répondre et discuter en illimité.
             </p>
@@ -385,7 +580,8 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
               type="button"
               onClick={handleUnlockConversation}
               disabled={isUnlocking}
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-tr from-[#E05A47] to-[#F59E0B] text-white text-xs font-bold shadow-lg shadow-red-950/60 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              style={{ background: 'var(--app-button-gradient)' }}
+              className="w-full py-2.5 px-4 rounded-xl text-white text-xs font-bold shadow-lg shadow-black/30 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isUnlocking ? (
                 <>
@@ -399,40 +595,86 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                 </>
               )}
             </button>
-            <p className="text-[10px] text-stone-500">
+
+            {/* Bouton cadeau accessible même si la discussion n'est pas encore débloquée */}
+            {isMan && (
+              <button
+                type="button"
+                onClick={() => setIsGiftDrawerOpen(true)}
+                className="w-full py-2 px-3 rounded-xl bg-[var(--app-bg)] border border-amber-500/40 text-amber-300 hover:border-amber-400 text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md"
+              >
+                <span className="text-base">🎁</span>
+                <span>Lui offrir un cadeau</span>
+              </button>
+            )}
+
+            <p className="text-[10px] text-[var(--app-text-muted)]">
               Paiement unique par personne — Échanges illimités après déblocage
             </p>
           </div>
         ) : (
           /* ÉTAT DÉBLOQUÉ : Champ de saisie actif */
-          <form
-            onSubmit={handleSendMessage}
-            className="flex items-center gap-2 bg-stone-900/90 border border-stone-800 rounded-2xl p-1.5 focus-within:border-[#E05A47]/60 transition-all"
-          >
-            <input
-              type="text"
-              placeholder={`Écrire à ${displayName}...`}
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              disabled={isSending}
-              className="flex-1 bg-transparent px-3 py-1.5 text-xs text-stone-100 placeholder:text-stone-500 focus:outline-none"
-            />
-
-            <button
-              type="submit"
-              disabled={!inputText.trim() || isSending}
-              className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#E05A47] to-[#F59E0B] text-white flex items-center justify-center shadow-md shadow-red-950/50 hover:scale-105 active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:hover:scale-100 disabled:cursor-not-allowed shrink-0"
-              aria-label="Envoyer"
+          <div className="space-y-2">
+            <form
+              onSubmit={handleSendMessage}
+              className="flex items-center gap-2 bg-[var(--app-surface)] border border-[var(--app-border)] rounded-2xl p-1.5 focus-within:border-[var(--app-primary)] transition-all shadow-sm"
             >
-              {isSending ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Send className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </form>
+              <input
+                type="text"
+                placeholder={`Écrire à ${displayName}...`}
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                disabled={isSending}
+                className="flex-1 bg-transparent px-3 py-1.5 text-xs text-[var(--app-text-primary)] placeholder:text-[var(--app-text-muted)] focus:outline-none"
+              />
+
+              <button
+                type="submit"
+                disabled={!inputText.trim() || isSending}
+                style={{ background: 'var(--app-button-gradient)' }}
+                className="w-8 h-8 rounded-xl text-white flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:hover:scale-100 disabled:cursor-not-allowed shrink-0"
+                aria-label="Envoyer"
+              >
+                {isSending ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </form>
+
+            {/* Bouton icône cadeau 🎁 SOUS la zone de texte, à gauche (visible UNIQUEMENT pour l'homme, MASQUÉ pour la femme) */}
+            {isMan && (
+              <div className="flex items-center justify-between px-1">
+                <button
+                  type="button"
+                  onClick={() => setIsGiftDrawerOpen(true)}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-rose-500/20 border border-amber-500/40 text-amber-400 hover:border-amber-400 text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer group"
+                >
+                  <span className="text-base group-hover:scale-125 transition-transform">🎁</span>
+                  <span>Envoyer un cadeau</span>
+                </button>
+
+                <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--app-text-secondary)] bg-[var(--app-surface)] px-2.5 py-1 rounded-full border border-[var(--app-border)] shadow-sm">
+                  <Coins className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="text-amber-400 font-bold">{currentUserBalance}</span>
+                  <span className="text-[var(--app-text-muted)] text-[10px]">tokens</span>
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </footer>
+
+      {/* Tiroir de cadeaux (GiftDrawer) */}
+      <GiftDrawer
+        isOpen={isGiftDrawerOpen}
+        onClose={() => setIsGiftDrawerOpen(false)}
+        onSendGift={handleSendGift}
+        currentUserBalance={currentUserBalance}
+        receiverName={displayName}
+        isSending={isSendingGift}
+      />
     </div>
   )
 }

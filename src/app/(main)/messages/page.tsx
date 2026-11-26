@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { BottomNav } from '@/components/navigation/BottomNav'
 import { SignOutButton } from '@/components/auth/SignOutButton'
 import { ConversationRow } from '@/components/messaging/ConversationRow'
+import { useTheme } from '@/contexts/ThemeContext'
 import {
   MessageCircle,
   Sparkles,
@@ -258,11 +259,13 @@ function MessagesContent() {
     return conversations.reduce((acc, curr) => acc + curr.unreadCount, 0)
   }, [conversations])
 
+  const { currentTheme } = useTheme()
+
   if (isLoading || isCreatingConv) {
     return (
-      <div className="min-h-screen bg-[#0D0B0B] text-stone-100 flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-8 h-8 text-[#E05A47] animate-spin" />
-        <p className="text-xs text-stone-400 font-medium tracking-wide">
+      <div className="min-h-screen bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col items-center justify-center gap-3">
+        <Loader2 className="w-8 h-8 text-[var(--app-primary)] animate-spin" />
+        <p className="text-xs text-[var(--app-text-muted)] font-medium tracking-wide">
           {isCreatingConv ? 'Ouverture de la discussion...' : 'Chargement de vos conversations...'}
         </p>
       </div>
@@ -270,25 +273,28 @@ function MessagesContent() {
   }
 
   return (
-    <main className="min-h-screen w-full max-w-md mx-auto bg-[#0D0B0B] text-stone-100 flex flex-col relative pb-32 sm:pb-36">
-      {/* Halos lumineux d'ambiance */}
-      <div className="absolute top-0 -right-20 w-72 h-72 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
+    <main className="min-h-screen w-full max-w-md mx-auto bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col relative pb-32 sm:pb-36 transition-colors duration-200">
+      {/* Halos lumineux d'ambiance adaptés au thème */}
+      <div className="absolute top-0 -right-20 w-72 h-72 bg-[var(--app-halo-1)] rounded-full blur-3xl pointer-events-none" />
 
       {/* En-tête */}
-      <header className="sticky top-0 z-30 bg-[#0D0B0B]/85 backdrop-blur-md px-5 pt-4 pb-3 border-b border-stone-800/80 space-y-3">
+      <header className="sticky top-0 z-30 bg-[var(--app-header-bg)] backdrop-blur-md px-5 pt-4 pb-3 border-b border-[var(--app-border)] space-y-3 transition-colors duration-200">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-2xl bg-gradient-to-tr from-[#E05A47] to-[#F59E0B] flex items-center justify-center shadow shadow-red-950/40">
-              <MessageCircle className="w-4 h-4 text-white" />
+            <div
+              className="w-8 h-8 rounded-2xl flex items-center justify-center text-white shadow"
+              style={{ backgroundImage: currentTheme.buttonGradient }}
+            >
+              <MessageCircle className="w-4 h-4" />
             </div>
             <div>
-              <h1 className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-white via-stone-100 to-stone-400 bg-clip-text text-transparent">
+              <h1 className="text-lg font-extrabold tracking-tight text-[var(--app-text-primary)]">
                 Messages
               </h1>
-              <p className="text-[10px] text-stone-400 font-medium flex items-center gap-1.5">
+              <p className="text-[10px] text-[var(--app-text-muted)] font-medium flex items-center gap-1.5">
                 <span>Discussions privées</span>
                 {totalUnreadCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-red-600/20 border border-red-500/40 text-[9px] text-red-400 font-bold">
+                  <span className="px-1.5 py-0.2 rounded-full bg-[var(--app-primary-subtle)] border border-[var(--app-primary)] text-[9px] text-[var(--app-primary)] font-bold">
                     {totalUnreadCount} non lu{totalUnreadCount > 1 ? 's' : ''}
                   </span>
                 )}
@@ -301,19 +307,19 @@ function MessagesContent() {
 
         {/* Barre de recherche */}
         <div className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--app-text-muted)] pointer-events-none" />
           <input
             type="text"
             placeholder="Rechercher parmi vos conversations..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-stone-900/90 border border-stone-800 rounded-xl pl-8 pr-8 py-2 text-xs text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-[#E05A47]/60 transition-all"
+            className="w-full bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl pl-8 pr-8 py-2 text-xs text-[var(--app-text-primary)] placeholder:text-[var(--app-text-muted)] focus:outline-none focus:border-[var(--app-primary)] transition-all shadow-sm"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -337,21 +343,21 @@ function MessagesContent() {
         ) : (
           /* État vide */
           <div className="flex flex-col items-center justify-center py-20 px-4 text-center space-y-4">
-            <div className="w-16 h-16 rounded-3xl bg-stone-900 border border-stone-800 flex items-center justify-center text-stone-500 shadow-inner">
+            <div className="w-16 h-16 rounded-3xl bg-[var(--app-surface)] border border-[var(--app-border)] flex items-center justify-center text-[var(--app-text-muted)] shadow-inner">
               {searchQuery ? (
-                <Search className="w-8 h-8 text-stone-500" />
+                <Search className="w-8 h-8 text-[var(--app-text-muted)]" />
               ) : (
-                <Inbox className="w-8 h-8 text-stone-500" />
+                <Inbox className="w-8 h-8 text-[var(--app-primary)]" />
               )}
             </div>
 
             <div className="space-y-1.5 max-w-xs">
-              <h3 className="text-base font-bold text-stone-200">
+              <h3 className="text-base font-bold text-[var(--app-text-primary)]">
                 {searchQuery
                   ? 'Aucune conversation trouvée'
                   : 'Aucune conversation pour l’instant'}
               </h3>
-              <p className="text-xs text-stone-400 leading-relaxed font-medium">
+              <p className="text-xs text-[var(--app-text-muted)] leading-relaxed font-medium">
                 {searchQuery
                   ? 'Essayez de chercher avec un autre mot ou un autre prénom.'
                   : 'Découvrez des profils dans la galerie pour entamer de nouvelles discussions.'}
@@ -363,7 +369,8 @@ function MessagesContent() {
                 <button
                   type="button"
                   onClick={() => router.push('/discover')}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-tr from-[#E05A47] to-[#F59E0B] text-white text-xs font-bold shadow-lg shadow-red-950/60 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+                  style={{ backgroundImage: currentTheme.buttonGradient }}
                 >
                   <Users className="w-4 h-4" />
                   <span>Explorer la galerie</span>
@@ -384,9 +391,9 @@ export default function MessagesPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#0D0B0B] text-stone-100 flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-8 h-8 text-[#E05A47] animate-spin" />
-          <p className="text-xs text-stone-400 font-medium tracking-wide">
+        <div className="min-h-screen bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col items-center justify-center gap-3">
+          <Loader2 className="w-8 h-8 text-[var(--app-primary)] animate-spin" />
+          <p className="text-xs text-[var(--app-text-muted)] font-medium tracking-wide">
             Chargement de vos conversations...
           </p>
         </div>

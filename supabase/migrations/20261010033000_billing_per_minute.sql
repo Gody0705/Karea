@@ -1,57 +1,26 @@
 -- ==============================================================================
--- KAREA - MIGRATION 20261010033000_BILLING_PER_MINUTE
+-- KAREA - MIGRATION 20261010033000_BILLING_PER_MINUTE (CORRIGÉE V2)
 -- Passage à la facturation PAR MINUTE COMMENCÉE (entiers, anti double-débit)
 -- ==============================================================================
 
--- 1. ARRONDIS DES SOLDES EXISTANTS À L'ENTIER INFÉRIEUR (Bypass temporaire du verrou)
-DO $$
-BEGIN
-    PERFORM set_config('karea.internal_billing', 'true', true);
-    
-    UPDATE public.profiles
-    SET token_balance = FLOOR(token_balance)::BIGINT,
-        earned_tokens = FLOOR(earned_tokens)::BIGINT;
-END $$;
+-- 1. DÉSACTIVATION TEMPORAIRE DU TRIGGER DE PROTECTION POUR AUTORISER L'ALTER TYPE
+DROP TRIGGER IF EXISTS trg_protect_profile_financial_columns ON public.profiles;
 
--- 2. PASSAGE DES COLONNES DE SOLDES EN BIGINT (ENTIERS STRICTS)
+-- 2. ARRONDIS DES SOLDES EXISTANTS À L'ENTIER INFÉRIEUR
+UPDATE public.profiles
+SET token_balance = FLOOR(COALESCE(token_balance, 0))::BIGINT,
+    earned_tokens = FLOOR(COALESCE(earned_tokens, 0))::BIGINT;
+
+-- 3. PASSAGE DES COLONNES DE SOLDES EN BIGINT (ENTIERS STRICTS)
 ALTER TABLE public.profiles 
-    ALTER COLUMN token_balance TYPE BIGINT USING FLOOR(token_balance)::BIGINT,
+    ALTER COLUMN token_balance TYPE BIGINT USING FLOOR(COALESCE(token_balance, 0))::BIGINT,
     ALTER COLUMN token_balance SET DEFAULT 0;
 
 ALTER TABLE public.profiles 
-    ALTER COLUMN earned_tokens TYPE BIGINT USING FLOOR(earned_tokens)::BIGINT,
+    ALTER COLUMN earned_tokens TYPE BIGINT USING FLOOR(COALESCE(earned_tokens, 0))::BIGINT,
     ALTER COLUMN earned_tokens SET DEFAULT 0;
 
--- 3. MISE À JOUR DE LA TABLE TRANSACTIONS (Montants entiers + numéro de minute)
-ALTER TABLE public.transactions 
-    ALTER COLUMN amount TYPE BIGINT USING ROUND(amount)::BIGINT,
-    ALTER COLUMN payee_earnings TYPE BIGINT USING ROUND(payee_earnings)::BIGINT,
-    ALTER COLUMN platform_fee TYPE BIGINT USING ROUND(platform_fee)::BIGINT;
-
--- Ajout de la colonne minute_number si inexistante
-ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS minute_number INTEGER;
-
--- Contrainte de type autorisant 'call_minute'
-DO $$
-BEGIN
-    IF EXISTS (
-        SELECT 1 FROM pg_constraint WHERE conname = 'transactions_type_check'
-    ) THEN
-        ALTER TABLE public.transactions DROP CONSTRAINT transactions_type_check;
-    END IF;
-    ALTER TABLE public.transactions ADD CONSTRAINT transactions_type_check 
-        CHECK (type IN ('call_minute', 'call_per_second', 'call_pickup', 'call_final_reconcile', 'call_final', 'gift', 'unlock', 'admin_credit'));
-EXCEPTION
-    WHEN undefined_table THEN
-        NULL;
-END $$;
-
--- 4. CONTRAINTE UNIQUE ANTI-DOUBLE DÉBIT (session_id + minute_number pour call_minute)
-CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_session_minute_unique 
-ON public.transactions(session_id, minute_number) 
-WHERE (minute_number IS NOT NULL AND type = 'call_minute');
-
--- 5. TRIGGER DE PROTECTION DES COLONNES FINANCIÈRES (Inchangé et actif)
+-- 4. RECRÉATION IMMÉDIATE DU TRIGGER ET DE LA FONCTION DE PROTECTION
 CREATE OR REPLACE FUNCTION public.protect_profile_financial_columns()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -77,9 +46,50 @@ BEFORE UPDATE OF token_balance, earned_tokens ON public.profiles
 FOR EACH ROW
 EXECUTE FUNCTION public.protect_profile_financial_columns();
 
--- 6. ACCEPTATION DE L'APPEL (accept_direct_call)
--- Active l'appel et démarre le chronomètre SANS débiter à l'avance.
--- Le premier débit se fait dès que les flux sont connectés dans la salle vidéo.
+-- 5. MISE À JOUR DE LA TABLE TRANSACTIONS
+-- 5.a Supprimer temporairement la contrainte CHECK(amount > 0) pour gérer les anciennes fractions de tokens (< 0.5)
+ALTER TABLE public.transactions DROP CONSTRAINT IF EXISTS transactions_amount_check;
+
+-- 5.b Arrondir les montants existants (si une ancienne micro-transaction était < 0.5, on lui attribue au minimum 1 pour respecter amount > 0)
+UPDATE public.transactions
+SET amount = GREATEST(1, ROUND(amount)::BIGINT)
+WHERE amount > 0;
+
+-- 5.c Passage en BIGINT
+ALTER TABLE public.transactions 
+    ALTER COLUMN amount TYPE BIGINT USING GREATEST(1, ROUND(amount)::BIGINT),
+    ALTER COLUMN payee_earnings TYPE BIGINT USING ROUND(COALESCE(payee_earnings, 0))::BIGINT,
+    ALTER COLUMN platform_fee TYPE BIGINT USING ROUND(COALESCE(platform_fee, 0))::BIGINT;
+
+-- 5.d Rétablissement de la contrainte CHECK(amount > 0)
+ALTER TABLE public.transactions ADD CONSTRAINT transactions_amount_check CHECK (amount > 0);
+
+-- 5.e Ajout de la colonne minute_number si inexistante
+ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS minute_number INTEGER;
+
+-- 5.f Contrainte de type autorisant 'call_minute'
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'transactions_type_check'
+    ) THEN
+        ALTER TABLE public.transactions DROP CONSTRAINT transactions_type_check;
+    END IF;
+    ALTER TABLE public.transactions ADD CONSTRAINT transactions_type_check 
+        CHECK (type IN ('call_minute', 'call_per_second', 'call_pickup', 'call_final_reconcile', 'call_final', 'gift', 'unlock', 'admin_credit'));
+EXCEPTION
+    WHEN undefined_table THEN
+        NULL;
+END $$;
+
+-- 6. CONTRAINTE UNIQUE ANTI-DOUBLE DÉBIT (session_id + minute_number pour call_minute)
+DROP INDEX IF EXISTS idx_transactions_session_minute_unique;
+CREATE UNIQUE INDEX idx_transactions_session_minute_unique 
+ON public.transactions(session_id, minute_number) 
+WHERE (minute_number IS NOT NULL AND type = 'call_minute');
+
+-- 7. ACCEPTATION DE L'APPEL (accept_direct_call)
+-- Active l'appel SANS débit à la seconde. Le débit de la minute 1 se fait dès connexion dans la salle vidéo.
 CREATE OR REPLACE FUNCTION public.accept_direct_call(p_session_id UUID)
 RETURNS public.call_sessions
 LANGUAGE plpgsql
@@ -119,7 +129,7 @@ BEGIN
 END;
 $$;
 
--- 7. FACTURATION PAR MINUTE COMMENCÉE (process_call_billing_tick)
+-- 8. FACTURATION PAR MINUTE COMMENCÉE (process_call_billing_tick)
 CREATE OR REPLACE FUNCTION public.process_call_billing_tick(
     p_session_id UUID,
     p_elapsed_seconds INTEGER
@@ -305,7 +315,7 @@ BEGIN
 END;
 $$;
 
--- 8. FIN DE L'APPEL (end_direct_call)
+-- 9. FIN DE L'APPEL (end_direct_call)
 CREATE OR REPLACE FUNCTION public.end_direct_call(p_session_id UUID, p_reason TEXT DEFAULT 'ended')
 RETURNS VOID
 LANGUAGE plpgsql
@@ -359,7 +369,7 @@ BEGIN
 END;
 $$;
 
--- 9. FONCTION D'ADMINISTRATION POUR CRÉDITER DES TOKENS ENTIERS (admin_grant_tokens)
+-- 10. FONCTION D'ADMINISTRATION POUR CRÉDITER DES TOKENS ENTIERS (admin_grant_tokens)
 CREATE OR REPLACE FUNCTION public.admin_grant_tokens(
     p_user_id UUID,
     p_amount NUMERIC,
@@ -424,7 +434,7 @@ BEGIN
 END;
 $$;
 
--- 10. SÉCURITÉ ET DROITS D'EXÉCUTION
+-- 11. SÉCURITÉ ET DROITS D'EXÉCUTION
 REVOKE ALL ON FUNCTION public.accept_direct_call(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.accept_direct_call(UUID) TO authenticated;
 
@@ -436,3 +446,26 @@ GRANT EXECUTE ON FUNCTION public.end_direct_call(UUID, TEXT) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.admin_grant_tokens(UUID, NUMERIC, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_grant_tokens(UUID, NUMERIC, TEXT) TO service_role;
+
+-- 12. VÉRIFICATION FINALE DE PRÉSENCE DU TRIGGER
+DO $$
+DECLARE
+    v_found BOOLEAN;
+BEGIN
+    SELECT EXISTS (
+        SELECT 1 
+        FROM pg_trigger 
+        WHERE tgname = 'trg_protect_profile_financial_columns'
+    ) INTO v_found;
+
+    IF v_found THEN
+        RAISE NOTICE 'CONFIRMATION : Le trigger trg_protect_profile_financial_columns est bien actif sur public.profiles.';
+    ELSE
+        RAISE EXCEPTION 'ERREUR : Le trigger trg_protect_profile_financial_columns n''a pas été recréé correctement !';
+    END IF;
+END $$;
+
+SELECT tgname AS trigger_name, relname AS table_name, tgenabled AS trigger_status
+FROM pg_trigger t
+JOIN pg_class c ON t.tgrelid = c.oid
+WHERE tgname = 'trg_protect_profile_financial_columns';

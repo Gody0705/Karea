@@ -8,17 +8,38 @@ import { AuthHeader } from '@/components/auth/AuthHeader'
 import { GoogleButton } from '@/components/auth/GoogleButton'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
+import { useI18n } from '@/components/i18n/I18nProvider'
 import { Mail, Lock, Calendar, AlertCircle } from 'lucide-react'
 import { isAtLeast18YearsOld, getMaxBirthdateAllowed, calculateAge } from '@/lib/utils/age'
+
+const COUNTRIES = [
+  ['CD', '🇨🇩'],
+  ['CI', '🇨🇮'],
+  ['SN', '🇸🇳'],
+  ['CM', '🇨🇲'],
+  ['FR', '🇫🇷'],
+  ['US', '🇺🇸'],
+  ['BE', '🇧🇪'],
+  ['CA', '🇨🇦'],
+  ['CG', '🇨🇬'],
+  ['GA', '🇬🇦'],
+  ['BJ', '🇧🇯'],
+  ['TG', '🇹🇬'],
+  ['ML', '🇲🇱'],
+  ['GN', '🇬🇳'],
+  ['BF', '🇧🇫'],
+] as const
 
 export default function RegisterPage() {
   const router = useRouter()
   const supabase = createClient()
+  const { t } = useI18n()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [birthdate, setBirthdate] = useState('')
+  const [country, setCountry] = useState('CD')
 
   const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -32,9 +53,7 @@ export default function RegisterPage() {
     if (selectedDate) {
       if (!isAtLeast18YearsOld(selectedDate)) {
         const calculatedAge = calculateAge(selectedDate)
-        setAgeError(
-          `Vous devez avoir au moins 18 ans (${calculatedAge >= 0 ? calculatedAge : 0} an(s) détecté(s)). L'inscription est réservée aux adultes.`
-        )
+        setAgeError(t('register.ageErrorDetected', { age: calculatedAge >= 0 ? calculatedAge : 0 }))
       } else {
         setAgeError(null)
       }
@@ -49,18 +68,18 @@ export default function RegisterPage() {
 
     // 1. Validation de l'âge (18 ans minimum)
     if (!birthdate || !isAtLeast18YearsOld(birthdate)) {
-      setAgeError('Vous devez avoir au moins 18 ans pour vous inscrire sur Karea.')
+      setAgeError(t('register.ageError'))
       return
     }
 
     // 2. Vérification des mots de passe
     if (password.length < 6) {
-      setErrorMessage('Le mot de passe doit comporter au moins 6 caractères.')
+      setErrorMessage(t('register.passwordTooShort'))
       return
     }
 
     if (password !== confirmPassword) {
-      setErrorMessage('Les mots de passe ne correspondent pas.')
+      setErrorMessage(t('register.passwordMismatch'))
       return
     }
 
@@ -78,13 +97,14 @@ export default function RegisterPage() {
           emailRedirectTo: `${redirectOrigin}/auth/callback`,
           data: {
             birthdate: birthdate,
+            country: country,
           },
         },
       })
 
       if (error) {
         if (error.message.includes('already registered')) {
-          setErrorMessage('Cette adresse email est déjà utilisée. Connectez-vous plutôt.')
+          setErrorMessage(t('register.emailTaken'))
         } else {
           setErrorMessage(error.message)
         }
@@ -100,7 +120,7 @@ export default function RegisterPage() {
         router.push('/login?message=check_email')
       }
     } catch {
-      setErrorMessage("Une erreur imprévue est survenue lors de l'inscription.")
+      setErrorMessage(t('register.unexpectedError'))
       setIsLoading(false)
     }
   }
@@ -112,21 +132,18 @@ export default function RegisterPage() {
       <div className="absolute -bottom-32 -left-32 w-72 h-72 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative z-10 w-full">
-        <AuthHeader
-          title="Créer un compte Karea"
-          subtitle="Rejoignez la première communauté de rencontres par appel vidéo en Afrique"
-        />
+        <AuthHeader title={t('register.title')} subtitle={t('register.subtitle')} />
 
         {/* Bouton Google OAuth */}
         <div className="mb-6">
-          <GoogleButton text="S'inscrire avec Google" />
+          <GoogleButton text={t('register.google')} />
         </div>
 
         {/* Séparateur */}
         <div className="relative flex items-center justify-center my-6">
           <div className="border-t border-stone-800 w-full" />
-          <span className="bg-[#0D0B0B] px-3 text-xs text-stone-500 uppercase tracking-wider font-medium">
-            ou avec votre email
+          <span className="bg-[#0D0B0B] px-3 text-xs text-stone-500 uppercase tracking-wider font-medium whitespace-nowrap rtl:tracking-normal">
+            {t('auth.orEmail')}
           </span>
           <div className="border-t border-stone-800 w-full" />
         </div>
@@ -141,9 +158,9 @@ export default function RegisterPage() {
           )}
 
           <Input
-            label="Adresse email"
+            label={t('auth.emailLabel')}
             type="email"
-            placeholder="votre.email@exemple.com"
+            placeholder={t('auth.emailPlaceholder')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -153,22 +170,43 @@ export default function RegisterPage() {
           {/* Date de naissance avec contrainte stricte des 18 ans */}
           <div className="space-y-1">
             <Input
-              label="Date de naissance (18 ans minimum)"
+              label={t('register.birthdateLabel')}
               type="date"
               max={getMaxBirthdateAllowed()}
               value={birthdate}
               onChange={handleBirthdateChange}
               required
               error={ageError || undefined}
-              hint={!ageError ? "Obligatoire pour garantir la majorité de tous les membres." : undefined}
+              hint={!ageError ? t('register.birthdateHint') : undefined}
               leftIcon={<Calendar className="w-4 h-4" />}
             />
           </div>
 
+          {/* Pays de résidence pour tarification locale */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-stone-300">
+              {t('register.countryLabel')}
+            </label>
+            <div className="relative">
+              <select
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                className="w-full px-4 py-3 rounded-2xl bg-stone-900 border border-stone-800 text-stone-200 text-xs focus:outline-none focus:border-[#E05A47] appearance-none cursor-pointer"
+              >
+                {COUNTRIES.map(([code, flag]) => (
+                  <option key={code} value={code}>
+                    {flag} {t(`countries.${code}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-[10px] text-stone-400">{t('register.countryHint')}</p>
+          </div>
+
           <Input
-            label="Mot de passe"
+            label={t('auth.passwordLabel')}
             type="password"
-            placeholder="Au moins 6 caractères"
+            placeholder={t('register.passwordPlaceholder')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -176,9 +214,9 @@ export default function RegisterPage() {
           />
 
           <Input
-            label="Confirmer le mot de passe"
+            label={t('register.confirmLabel')}
             type="password"
-            placeholder="Répétez votre mot de passe"
+            placeholder={t('register.confirmPlaceholder')}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             required
@@ -192,18 +230,34 @@ export default function RegisterPage() {
             isLoading={isLoading}
             disabled={!!ageError}
           >
-            Créer mon compte
+            {t('register.submit')}
           </Button>
         </form>
 
+        {/* Acceptation des conditions */}
+        <p className="text-center text-[10px] text-stone-500 mt-4 leading-relaxed">
+          {t.rich('register.legal', {
+            terms: (chunk) => (
+              <Link href="/legal#cgu" className="underline hover:text-stone-300">
+                {chunk}
+              </Link>
+            ),
+            privacy: (chunk) => (
+              <Link href="/legal#confidentialite" className="underline hover:text-stone-300">
+                {chunk}
+              </Link>
+            ),
+          })}
+        </p>
+
         {/* Lien de redirection vers connexion */}
         <p className="text-center text-xs text-stone-400 mt-6">
-          Vous avez déjà un compte ?{' '}
+          {t('register.haveAccount')}{' '}
           <Link
             href="/login"
             className="text-[#E05A47] hover:text-[#F59E0B] font-semibold transition-colors"
           >
-            Se connecter
+            {t('common.signIn')}
           </Link>
         </p>
       </div>

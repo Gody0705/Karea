@@ -17,16 +17,16 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const inputType = isPassword ? (showPassword ? 'text' : 'password') : type
 
     return (
-      <div className="w-full space-y-1.5 text-left">
+      <div className="w-full space-y-1.5 text-start">
         {label && (
-          <label className="block text-xs font-semibold text-stone-300">
+          <label className="block text-xs font-semibold text-[var(--app-text-secondary)]">
             {label}
           </label>
         )}
 
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-3.5 text-stone-400 pointer-events-none">
+            <div className="absolute start-3.5 text-[var(--app-text-muted)] pointer-events-none">
               {leftIcon}
             </div>
           )}
@@ -34,11 +34,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <input
             ref={ref}
             type={inputType}
-            className={`w-full bg-stone-900/80 border ${
-              error ? 'border-red-500' : 'border-stone-800 focus:border-[#E05A47]'
-            } rounded-2xl py-3 text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-[#E05A47]/30 transition-all ${
-              leftIcon ? 'pl-10' : 'pl-4'
-            } ${isPassword ? 'pr-11' : 'pr-4'} ${className}`}
+            className={`w-full bg-[var(--app-surface)] border ${
+              error ? 'border-red-500' : 'border-[var(--app-border)] focus:border-[var(--app-primary)]'
+            } rounded-2xl py-3 text-sm text-[var(--app-text-primary)] placeholder:text-[var(--app-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--app-primary)]/20 transition-all ${
+              leftIcon ? 'ps-10' : 'ps-4'
+            } ${isPassword ? 'pe-11' : 'pe-4'} ${className}`}
             {...props}
           />
 
@@ -46,7 +46,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3.5 p-1 text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+              className="absolute end-3.5 p-1 text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] transition-colors cursor-pointer"
               tabIndex={-1}
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -57,7 +57,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {error ? (
           <p className="text-xs text-red-400 font-medium">{error}</p>
         ) : hint ? (
-          <p className="text-[11px] text-stone-400">{hint}</p>
+          <p className="text-[11px] text-[var(--app-text-muted)]">{hint}</p>
         ) : null}
       </div>
     )

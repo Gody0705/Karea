@@ -2,15 +2,15 @@
 
 import React, { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useI18n } from '@/components/i18n/I18nProvider'
 import { Loader2 } from 'lucide-react'
 
 interface GoogleButtonProps {
   text?: string
 }
 
-export const GoogleButton: React.FC<GoogleButtonProps> = ({
-  text = 'Continuer avec Google',
-}) => {
+export const GoogleButton: React.FC<GoogleButtonProps> = ({ text }) => {
+  const { t } = useI18n()
   const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const supabase = createClient()
@@ -35,7 +35,7 @@ export const GoogleButton: React.FC<GoogleButtonProps> = ({
         setIsLoading(false)
       }
     } catch {
-      setErrorMessage("Une erreur est survenue lors de la connexion avec Google.")
+      setErrorMessage(t('auth.googleError'))
       setIsLoading(false)
     }
   }
@@ -70,7 +70,7 @@ export const GoogleButton: React.FC<GoogleButtonProps> = ({
             />
           </svg>
         )}
-        <span>{isLoading ? 'Connexion en cours...' : text}</span>
+        <span>{isLoading ? t('auth.googleLoading') : (text ?? t('auth.googleDefault'))}</span>
       </button>
 
       {errorMessage && (

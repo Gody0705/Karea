@@ -8,12 +8,14 @@ import { AuthHeader } from '@/components/auth/AuthHeader'
 import { GoogleButton } from '@/components/auth/GoogleButton'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
+import { useI18n } from '@/components/i18n/I18nProvider'
 import { Mail, Lock, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
 
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const supabase = createClient()
+  const { t } = useI18n()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -23,19 +25,19 @@ function LoginForm() {
 
   useEffect(() => {
     if (searchParams.get('message') === 'check_email') {
-      setInfoMessage('Un email de confirmation vous a été envoyé. Vérifiez votre boîte de réception.')
+      setInfoMessage(t('login.checkEmail'))
     }
     if (searchParams.get('error') === 'auth_failed') {
-      setErrorMessage('La connexion a échoué. Veuillez réessayer.')
+      setErrorMessage(t('login.authFailed'))
     }
-  }, [searchParams])
+  }, [searchParams, t])
 
   const [canResendEmail, setCanResendEmail] = useState(false)
   const [isResending, setIsResending] = useState(false)
 
   const handleResendConfirmation = async () => {
     if (!email) {
-      setErrorMessage('Veuillez renseigner votre adresse email.')
+      setErrorMessage(t('login.enterEmail'))
       return
     }
     setIsResending(true)
@@ -47,11 +49,11 @@ function LoginForm() {
       if (error) {
         setErrorMessage(error.message)
       } else {
-        setInfoMessage('Un nouvel email de confirmation a été envoyé.')
+        setInfoMessage(t('login.resent'))
         setErrorMessage(null)
       }
     } catch {
-      setErrorMessage("Impossible de renvoyer l'email pour le moment.")
+      setErrorMessage(t('login.resendFailed'))
     } finally {
       setIsResending(false)
     }
@@ -72,14 +74,12 @@ function LoginForm() {
       if (error) {
         const msg = error.message?.toLowerCase() || ''
         if (msg.includes('invalid login credentials') || msg.includes('invalid grant')) {
-          setErrorMessage('Email ou mot de passe incorrect.')
+          setErrorMessage(t('login.invalidCredentials'))
         } else if (msg.includes('email not confirmed') || msg.includes('not confirmed')) {
-          setErrorMessage('Veuillez confirmer votre adresse email avant de vous connecter.')
+          setErrorMessage(t('login.emailNotConfirmed'))
           setCanResendEmail(true)
         } else if (msg.includes('failed to fetch') || msg.includes('network')) {
-          setErrorMessage(
-            'Connexion impossible au serveur. Veuillez vérifier votre connexion Internet ou désactiver temporairement votre bloqueur de publicités (Adblock / Brave Shields).'
-          )
+          setErrorMessage(t('login.networkError'))
         } else {
           setErrorMessage(error.message)
         }
@@ -103,28 +103,25 @@ function LoginForm() {
         router.refresh()
       }
     } catch {
-      setErrorMessage('Une erreur de connexion est survenue.')
+      setErrorMessage(t('login.genericError'))
       setIsLoading(false)
     }
   }
 
   return (
     <div className="relative z-10 w-full">
-      <AuthHeader
-        title="Bon retour sur Karea"
-        subtitle="Connectez-vous pour retrouver vos correspondances et vos vidéos"
-      />
+      <AuthHeader title={t('login.title')} subtitle={t('login.subtitle')} />
 
       {/* Bouton Google OAuth */}
       <div className="mb-6">
-        <GoogleButton text="Se connecter avec Google" />
+        <GoogleButton text={t('login.google')} />
       </div>
 
       {/* Séparateur */}
       <div className="relative flex items-center justify-center my-6">
         <div className="border-t border-stone-800 w-full" />
-        <span className="bg-[#0D0B0B] px-3 text-xs text-stone-500 uppercase tracking-wider font-medium">
-          ou avec votre email
+        <span className="bg-[#0D0B0B] px-3 text-xs text-stone-500 uppercase tracking-wider font-medium whitespace-nowrap rtl:tracking-normal">
+          {t('auth.orEmail')}
         </span>
         <div className="border-t border-stone-800 w-full" />
       </div>
@@ -148,9 +145,9 @@ function LoginForm() {
               type="button"
               onClick={handleResendConfirmation}
               disabled={isResending}
-              className="text-left text-xs text-[#E05A47] hover:underline font-semibold pl-6 cursor-pointer"
+              className="text-start text-xs text-[#E05A47] hover:underline font-semibold ps-6 cursor-pointer"
             >
-              {isResending ? 'Envoi en cours...' : "Renvoyer l'email de confirmation"}
+              {isResending ? t('login.resending') : t('login.resend')}
             </button>
           )}
         </div>
@@ -159,9 +156,9 @@ function LoginForm() {
       {/* Formulaire de connexion */}
       <form onSubmit={handleLogin} className="space-y-4">
         <Input
-          label="Adresse email"
+          label={t('auth.emailLabel')}
           type="email"
-          placeholder="votre.email@exemple.com"
+          placeholder={t('auth.emailPlaceholder')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -169,9 +166,9 @@ function LoginForm() {
         />
 
         <Input
-          label="Mot de passe"
+          label={t('auth.passwordLabel')}
           type="password"
-          placeholder="Votre mot de passe"
+          placeholder={t('login.passwordPlaceholder')}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
@@ -179,18 +176,18 @@ function LoginForm() {
         />
 
         <Button type="submit" size="lg" className="w-full mt-2" isLoading={isLoading}>
-          Se connecter
+          {t('common.signIn')}
         </Button>
       </form>
 
       {/* Lien vers inscription */}
       <p className="text-center text-xs text-stone-400 mt-6">
-        Pas encore de compte ?{' '}
+        {t('login.noAccount')}{' '}
         <Link
-          href="/register"
+          href="/register/gender"
           className="text-[#E05A47] hover:text-[#F59E0B] font-semibold transition-colors"
         >
-          Créer un compte
+          {t('login.createAccount')}
         </Link>
       </p>
     </div>
@@ -198,6 +195,8 @@ function LoginForm() {
 }
 
 export default function LoginPage() {
+  const { t } = useI18n()
+
   return (
     <main className="min-h-screen bg-[#0D0B0B] text-stone-100 flex flex-col justify-center p-6 max-w-md mx-auto relative overflow-hidden">
       {/* Halos lumineux chaleureux */}
@@ -208,7 +207,7 @@ export default function LoginPage() {
         fallback={
           <div className="flex flex-col items-center justify-center py-20 text-stone-400 gap-3">
             <Loader2 className="w-6 h-6 animate-spin text-[#E05A47]" />
-            <span className="text-xs">Chargement de la page...</span>
+            <span className="text-xs">{t('login.loadingPage')}</span>
           </div>
         }
       >

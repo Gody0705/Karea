@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { useI18n } from '@/components/i18n/I18nProvider'
+import { readSignupGender } from '@/lib/auth/signupGender'
 import { Sparkles, User, AlertCircle, ArrowRight, ShieldAlert, Check } from 'lucide-react'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
@@ -12,9 +14,11 @@ import type { Database } from '@/types/database'
 export default function OnboardingPage() {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
+  const { t } = useI18n()
 
   const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
-  const [selectedGender, setSelectedGender] = useState<'female' | 'male' | null>(null)
+  // Pré-sélection du genre choisi avant l'inscription (la confirmation reste obligatoire)
+  const [selectedGender, setSelectedGender] = useState<'female' | 'male' | null>(readSignupGender)
   const [username, setUsername] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -81,7 +85,7 @@ export default function OnboardingPage() {
     if (!currentUser) return
 
     if (!selectedGender) {
-      setErrorMessage('Veuillez sélectionner votre genre pour continuer.')
+      setErrorMessage(t('onboarding.selectGender'))
       return
     }
 
@@ -103,6 +107,7 @@ export default function OnboardingPage() {
         id: currentUser.id,
         first_name: finalFirstName,
         gender: selectedGender,
+        country: (currentUser.user_metadata?.country as string) || 'CD',
         is_profile_completed: true,
         status: 'online',
         last_seen_at: new Date().toISOString(),
@@ -111,7 +116,7 @@ export default function OnboardingPage() {
       const { error } = await supabase.from('profiles').upsert(profileData)
 
       if (error) {
-        setErrorMessage(error.message || "Une erreur est survenue lors de l'enregistrement.")
+        setErrorMessage(error.message || t('onboarding.saveError'))
         setIsSubmitting(false)
         return
       }
@@ -120,7 +125,7 @@ export default function OnboardingPage() {
       router.push('/discover')
       router.refresh()
     } catch {
-      setErrorMessage("Impossible d'enregistrer votre profil. Veuillez réessayer.")
+      setErrorMessage(t('onboarding.saveFailed'))
       setIsSubmitting(false)
     }
   }
@@ -130,7 +135,7 @@ export default function OnboardingPage() {
       <div className="min-h-screen bg-[#0D0B0B] text-stone-100 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 rounded-full border-2 border-[#E05A47] border-t-transparent animate-spin" />
-          <p className="text-xs text-stone-400">Préparation de votre espace...</p>
+          <p className="text-xs text-stone-400">{t('onboarding.loading')}</p>
         </div>
       </div>
     )
@@ -151,12 +156,10 @@ export default function OnboardingPage() {
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-900 border border-stone-800 text-stone-300 text-xs font-semibold mb-1">
             <Sparkles className="w-3.5 h-3.5 text-[#E05A47]" />
-            <span>Étape unique • Accès immédiat</span>
+            <span>{t('onboarding.badge')}</span>
           </div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Bienvenue sur Karea</h1>
-          <p className="text-xs text-stone-400 max-w-xs mx-auto">
-            Pour vous présenter la galerie adaptée, indiquez votre genre.
-          </p>
+          <h1 className="text-2xl font-extrabold tracking-tight rtl:tracking-normal">{t('onboarding.title')}</h1>
+          <p className="text-xs text-stone-400 max-w-xs mx-auto">{t('onboarding.subtitle')}</p>
         </div>
 
         {/* Message d'erreur éventuel */}
@@ -170,8 +173,8 @@ export default function OnboardingPage() {
         <form onSubmit={handleCompleteOnboarding} className="space-y-6">
           {/* Sélection du Genre (Obligatoire) */}
           <div className="space-y-3">
-            <label className="block text-xs font-bold text-stone-300 uppercase tracking-wider">
-              Votre genre <span className="text-[#E05A47]">*</span>
+            <label className="block text-xs font-bold text-stone-300 uppercase tracking-wider rtl:tracking-normal">
+              {t('onboarding.genderLabel')} <span className="text-[#E05A47]">*</span>
             </label>
 
             <div className="grid grid-cols-2 gap-3">
@@ -195,14 +198,14 @@ export default function OnboardingPage() {
                   👩
                 </div>
                 <div>
-                  <span className="block text-sm font-bold text-stone-100">Femme</span>
+                  <span className="block text-sm font-bold text-stone-100">{t('onboarding.female')}</span>
                   <span className="block text-[11px] text-stone-400 mt-0.5">
-                    Découvrir les hommes
+                    {t('onboarding.femaleHint')}
                   </span>
                 </div>
 
                 {selectedGender === 'female' && (
-                  <div className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-rose-500 flex items-center justify-center shadow">
+                  <div className="absolute top-2.5 end-2.5 w-5 h-5 rounded-full bg-rose-500 flex items-center justify-center shadow">
                     <Check className="w-3 h-3 text-white stroke-[3]" />
                   </div>
                 )}
@@ -228,14 +231,14 @@ export default function OnboardingPage() {
                   👨
                 </div>
                 <div>
-                  <span className="block text-sm font-bold text-stone-100">Homme</span>
+                  <span className="block text-sm font-bold text-stone-100">{t('onboarding.male')}</span>
                   <span className="block text-[11px] text-stone-400 mt-0.5">
-                    Découvrir les femmes
+                    {t('onboarding.maleHint')}
                   </span>
                 </div>
 
                 {selectedGender === 'male' && (
-                  <div className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center shadow">
+                  <div className="absolute top-2.5 end-2.5 w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center shadow">
                     <Check className="w-3 h-3 text-white stroke-[3]" />
                   </div>
                 )}
@@ -245,33 +248,29 @@ export default function OnboardingPage() {
             {/* Avertissement de verrouillage */}
             <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-500/20 flex items-start gap-2.5 text-[11px] text-amber-300/90">
               <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-              <span>
-                <strong>Important :</strong> Ce choix est définitif et ne pourra plus être modifié après validation.
-              </span>
+              <span>{t.rich('onboarding.lockWarning', { b: (chunk) => <strong>{chunk}</strong> })}</span>
             </div>
           </div>
 
           {/* Pseudo ou Prénom (Facultatif) */}
           <div className="space-y-1.5 pt-1">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-stone-300 uppercase tracking-wider">
-                Prénom ou Pseudo
+              <label className="block text-xs font-bold text-stone-300 uppercase tracking-wider rtl:tracking-normal">
+                {t('onboarding.usernameLabel')}
               </label>
-              <span className="text-[11px] text-stone-500 font-medium">Optionnel</span>
+              <span className="text-[11px] text-stone-500 font-medium">{t('onboarding.optional')}</span>
             </div>
 
             <Input
               id="username"
               name="username"
               type="text"
-              placeholder={`Ex : Alex (ou par défaut : ${defaultSuggestedName})`}
+              placeholder={t('onboarding.usernamePlaceholder', { name: defaultSuggestedName })}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               leftIcon={<User className="w-4 h-4 text-stone-400" />}
             />
-            <p className="text-[11px] text-stone-500">
-              Vous pourrez ajouter votre photo, ville et bio plus tard depuis votre profil.
-            </p>
+            <p className="text-[11px] text-stone-500">{t('onboarding.usernameHint')}</p>
           </div>
 
           {/* Bouton de confirmation */}
@@ -282,8 +281,8 @@ export default function OnboardingPage() {
             disabled={!selectedGender || isSubmitting}
             isLoading={isSubmitting}
           >
-            <span>Accéder à la galerie</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <span>{t('onboarding.submit')}</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform rtl:rotate-180 rtl:group-hover:-translate-x-1" />
           </Button>
         </form>
       </div>

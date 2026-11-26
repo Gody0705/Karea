@@ -5,12 +5,15 @@ import { Tv, Globe, MessageCircle, User } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useUnreadMessagesCount } from '@/lib/hooks/useUnreadMessagesCount'
 
+import { useTheme } from '@/contexts/ThemeContext'
+
 interface BottomNavProps {
   unreadMessagesCount?: number
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({ unreadMessagesCount }) => {
   const pathname = usePathname()
+  const { currentTheme } = useTheme()
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -47,13 +50,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({ unreadMessagesCount }) => 
       label: 'Profil',
       href: '/profile',
       icon: User,
-      active: pathname.startsWith('/profile'),
+      active: pathname.startsWith('/profile') || pathname.startsWith('/settings'),
     },
   ]
 
   return (
     <nav
-      className="fixed bottom-0 inset-x-0 max-w-md mx-auto z-40 bg-[#0D0B0B]/90 backdrop-blur-xl border-t border-stone-800/80 px-2 py-1.5 pb-2 transition-all duration-300"
+      className="fixed bottom-0 inset-x-0 max-w-md mx-auto z-40 backdrop-blur-xl border-t px-2 py-1.5 pb-2 transition-all duration-300 bg-[var(--app-nav-bg)] border-[var(--app-border)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
       aria-label="Navigation principale"
     >
       <div className="grid grid-cols-4 items-center">
@@ -66,7 +69,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({ unreadMessagesCount }) => 
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center justify-center py-1 rounded-2xl transition-all duration-200 relative group cursor-pointer ${
-                isActive ? 'text-[#E05A47]' : 'text-stone-400 hover:text-stone-200'
+                isActive
+                  ? 'text-[var(--app-primary)]'
+                  : 'text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)]'
               }`}
             >
               {/* Conteneur d'icône avec badge */}
@@ -74,8 +79,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({ unreadMessagesCount }) => 
                 <div
                   className={`w-10 h-7 rounded-xl flex items-center justify-center transition-all duration-200 ${
                     isActive
-                      ? 'bg-[#E05A47]/15 text-[#E05A47]'
-                      : 'group-hover:bg-stone-800/50'
+                      ? 'bg-[var(--app-primary-subtle)] text-[var(--app-primary)] shadow-sm'
+                      : 'text-[var(--app-text-muted)] group-hover:bg-[var(--app-surface-subtle)] group-hover:text-[var(--app-text-primary)]'
                   }`}
                 >
                   <Icon
@@ -87,7 +92,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({ unreadMessagesCount }) => 
 
                 {/* Badge compteur non-lus (Messages) */}
                 {item.badge !== undefined && item.badge > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 bg-red-600 border-2 border-[#0D0B0B] text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse shadow-md shadow-red-950">
+                  <span
+                    className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse shadow-md bg-[var(--app-primary)] border-2 border-[var(--app-surface)]"
+                  >
                     {item.badge > 99 ? '99+' : item.badge}
                   </span>
                 )}
@@ -96,7 +103,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({ unreadMessagesCount }) => 
               {/* Libellé */}
               <span
                 className={`text-[10px] tracking-tight mt-0.5 transition-all duration-200 ${
-                  isActive ? 'font-bold text-[#E05A47]' : 'font-medium text-stone-400'
+                  isActive
+                    ? 'font-bold text-[var(--app-primary)]'
+                    : 'font-medium text-[var(--app-text-muted)] group-hover:text-[var(--app-text-primary)]'
                 }`}
               >
                 {item.label}

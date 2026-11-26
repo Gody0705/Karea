@@ -1,36 +1,169 @@
 @import "tailwindcss";
 
-:root {
-  --background: #faf8f5;
-  --foreground: #1c1917;
-  --card: #ffffff;
-  --card-foreground: #1c1917;
-  --primary: #e05a47;
-  --primary-hover: #cb4734;
-  --primary-foreground: #ffffff;
-  --accent: #f59e0b;
-  --accent-foreground: #1c1917;
-  --muted: #f3f0ea;
-  --muted-foreground: #78716c;
-  --border: #e7e2d9;
-  --ring: #e05a47;
+/* ------------------------------------------------------------- */
+/* SYSTÈME DE VARIABLES DYNAMIQUES POUR LES 4 THÈMES KAREA      */
+/* ------------------------------------------------------------- */
+
+:root,
+[data-theme="white-blue"] {
+  --app-bg: #F0F4F9;
+  --app-surface: #FFFFFF;
+  --app-surface-subtle: #F1F5F9;
+  --app-surface-hover: #E2E8F0;
+  --app-text-primary: #0F172A;
+  --app-text-secondary: #475569;
+  --app-text-muted: #94A3B8;
+  --app-primary: #2563EB;
+  --app-primary-hover: #1D4ED8;
+  --app-primary-subtle: rgba(37, 99, 235, 0.12);
+  --app-accent: #3B82F6;
+  --app-border: #E2E8F0;
+  --app-border-subtle: #EDF2F7;
+  --app-header-bg: rgba(240, 244, 249, 0.92);
+  --app-nav-bg: rgba(255, 255, 255, 0.95);
+  --app-halo-1: rgba(37, 99, 235, 0.12);
+  --app-halo-2: rgba(59, 130, 246, 0.10);
+  --app-input-bg: #FFFFFF;
+  --app-input-border: #CBD5E1;
+  --app-card-gradient: linear-gradient(to bottom, #FFFFFF, #F8FAFC);
+  --app-button-gradient: linear-gradient(to right, #2563EB, #3B82F6);
+  --app-badge-bg: #EFF6FF;
+  --app-badge-text: #1D4ED8;
+
+  --background: #F0F4F9;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --primary-foreground: #FFFFFF;
+  --accent: #3B82F6;
+  --accent-foreground: #FFFFFF;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --border: #E2E8F0;
+  --ring: #2563EB;
   --radius: 1rem;
 }
 
-.dark {
-  --background: #0d0b0b;
-  --foreground: #f5f5f4;
-  --card: #181515;
-  --card-foreground: #f5f5f4;
-  --primary: #e05a47;
-  --primary-hover: #f06a57;
-  --primary-foreground: #ffffff;
-  --accent: #f59e0b;
-  --accent-foreground: #0d0b0b;
+[data-theme="black-orange"] {
+  --app-bg: #0D0B0B;
+  --app-surface: #181414;
+  --app-surface-subtle: #221C1C;
+  --app-surface-hover: #2A2323;
+  --app-text-primary: #F5F5F4;
+  --app-text-secondary: #A8A29E;
+  --app-text-muted: #78716C;
+  --app-primary: #E05A47;
+  --app-primary-hover: #CB4734;
+  --app-primary-subtle: rgba(224, 90, 71, 0.14);
+  --app-accent: #F59E0B;
+  --app-border: #2E2828;
+  --app-border-subtle: #242020;
+  --app-header-bg: rgba(13, 11, 11, 0.90);
+  --app-nav-bg: rgba(13, 11, 11, 0.92);
+  --app-halo-1: rgba(224, 90, 71, 0.14);
+  --app-halo-2: rgba(245, 158, 11, 0.12);
+  --app-input-bg: rgba(24, 20, 20, 0.95);
+  --app-input-border: #383030;
+  --app-card-gradient: linear-gradient(to bottom, #1E1818, #131010);
+  --app-button-gradient: linear-gradient(to right, #E05A47, #F59E0B);
+  --app-badge-bg: rgba(224, 90, 71, 0.15);
+  --app-badge-text: #F59E0B;
+
+  --background: #0D0B0B;
+  --foreground: #F5F5F4;
+  --card: #181414;
+  --card-foreground: #F5F5F4;
+  --primary: #E05A47;
+  --primary-hover: #F06A57;
+  --primary-foreground: #FFFFFF;
+  --accent: #F59E0B;
+  --accent-foreground: #0D0B0B;
   --muted: #242020;
-  --muted-foreground: #a8a29e;
-  --border: #2e2828;
-  --ring: #e05a47;
+  --muted-foreground: #A8A29E;
+  --border: #2E2828;
+  --ring: #E05A47;
+}
+
+[data-theme="white-pink"] {
+  --app-bg: #FDF2F8;
+  --app-surface: #FFFFFF;
+  --app-surface-subtle: #FCE7F3;
+  --app-surface-hover: #FBCFE8;
+  --app-text-primary: #1E1B2E;
+  --app-text-secondary: #6B5E68;
+  --app-text-muted: #9D8C96;
+  --app-primary: #EC4899;
+  --app-primary-hover: #DB2777;
+  --app-primary-subtle: rgba(236, 72, 153, 0.12);
+  --app-accent: #F472B6;
+  --app-border: #FCE7F3;
+  --app-border-subtle: #FDF2F8;
+  --app-header-bg: rgba(253, 242, 248, 0.92);
+  --app-nav-bg: rgba(255, 255, 255, 0.95);
+  --app-halo-1: rgba(236, 72, 153, 0.12);
+  --app-halo-2: rgba(244, 114, 182, 0.10);
+  --app-input-bg: #FFFFFF;
+  --app-input-border: #F9A8D4;
+  --app-card-gradient: linear-gradient(to bottom, #FFFFFF, #FFF5F9);
+  --app-button-gradient: linear-gradient(to right, #EC4899, #F472B6);
+  --app-badge-bg: #FDF2F8;
+  --app-badge-text: #DB2777;
+
+  --background: #FDF2F8;
+  --foreground: #1E1B2E;
+  --card: #FFFFFF;
+  --card-foreground: #1E1B2E;
+  --primary: #EC4899;
+  --primary-hover: #DB2777;
+  --primary-foreground: #FFFFFF;
+  --accent: #F472B6;
+  --accent-foreground: #FFFFFF;
+  --muted: #FCE7F3;
+  --muted-foreground: #6B5E68;
+  --border: #FCE7F3;
+  --ring: #EC4899;
+}
+
+[data-theme="black-purple"] {
+  --app-bg: #0F0D17;
+  --app-surface: #1A1626;
+  --app-surface-subtle: #262038;
+  --app-surface-hover: #312947;
+  --app-text-primary: #F5F3FF;
+  --app-text-secondary: #A78BFA;
+  --app-text-muted: #7C6F99;
+  --app-primary: #8B5CF6;
+  --app-primary-hover: #7C3AED;
+  --app-primary-subtle: rgba(139, 92, 246, 0.15);
+  --app-accent: #A855F7;
+  --app-border: #33274D;
+  --app-border-subtle: #261E38;
+  --app-header-bg: rgba(15, 13, 23, 0.90);
+  --app-nav-bg: rgba(15, 13, 23, 0.92);
+  --app-halo-1: rgba(139, 92, 246, 0.15);
+  --app-halo-2: rgba(168, 85, 247, 0.12);
+  --app-input-bg: rgba(26, 22, 38, 0.95);
+  --app-input-border: #473669;
+  --app-card-gradient: linear-gradient(to bottom, #1F1A2E, #13101D);
+  --app-button-gradient: linear-gradient(to right, #8B5CF6, #A855F7);
+  --app-badge-bg: rgba(139, 92, 246, 0.18);
+  --app-badge-text: #C4B5FD;
+
+  --background: #0F0D17;
+  --foreground: #F5F3FF;
+  --card: #1A1626;
+  --card-foreground: #F5F3FF;
+  --primary: #8B5CF6;
+  --primary-hover: #7C3AED;
+  --primary-foreground: #FFFFFF;
+  --accent: #A855F7;
+  --accent-foreground: #0F0D17;
+  --muted: #262038;
+  --muted-foreground: #A78BFA;
+  --border: #33274D;
+  --ring: #8B5CF6;
 }
 
 * {
@@ -45,14 +178,116 @@ html {
 
 body {
   min-height: 100vh;
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: var(--app-bg);
+  color: var(--app-text-primary);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   margin: 0;
   padding: 0;
   overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* ------------------------------------------------------------- */
+/* CLASSES UTILITAIRES POUR L'APPLICATION DYNAMIQUE DU THÈME     */
+/* ------------------------------------------------------------- */
+
+.theme-bg {
+  background-color: var(--app-bg);
+  color: var(--app-text-primary);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.theme-surface {
+  background-color: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text-primary);
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.theme-surface-subtle {
+  background-color: var(--app-surface-subtle);
+  border-color: var(--app-border-subtle);
+}
+
+.theme-surface-hover:hover {
+  background-color: var(--app-surface-hover);
+}
+
+.theme-card {
+  background-image: var(--app-card-gradient);
+  border-color: var(--app-border);
+  color: var(--app-text-primary);
+}
+
+.theme-header {
+  background-color: var(--app-header-bg);
+  border-color: var(--app-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.theme-nav {
+  background-color: var(--app-nav-bg);
+  border-color: var(--app-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.theme-text-primary {
+  color: var(--app-text-primary);
+}
+
+.theme-text-secondary {
+  color: var(--app-text-secondary);
+}
+
+.theme-text-muted {
+  color: var(--app-text-muted);
+}
+
+.theme-border {
+  border-color: var(--app-border);
+}
+
+.theme-border-subtle {
+  border-color: var(--app-border-subtle);
+}
+
+.theme-btn-primary {
+  background-image: var(--app-button-gradient);
+  color: #FFFFFF;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+  transition: transform 0.15s ease, opacity 0.15s ease, filter 0.15s ease;
+}
+
+.theme-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+.theme-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.theme-badge-primary {
+  background-color: var(--app-primary-subtle);
+  color: var(--app-primary);
+  border: 1px solid var(--app-primary);
+}
+
+.theme-input {
+  background-color: var(--app-input-bg);
+  border-color: var(--app-input-border);
+  color: var(--app-text-primary);
+}
+
+.theme-input:focus {
+  border-color: var(--app-primary);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--app-primary-subtle);
 }
 
 /* Utilitaires pour application mobile PWA */
@@ -72,4 +307,34 @@ body {
 
 .animate-heart-pulse {
   animation: heartPulse 1.2s ease-in-out infinite;
+}
+
+/* Landing page : animations désactivées si l'utilisateur préfère réduire les mouvements */
+@keyframes karea-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes karea-glow {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.06); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .karea-rise {
+    animation: karea-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .karea-glow {
+    animation: karea-glow 6s ease-in-out infinite;
+  }
+
+  /* Apparition au défilement, sans JavaScript, dans les navigateurs compatibles */
+  @supports (animation-timeline: view()) {
+    .karea-reveal {
+      animation: karea-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
 }

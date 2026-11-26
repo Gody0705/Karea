@@ -1,0 +1,324 @@
+/**
+ * Service de la galerie de photos Karea (hommes & femmes).
+ *
+ * Flux d'envoi sécurisé (aucune clé secrète côté client) :
+ *   1. Validation + compression locale (imageProcessing.ts)
+ *   2. RPC `create_profile_photo_slot` → le serveur réserve un chemin et applique
+ *      la limite de 15 photos + la limite de débit
+ *   3. Envoi Storage sur ce chemin exact (politique RLS : chemin réservé uniquement)
+ *   4. RPC `finalize_profile_photo` → le serveur vérifie la présence, le type et la taille
+ *      des fichiers puis publie la photo
+ *   En cas d'échec : `cancel_profile_photo_upload` + suppression des fichiers envoyés.
+ *
+ * Les fichiers obsolètes passent par une file de nettoyage côté base, vidée automatiquement
+ * (avec reprise) par `flushPhotoCleanup`.
+ */
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database, ProfilePhoto } from '@/types/database'
+import {
+  GALLERY_MAX_PHOTOS,
+  PhotoValidationError,
+  processAvatarImage,
+  processGalleryImage,
+} from './imageProcessing'
+
+export const GALLERY_BUCKET = 'profile-photos'
+export const AVATAR_BUCKET = 'avatars'
+/** Durée de validité des URLs signées (le bucket galerie est privé) */
+const SIGNED_URL_TTL_SECONDS = 60 * 60
+
+type KareaClient = SupabaseClient<Database>
+
+export interface GalleryPhoto {
+  id: string
+  userId: string
+  thumbUrl: string
+  fullUrl: string
+  width: number | null
+  height: number | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** Traduit les erreurs techniques (Postgres / Storage / réseau) en messages compréhensibles. */
+export function toFriendlyPhotoError(error: unknown): string {
+  if (error instanceof PhotoValidationError) return error.message
+
+  const raw =
+    typeof error === 'string'
+      ? error
+      : (error as { message?: string; error?: string })?.message ||
+        (error as { error?: string })?.error ||
+        ''
+  const msg = raw.toUpperCase()
+
+  if (msg.includes('PHOTO_LIMIT_REACHED')) {
+    return `Limite atteinte : ${GALLERY_MAX_PHOTOS} photos maximum. Supprimez une photo pour en ajouter une nouvelle.`
+  }
+  if (msg.includes('PHOTO_RATE_LIMIT')) {
+    return 'Trop d’envois en peu de temps. Patientez quelques minutes avant de réessayer.'
+  }
+  if (msg.includes('INVALID_FILE_TYPE') || msg.includes('MIME') || msg.includes('INVALID_MIME_TYPE')) {
+    return 'Format non autorisé. Formats acceptés : JPEG, PNG ou WebP.'
+  }
+  if (msg.includes('PAYLOAD TOO LARGE') || msg.includes('EXCEEDED THE MAXIMUM') || msg.includes('ENTITY TOO LARGE')) {
+    return 'Photo trop lourde. La taille maximale est de 5 Mo.'
+  }
+  if (msg.includes('UPLOAD_INCOMPLETE')) {
+    return 'L’envoi de la photo n’a pas abouti. Vérifiez votre connexion et réessayez.'
+  }
+  if (msg.includes('PHOTO_NOT_FOUND')) {
+    return 'Cette photo n’existe plus ou ne vous appartient pas.'
+  }
+  if (msg.includes('NOT_AUTHENTICATED') || msg.includes('JWT')) {
+    return 'Votre session a expiré. Reconnectez-vous puis réessayez.'
+  }
+  if (msg.includes('ROW-LEVEL SECURITY') || msg.includes('UNAUTHORIZED') || msg.includes('403')) {
+    return 'Action non autorisée sur cette photo.'
+  }
+  if (msg.includes('FAILED TO FETCH') || msg.includes('NETWORK') || msg.includes('TIMEOUT')) {
+    return 'Connexion Internet instable. Vérifiez votre réseau et réessayez.'
+  }
+  return 'Une erreur est survenue avec cette photo. Veuillez réessayer.'
+}
+
+// ------------------------------------------------------------------------------
+// LECTURE
+// ------------------------------------------------------------------------------
+
+/**
+ * Récupère les photos publiées d'un utilisateur (les plus récentes en premier)
+ * avec des URLs signées pour la miniature ET la version grand format.
+ */
+export async function fetchGalleryPhotos(supabase: KareaClient, userId: string): Promise<GalleryPhoto[]> {
+  const { data, error } = await supabase
+    .from('profile_photos')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('status', 'ready')
+    .order('position', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(GALLERY_MAX_PHOTOS)
+
+  if (error) throw error
+  const rows = (data || []) as ProfilePhoto[]
+  if (rows.length === 0) return []
+
+  const paths = rows.flatMap((r) => [r.thumb_path, r.storage_path])
+  const { data: signed, error: signError } = await supabase.storage
+    .from(GALLERY_BUCKET)
+    .createSignedUrls(paths, SIGNED_URL_TTL_SECONDS)
+
+  if (signError) throw signError
+
+  const urlByPath = new Map<string, string>()
+  for (const item of signed || []) {
+    if (item.path && item.signedUrl) urlByPath.set(item.path, item.signedUrl)
+  }
+
+  return rows
+    .map((r) => ({
+      id: r.id,
+      userId: r.user_id,
+      thumbUrl: urlByPath.get(r.thumb_path) || '',
+      fullUrl: urlByPath.get(r.storage_path) || urlByPath.get(r.thumb_path) || '',
+      width: r.width,
+      height: r.height,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }))
+    .filter((p) => p.thumbUrl)
+}
+
+// ------------------------------------------------------------------------------
+// NETTOYAGE (ANTI-ORPHELINS)
+// ------------------------------------------------------------------------------
+
+/**
+ * Vide la file de nettoyage de l'utilisateur courant. Sans effet si elle est vide.
+ * Peut être appelée à tout moment : les chemins encore utilisés ne sont jamais renvoyés.
+ */
+export async function flushPhotoCleanup(supabase: KareaClient): Promise<void> {
+  try {
+    const { data: paths, error } = await supabase.rpc('get_profile_photo_cleanup_paths')
+    if (error || !paths || paths.length === 0) return
+
+    const { error: removeError } = await supabase.storage.from(GALLERY_BUCKET).remove(paths)
+    if (removeError) return
+
+    // Second appel : purge les entrées dont les fichiers sont désormais supprimés
+    await supabase.rpc('get_profile_photo_cleanup_paths')
+  } catch {
+    // Le nettoyage sera retenté au prochain passage
+  }
+}
+
+async function removeQuietly(supabase: KareaClient, paths: string[]) {
+  const clean = paths.filter(Boolean)
+  if (clean.length === 0) return
+  try {
+    await supabase.storage.from(GALLERY_BUCKET).remove(clean)
+  } catch {
+    // Les chemins restent dans la file de nettoyage côté base
+  }
+}
+
+// ------------------------------------------------------------------------------
+// ÉCRITURE
+// ------------------------------------------------------------------------------
+
+async function uploadPair(
+  supabase: KareaClient,
+  slot: { storage_path: string; thumb_path: string },
+  full: { blob: Blob; mime: string },
+  thumb: { blob: Blob; mime: string }
+) {
+  // Chemins versionnés et immuables : cache navigateur/CDN longue durée
+  const options = { upsert: false, cacheControl: '31536000' }
+
+  const [thumbRes, fullRes] = await Promise.all([
+    supabase.storage
+      .from(GALLERY_BUCKET)
+      .upload(slot.thumb_path, thumb.blob, { ...options, contentType: thumb.mime }),
+    supabase.storage
+      .from(GALLERY_BUCKET)
+      .upload(slot.storage_path, full.blob, { ...options, contentType: full.mime }),
+  ])
+
+  if (thumbRes.error) throw thumbRes.error
+  if (fullRes.error) throw fullRes.error
+}
+
+/** Ajoute une nouvelle photo à la galerie de l'utilisateur connecté. */
+export async function addGalleryPhoto(supabase: KareaClient, file: File): Promise<ProfilePhoto> {
+  const { full, thumb } = await processGalleryImage(file)
+
+  const { data: slot, error: slotError } = await supabase.rpc('create_profile_photo_slot', {
+    p_ext: full.ext,
+  })
+  if (slotError || !slot) throw slotError || new Error('UPLOAD_INCOMPLETE')
+
+  try {
+    await uploadPair(supabase, slot, full, thumb)
+
+    const { data: photo, error: finalizeError } = await supabase.rpc('finalize_profile_photo', {
+      p_photo_id: slot.id,
+      p_width: full.width,
+      p_height: full.height,
+    })
+    if (finalizeError || !photo) throw finalizeError || new Error('UPLOAD_INCOMPLETE')
+
+    return photo
+  } catch (err) {
+    // Annulation propre : libère l'emplacement et supprime les fichiers déjà envoyés
+    try {
+      const { data: paths } = await supabase.rpc('cancel_profile_photo_upload', { p_photo_id: slot.id })
+      await removeQuietly(supabase, paths || [slot.storage_path, slot.thumb_path])
+    } catch {
+      // La réservation expirera automatiquement (30 min) et sera nettoyée
+    }
+    throw err
+  }
+}
+
+/** Remplace une photo existante (même emplacement, même ordre d'affichage). */
+export async function replaceGalleryPhoto(
+  supabase: KareaClient,
+  photoId: string,
+  file: File
+): Promise<ProfilePhoto> {
+  const { full, thumb } = await processGalleryImage(file)
+
+  const { data: slot, error: slotError } = await supabase.rpc('begin_replace_profile_photo', {
+    p_photo_id: photoId,
+    p_ext: full.ext,
+  })
+  if (slotError || !slot) throw slotError || new Error('UPLOAD_INCOMPLETE')
+
+  try {
+    await uploadPair(supabase, slot, full, thumb)
+
+    const { data: result, error: finalizeError } = await supabase.rpc('finalize_replace_profile_photo', {
+      p_photo_id: photoId,
+      p_width: full.width,
+      p_height: full.height,
+    })
+    if (finalizeError || !result) throw finalizeError || new Error('UPLOAD_INCOMPLETE')
+
+    // Suppression immédiate des anciens fichiers (sinon reprise via la file de nettoyage)
+    await removeQuietly(supabase, result.old_paths || [])
+    void flushPhotoCleanup(supabase)
+
+    return result.photo
+  } catch (err) {
+    try {
+      const { data: paths } = await supabase.rpc('cancel_profile_photo_upload', { p_photo_id: photoId })
+      await removeQuietly(supabase, paths || [])
+    } catch {
+      // Expiration automatique de la réservation
+    }
+    throw err
+  }
+}
+
+/** Supprime définitivement une photo (ligne + fichiers). */
+export async function deleteGalleryPhoto(supabase: KareaClient, photoId: string): Promise<void> {
+  const { data: paths, error } = await supabase.rpc('delete_profile_photo', { p_photo_id: photoId })
+  if (error) throw error
+
+  await removeQuietly(supabase, paths || [])
+  void flushPhotoCleanup(supabase)
+}
+
+// ------------------------------------------------------------------------------
+// PHOTO PRINCIPALE (indépendante de la galerie, bucket public existant `avatars`)
+// ------------------------------------------------------------------------------
+
+function avatarPathFromUrl(url: string | null | undefined, userId: string): string | null {
+  if (!url) return null
+  const marker = `/storage/v1/object/public/${AVATAR_BUCKET}/`
+  const idx = url.indexOf(marker)
+  if (idx === -1) return null
+  const path = decodeURIComponent(url.slice(idx + marker.length).split('?')[0])
+  // On ne supprime jamais un fichier hors du dossier de l'utilisateur
+  return path.startsWith(`${userId}/`) ? path : null
+}
+
+/** Met à jour la photo principale. Ne compte PAS dans la limite des 15 photos de galerie. */
+export async function updateMainPhoto(
+  supabase: KareaClient,
+  userId: string,
+  file: File,
+  previousUrl: string | null
+): Promise<string> {
+  const processed = await processAvatarImage(file)
+  const path = `${userId}/avatar-${Date.now()}.${processed.ext}`
+
+  const { error: uploadError } = await supabase.storage.from(AVATAR_BUCKET).upload(path, processed.blob, {
+    upsert: false,
+    contentType: processed.mime,
+    cacheControl: '31536000',
+  })
+  if (uploadError) throw uploadError
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path)
+
+  const { error: updateError } = await supabase
+    .from('profiles')
+    .update({ avatar_url: publicUrl, updated_at: new Date().toISOString() })
+    .eq('id', userId)
+
+  if (updateError) {
+    await supabase.storage.from(AVATAR_BUCKET).remove([path]).catch(() => undefined)
+    throw updateError
+  }
+
+  const oldPath = avatarPathFromUrl(previousUrl, userId)
+  if (oldPath && oldPath !== path) {
+    await supabase.storage.from(AVATAR_BUCKET).remove([oldPath]).catch(() => undefined)
+  }
+
+  return publicUrl
+}

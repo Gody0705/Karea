@@ -13,10 +13,12 @@ import {
   ArrowLeftRight,
   Coins,
   Sparkles,
+  Send,
 } from 'lucide-react'
-import type { Profile, CallSession } from '@/types/database'
+import type { Profile, CallSession, Gift } from '@/types/database'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
+import { GiftDrawer } from '@/components/gifts/GiftDrawer'
 
 interface VideoCallRoomProps {
   session: CallSession
@@ -28,6 +30,37 @@ interface VideoCallRoomProps {
   channelName: string
   currentUserId: string
   onEndCall: () => void
+}
+
+interface LiveChatMessage {
+  id: string
+  senderId: string
+  senderName: string
+  content: string
+  isMe: boolean
+  timestamp: number
+}
+
+const FEMININE_GIFTS = new Set([
+  'sucette',
+  'glace',
+  'rose',
+  'bague',
+  'robe de soirée',
+  'voiture de sport',
+  'croisière',
+  'couronne',
+  'île paradisiaque',
+  'grande roue',
+])
+
+function formatGiftNotice(giftName: string, emoji: string, isMe: boolean): string {
+  const isFem = FEMININE_GIFTS.has(giftName.toLowerCase().trim())
+  if (isMe) {
+    return `${giftName} envoyée ${emoji}`
+  } else {
+    return `${giftName} reçue ${emoji}`
+  }
 }
 
 export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
@@ -54,6 +87,9 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   const billingTimerRef = useRef<NodeJS.Timeout | null>(null)
   const isBillingTickRunningRef = useRef(false)
 
+  // Référence du canal temps réel Supabase
+  const callChannelRef = useRef<any>(null)
+
   // Éléments DOM pour l'affichage vidéo
   const localVideoRef = useRef<HTMLDivElement>(null)
   const remoteVideoRef = useRef<HTMLDivElement>(null)
@@ -73,7 +109,6 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   // --- Gestion de la facturation & soldes en temps réel ---
-  // Qui est l'homme (celui qui paie) et qui est la femme (celle qui reçoit) ?
   const isMan = currentProfile.gender === 'male'
   const womanProfile = currentProfile.gender === 'female' ? currentProfile : partner
   const ratePerMinute = Math.floor(Number(session.price_per_minute || womanProfile?.price_per_minute || 25))
@@ -88,6 +123,21 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   const [showLowBalanceWarning, setShowLowBalanceWarning] = useState(false)
   const [isCallTerminatedByBalance, setIsCallTerminatedByBalance] = useState(false)
 
+  // --- Gestion du CHAT pendant l'appel vidéo ---
+  const [liveMessages, setLiveMessages] = useState<LiveChatMessage[]>([])
+  const [chatInputText, setChatInputText] = useState('')
+  const [isSendingMessage, setIsSendingMessage] = useState(false)
+  const [keyboardOffset, setKeyboardOffset] = useState(0)
+
+  // --- Gestion des CADEAUX pendant l'appel vidéo ---
+  const [isGiftDrawerOpen, setIsGiftDrawerOpen] = useState(false)
+  const [isSendingGift, setIsSendingGift] = useState(false)
+  const [activeGiftAnimation, setActiveGiftAnimation] = useState<{
+    emoji: string
+    giftName: string
+    isMe: boolean
+  } | null>(null)
+
   // Formatage de la durée d'appel (MM:SS)
   const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
@@ -100,6 +150,8 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   useEffect(() => {
     onEndCallRef.current = onEndCall
   }, [onEndCall])
+
+  const partnerDisplayName = partner.first_name || 'Correspondant'
 
   // Nettoyage complet des pistes et du client Agora
   const cleanupAgora = useCallback(async () => {
@@ -146,6 +198,9 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     } finally {
       isJoinedRef.current = false
       isCleaningUpRef.current = false
+      setLocalTracksReady(false)
+      setRemoteHasVideo(false)
+      setRemoteUser(null)
     }
   }, [])
 
@@ -190,6 +245,14 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           if (mediaType === 'video') {
             setRemoteHasVideo(true)
             setCallStatusText('En direct')
+            // Lecture directe de la vidéo distante dans le conteneur DOM
+            if (remoteVideoRef.current && user.videoTrack) {
+              try {
+                user.videoTrack.play(remoteVideoRef.current)
+              } catch (playErr) {
+                console.warn('Erreur lecture directe vidéo distante:', playErr)
+              }
+            }
           }
 
           if (mediaType === 'audio') {
@@ -248,7 +311,17 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         }
 
         if (micTrack) audioTrackRef.current = micTrack
-        if (camTrack) videoTrackRef.current = camTrack
+        if (camTrack) {
+          videoTrackRef.current = camTrack
+          // Lecture directe de la vidéo locale dès sa création
+          if (localVideoRef.current && !isVideoMuted) {
+            try {
+              camTrack.play(localVideoRef.current)
+            } catch (playErr) {
+              console.warn('Erreur lecture directe vidéo locale:', playErr)
+            }
+          }
+        }
         setLocalTracksReady(true)
 
         // Rejoindre le canal
@@ -289,19 +362,27 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     }
   }, [appId, channelName, currentUserId, token, isCaller, cleanupAgora])
 
-  // 2. Rendu de la vidéo locale
+  // 2. Rendu et ré-attachement de la vidéo locale
   useEffect(() => {
     if (localTracksReady && videoTrackRef.current && localVideoRef.current && !isVideoMuted) {
-      videoTrackRef.current.play(localVideoRef.current)
+      try {
+        videoTrackRef.current.play(localVideoRef.current)
+      } catch (err) {
+        console.warn('Erreur lecture vidéo locale:', err)
+      }
     }
-  }, [localTracksReady, isVideoMuted])
+  }, [localTracksReady, isVideoMuted, isSwapped])
 
-  // 3. Rendu de la vidéo distante
+  // 3. Rendu et ré-attachement de la vidéo distante
   useEffect(() => {
     if (remoteUser?.videoTrack && remoteHasVideo && remoteVideoRef.current) {
-      remoteUser.videoTrack.play(remoteVideoRef.current)
+      try {
+        remoteUser.videoTrack.play(remoteVideoRef.current)
+      } catch (err) {
+        console.warn('Erreur lecture vidéo distante:', err)
+      }
     }
-  }, [remoteUser, remoteHasVideo])
+  }, [remoteUser, remoteHasVideo, isSwapped])
 
   // 4. Chronomètre de l'appel
   useEffect(() => {
@@ -323,7 +404,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     }
   }, [remoteUser, isCaller, isJoined, session.status])
 
-  // 4.b Chargement initial des soldes & écoute Realtime
+  // 4.b Chargement initial des soldes & canal Realtime unifié (Soldes, Chat & Cadeaux)
   useEffect(() => {
     let isMounted = true
 
@@ -355,9 +436,12 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
 
     loadBalances()
 
-    // Écoute realtime des profils pour répercuter les débits/crédits côté appelant et appelée
+    // Canal unique temps réel pour la session d'appel
     const channel = supabase
-      .channel(`call_billing_${session.id}`)
+      .channel(`call_room_${session.id}`, {
+        config: { broadcast: { self: false } },
+      })
+      // Soldes de l'appelant
       .on(
         'postgres_changes',
         {
@@ -372,6 +456,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           }
         }
       )
+      // Soldes de l'appelée
       .on(
         'postgres_changes',
         {
@@ -386,15 +471,77 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           }
         }
       )
+      // Réception de message de chat en direct (Broadcast)
+      .on('broadcast', { event: 'chat_message' }, (payload: any) => {
+        const data = payload?.payload || payload
+        console.log(`CHAT APPEL : 4. Message reçu en temps réel par ${partnerDisplayName} :`, data)
+        if (data && data.content) {
+          const incomingMsg: LiveChatMessage = {
+            id: data.id || `msg-${Date.now()}-${Math.random()}`,
+            senderId: data.senderId,
+            senderName: data.senderName || partnerDisplayName,
+            content: data.content,
+            isMe: false,
+            timestamp: data.timestamp || Date.now(),
+          }
+          setLiveMessages((prev) => [...prev.slice(-4), incomingMsg])
+        }
+      })
+      // Réception de cadeau en direct (Broadcast)
+      .on('broadcast', { event: 'call_gift' }, (payload: any) => {
+        const giftData = payload?.payload || payload
+        console.log('CADEAU APPEL : 6. Signal reçu par la femme, animation déclenchée :', giftData)
+        if (giftData && giftData.giftName) {
+          setActiveGiftAnimation({
+            emoji: giftData.emoji || '🎁',
+            giftName: giftData.giftName,
+            isMe: false,
+          })
+        }
+      })
+      // Fallback Postgres Realtime sur les messages insérés
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `receiver_id=eq.${currentUserId}`,
+        },
+        (payload: any) => {
+          const newMsg = payload?.new
+          if (newMsg && newMsg.sender_id === partner.id && newMsg.message_type === 'text') {
+            setLiveMessages((prev) => {
+              if (prev.some((m) => m.content === newMsg.content && Math.abs(m.timestamp - new Date(newMsg.created_at).getTime()) < 3000)) {
+                return prev
+              }
+              return [
+                ...prev.slice(-4),
+                {
+                  id: newMsg.id,
+                  senderId: newMsg.sender_id,
+                  senderName: partnerDisplayName,
+                  content: newMsg.content,
+                  isMe: false,
+                  timestamp: new Date(newMsg.created_at).getTime(),
+                },
+              ]
+            })
+          }
+        }
+      )
       .subscribe()
+
+    callChannelRef.current = channel
 
     return () => {
       isMounted = false
       supabase.removeChannel(channel)
+      callChannelRef.current = null
     }
-  }, [session.id, session.caller_id, session.receiver_id, supabase])
+  }, [session.id, session.caller_id, session.receiver_id, currentUserId, partner.id, partnerDisplayName, supabase])
 
-  // 4.c Facturation périodique (toutes les 3 secondes) déclenchée par l'appelant (l'homme qui paie)
+  // 4.c Facturation périodique (toutes les 3 secondes) déclenchée par l'appelant
   const callDurationRef = useRef(0)
   useEffect(() => {
     callDurationRef.current = callDuration
@@ -406,7 +553,6 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   }, [callerRemainingTokens])
 
   useEffect(() => {
-    // Débit actif dès que l'appel est en direct (décroché par la femme ou flux connecté)
     const isCallLive = isCaller && isJoined && (session.status === 'in_progress' || !!remoteUser)
     if (!isCallLive) return
 
@@ -427,25 +573,15 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         }
 
         if (data) {
-          // Si le serveur ordonne de couper l'appel (solde insuffisant pour la minute suivante ou session terminée)
           if (data.should_hangup || (data.success === false && data.reason === 'call_ended')) {
-            const hangupReason = data.reason === 'insufficient_balance'
-              ? 'solde insuffisant pour la minute suivante'
-              : 'session terminée côté serveur'
-            console.log(`FIN APPEL : ${hangupReason}`)
+            console.log(`FIN APPEL : facturation serveur - ${data.reason || 'solde épuisé'}`)
             setIsCallTerminatedByBalance(true)
-            setCallStatusText('Solde insuffisant pour la minute suivante. Fin de l’appel.')
-            if (billingTimerRef.current) {
-              clearInterval(billingTimerRef.current)
-              billingTimerRef.current = null
-            }
             setTimeout(() => {
-              handleHangup(hangupReason)
-            }, 1200)
+              handleHangup(`facturation serveur - ${data.reason || 'solde épuisé'}`)
+            }, 1000)
             return
           }
 
-          // Mise à jour des soldes entiers renvoyés par la base
           if (data.man_balance !== undefined && data.man_balance !== null) {
             setCallerRemainingTokens(Math.floor(Number(data.man_balance)))
           }
@@ -454,17 +590,13 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           }
         }
       } catch (err) {
-        console.error('Erreur facturation tick appel:', err)
+        console.error('Erreur tick billing:', err)
       } finally {
         isBillingTickRunningRef.current = false
       }
     }
 
-    // 1. Débit immédiat de la minute 1 dès que l'appel est connecté (pas d'attente de 3s)
-    tickBilling()
-
-    // 2. Vérification continue toutes les 2 secondes pour facturer à chaque nouvelle minute
-    billingTimerRef.current = setInterval(tickBilling, 2000)
+    billingTimerRef.current = setInterval(tickBilling, 3000)
 
     return () => {
       if (billingTimerRef.current) {
@@ -478,7 +610,6 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   useEffect(() => {
     if (callerRemainingTokens !== null && isMan) {
       const secondsInMinute = callDuration % 60
-      // À partir de 50s (ex: 0:50, 1:50, 2:50...)
       const is10SecondsBeforeNext = secondsInMinute >= 50
       const cannotAffordNext = callerRemainingTokens < ratePerMinute
 
@@ -489,6 +620,37 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
       }
     }
   }, [callDuration, callerRemainingTokens, isMan, ratePerMinute])
+
+  // 4.e Détection de l'ouverture du clavier virtuel sur mobile
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const vv = window.visualViewport
+    if (!vv) return
+
+    const updateKeyboardOffset = () => {
+      const offset = Math.max(0, window.innerHeight - vv.height)
+      setKeyboardOffset(offset)
+    }
+
+    vv.addEventListener('resize', updateKeyboardOffset)
+    vv.addEventListener('scroll', updateKeyboardOffset)
+
+    return () => {
+      vv.removeEventListener('resize', updateKeyboardOffset)
+      vv.removeEventListener('scroll', updateKeyboardOffset)
+    }
+  }, [])
+
+  // 4.f Minuteur de 3 secondes pour l'animation de cadeau
+  useEffect(() => {
+    if (!activeGiftAnimation) return
+    const timer = setTimeout(() => {
+      console.log("CADEAU APPEL : 7. Fin de l'animation (3 secondes écoulées)")
+      setActiveGiftAnimation(null)
+    }, 3000)
+
+    return () => clearTimeout(timer)
+  }, [activeGiftAnimation])
 
   // 5. Bascule du microphone
   const toggleMic = async () => {
@@ -506,7 +668,129 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     setIsVideoMuted(nextState)
   }
 
-  // 7. Gestion de la fermeture ou du changement d'onglet
+  // 7. Envoi d'un message de chat pendant l'appel
+  const handleSendChatMessage = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    const text = chatInputText.trim()
+    if (!text || isSendingMessage) return
+
+    const myDisplayName = currentProfile.first_name || 'Moi'
+    console.log(`CHAT APPEL : 1. Envoi initié par ${myDisplayName} : "${text}"`)
+    setIsSendingMessage(true)
+    setChatInputText('')
+
+    const newMsg: LiveChatMessage = {
+      id: `msg-${Date.now()}-${Math.random()}`,
+      senderId: currentUserId,
+      senderName: myDisplayName,
+      content: text,
+      isMe: true,
+      timestamp: Date.now(),
+    }
+
+    // 1. Affichage local immédiat
+    setLiveMessages((prev) => [...prev.slice(-4), newMsg])
+
+    // 2. Diffusion Realtime broadcast instantanée
+    try {
+      if (callChannelRef.current) {
+        callChannelRef.current.send({
+          type: 'broadcast',
+          event: 'chat_message',
+          payload: {
+            id: newMsg.id,
+            senderId: currentUserId,
+            senderName: myDisplayName,
+            content: text,
+            timestamp: newMsg.timestamp,
+          },
+        })
+        console.log('CHAT APPEL : 2. Message diffusé en direct (Realtime broadcast)')
+      }
+    } catch (broadcastErr) {
+      console.warn('Erreur broadcast message:', broadcastErr)
+    }
+
+    // 3. Sauvegarde en base via send_call_message (gratuit pendant l'appel)
+    try {
+      const { data, error } = await supabase.rpc('send_call_message', {
+        p_session_id: session.id,
+        p_content: text,
+      })
+
+      if (error) {
+        console.warn('Erreur send_call_message:', error.message)
+      } else {
+        console.log('CHAT APPEL : 3. Sauvegarde en base via send_call_message réussie', data)
+      }
+    } catch (rpcErr) {
+      console.error('Erreur RPC chat appel:', rpcErr)
+    } finally {
+      setIsSendingMessage(false)
+    }
+  }
+
+  // 8. Envoi d'un cadeau pendant l'appel (Homme uniquement)
+  const handleSendGift = async (gift: Gift) => {
+    if (isSendingGift) return
+    console.log(`CADEAU APPEL : 2. Envoi initié par l'homme (${gift.name}, ${gift.price} tokens)`)
+    setIsSendingGift(true)
+
+    try {
+      const { data, error } = await supabase.rpc('send_gift', {
+        p_receiver_id: partner.id,
+        p_gift_id: gift.id,
+      })
+
+      if (error) {
+        console.warn('Erreur send_gift:', error.message)
+        throw new Error(error.message)
+      }
+
+      const res = data as any
+      console.log('CADEAU APPEL : 3. RPC send_gift réussi, nouveau solde:', res?.new_balance)
+
+      // 1. Mettre à jour immédiatement le solde affiché
+      if (res?.new_balance !== undefined) {
+        setCallerRemainingTokens(Math.floor(Number(res.new_balance)))
+      }
+
+      // 2. Déclencher l'animation 3s chez l'homme
+      console.log("CADEAU APPEL : 4. Déclenchement de l'animation côté homme")
+      setActiveGiftAnimation({
+        emoji: gift.emoji,
+        giftName: gift.name,
+        isMe: true,
+      })
+
+      // 3. Diffuser le cadeau vers la femme via broadcast
+      try {
+        if (callChannelRef.current) {
+          callChannelRef.current.send({
+            type: 'broadcast',
+            event: 'call_gift',
+            payload: {
+              emoji: gift.emoji,
+              giftName: gift.name,
+              price: gift.price,
+            },
+          })
+          console.log('CADEAU APPEL : 5. Signal Realtime diffusé vers la femme')
+        }
+      } catch (broadcastErr) {
+        console.warn('Erreur broadcast cadeau:', broadcastErr)
+      }
+
+      setIsGiftDrawerOpen(false)
+    } catch (err) {
+      console.error('Erreur envoi cadeau appel:', err)
+      throw err
+    } finally {
+      setIsSendingGift(false)
+    }
+  }
+
+  // 9. Gestion de la fermeture ou du changement d'onglet
   useEffect(() => {
     const handleBeforeUnload = () => {
       console.log("FIN APPEL : fermeture ou rechargement de l'onglet (beforeunload)")
@@ -518,9 +802,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     }
   }, [handleHangup])
 
-  const partnerDisplayName = partner.first_name || 'Correspondant'
-
-  // Classes de disposition pour l'inversion des vidéos (Plein écran vs Vignette PiP)
+  // Classes de disposition pour l'inversion des vidéos
   const fullScreenClasses = 'absolute inset-0 z-0 bg-stone-950 flex items-center justify-center transition-all duration-300'
   const pipClasses = 'absolute top-4 right-4 z-20 w-28 sm:w-36 aspect-[3/4] rounded-2xl overflow-hidden bg-stone-900 border-2 border-stone-700/80 shadow-2xl shadow-black/80 cursor-pointer group transition-all duration-300 hover:scale-105 active:scale-95'
 
@@ -664,7 +946,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           )}
         </div>
 
-        {/* Bannière d'alerte : solde insuffisant pour la minute suivante (10 secondes avant) */}
+        {/* Bannière d'alerte : solde insuffisant pour la minute suivante */}
         {showLowBalanceWarning && !isCallTerminatedByBalance && isMan && (
           <div className="self-center px-4 py-1.5 rounded-2xl bg-amber-500/90 border border-amber-300 text-stone-950 text-xs font-black flex items-center gap-2 shadow-2xl animate-bounce">
             <AlertTriangle className="w-4 h-4 text-stone-950 shrink-0" />
@@ -688,53 +970,162 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         )}
       </header>
 
-      {/* 4. BARRE DE CONTRÔLE FLOTTANTE INFÉRIEURE */}
-      <footer className="relative z-20 pb-8 px-6 pt-4 flex items-center justify-center gap-5 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
-        {/* Bouton Microphone */}
-        <button
-          type="button"
-          onClick={toggleMic}
-          className={`w-13 h-13 rounded-full flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer active:scale-95 ${
-            isMicMuted
-              ? 'bg-rose-600 text-white shadow-rose-950/50'
-              : 'bg-stone-800/90 text-white border border-stone-700 hover:bg-stone-700'
-          }`}
-          title={isMicMuted ? 'Activer le micro' : 'Couper le micro'}
-          aria-label="Microphone"
-        >
-          {isMicMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-        </button>
+      {/* 4. ZONE CENTRALE : BULLES DE MESSAGES FLOTTANTES (Style Live TikTok) */}
+      <div className="relative flex-1 flex flex-col justify-end px-4 pointer-events-none pb-2">
+        <div className="max-w-[280px] sm:max-w-xs flex flex-col gap-1.5 mb-2">
+          {liveMessages.slice(-5).map((msg) => (
+            <div
+              key={msg.id}
+              className="px-3 py-1.5 rounded-2xl bg-black/60 backdrop-blur-md border border-white/15 text-white text-xs shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200 flex flex-col break-words"
+            >
+              <span
+                className={`text-[10px] font-bold leading-none mb-0.5 ${
+                  msg.isMe ? 'text-amber-300' : 'text-pink-300'
+                }`}
+              >
+                {msg.isMe ? 'Moi' : msg.senderName}
+              </span>
+              <span className="leading-snug text-stone-100 text-[11px] select-none">
+                {msg.content}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
 
-        {/* Bouton Raccrocher */}
-        <button
-          type="button"
-          onClick={() => handleHangup('clic manuel sur le bouton raccrocher')}
-          className="w-16 h-16 rounded-full bg-gradient-to-tr from-red-600 to-rose-600 text-white flex items-center justify-center shadow-2xl shadow-red-950 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer border-2 border-white/20"
-          title="Raccrocher l'appel"
-          aria-label="Raccrocher"
-        >
-          <PhoneOff className="w-7 h-7 text-white" />
-        </button>
+      {/* 5. ZONE INFÉRIEURE : BARRE DE CHAT & CONTRÔLES D'APPEL */}
+      <div
+        className="relative z-20 flex flex-col gap-2 transition-transform duration-200"
+        style={{
+          transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
+        }}
+      >
+        {/* Barre de saisie transparente ("Écris un message…") */}
+        <div className="px-5">
+          <form
+            onSubmit={handleSendChatMessage}
+            className="flex items-center gap-2 bg-black/45 backdrop-blur-xl border border-white/20 rounded-full px-4 py-2 shadow-2xl focus-within:border-amber-400/80 transition-all"
+          >
+            <input
+              type="text"
+              placeholder="Écris un message…"
+              value={chatInputText}
+              onChange={(e) => setChatInputText(e.target.value)}
+              disabled={isSendingMessage}
+              className="flex-1 bg-transparent text-xs text-white placeholder:text-stone-400 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={!chatInputText.trim() || isSendingMessage}
+              className="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 text-white flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed hover:scale-105 active:scale-95 transition-all shadow-md"
+              aria-label="Envoyer le message"
+            >
+              <Send className="w-3.5 h-3.5" />
+            </button>
+          </form>
+        </div>
 
-        {/* Bouton Caméra */}
-        <button
-          type="button"
-          onClick={toggleVideo}
-          className={`w-13 h-13 rounded-full flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer active:scale-95 ${
-            isVideoMuted
-              ? 'bg-rose-600 text-white shadow-rose-950/50'
-              : 'bg-stone-800/90 text-white border border-stone-700 hover:bg-stone-700'
-          }`}
-          title={isVideoMuted ? 'Activer la caméra' : 'Couper la caméra'}
-          aria-label="Caméra vidéo"
-        >
-          {isVideoMuted ? (
-            <VideoOff className="w-5 h-5" />
-          ) : (
-            <VideoIcon className="w-5 h-5" />
+        {/* Barre de contrôles flottante (Micro, Raccrocher, Caméra, Cadeau pour l'homme) */}
+        <footer className="pb-8 px-6 pt-1 flex items-center justify-center gap-4 sm:gap-5 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+          {/* Bouton Microphone */}
+          <button
+            type="button"
+            onClick={toggleMic}
+            className={`w-13 h-13 rounded-full flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer active:scale-95 ${
+              isMicMuted
+                ? 'bg-rose-600 text-white shadow-rose-950/50'
+                : 'bg-stone-800/90 text-white border border-stone-700 hover:bg-stone-700'
+            }`}
+            title={isMicMuted ? 'Activer le micro' : 'Couper le micro'}
+            aria-label="Microphone"
+          >
+            {isMicMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+          </button>
+
+          {/* Bouton Raccrocher */}
+          <button
+            type="button"
+            onClick={() => handleHangup('clic manuel sur le bouton raccrocher')}
+            className="w-16 h-16 rounded-full bg-gradient-to-tr from-red-600 to-rose-600 text-white flex items-center justify-center shadow-2xl shadow-red-950 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer border-2 border-white/20"
+            title="Raccrocher l'appel"
+            aria-label="Raccrocher"
+          >
+            <PhoneOff className="w-7 h-7 text-white" />
+          </button>
+
+          {/* Bouton Caméra */}
+          <button
+            type="button"
+            onClick={toggleVideo}
+            className={`w-13 h-13 rounded-full flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer active:scale-95 ${
+              isVideoMuted
+                ? 'bg-rose-600 text-white shadow-rose-950/50'
+                : 'bg-stone-800/90 text-white border border-stone-700 hover:bg-stone-700'
+            }`}
+            title={isVideoMuted ? 'Activer la caméra' : 'Couper la caméra'}
+            aria-label="Caméra vidéo"
+          >
+            {isVideoMuted ? (
+              <VideoOff className="w-5 h-5" />
+            ) : (
+              <VideoIcon className="w-5 h-5" />
+            )}
+          </button>
+
+          {/* Bouton Cadeau (HOMME uniquement) */}
+          {isMan && (
+            <button
+              type="button"
+              onClick={() => {
+                console.log('CADEAU APPEL : 1. Ouverture du tiroir de cadeaux')
+                setIsGiftDrawerOpen(true)
+              }}
+              className="w-13 h-13 rounded-full flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer active:scale-95 bg-gradient-to-tr from-amber-500 via-orange-500 to-rose-500 border border-amber-300 text-white hover:scale-105 shadow-amber-950/60"
+              title="Offrir un cadeau"
+              aria-label="Offrir un cadeau"
+            >
+              <span className="text-xl">🎁</span>
+            </button>
           )}
-        </button>
-      </footer>
+        </footer>
+      </div>
+
+      {/* 6. ANIMATION DE CADEAU GÉANT AU CENTRE (3 secondes) */}
+      {activeGiftAnimation && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center pointer-events-none animate-in fade-in zoom-in-75 duration-300">
+          <div className="relative flex flex-col items-center">
+            <span className="text-7xl sm:text-8xl filter drop-shadow-2xl animate-bounce">
+              {activeGiftAnimation.emoji}
+            </span>
+            <div
+              className={`mt-4 px-5 py-2 rounded-full border shadow-2xl backdrop-blur-xl flex items-center gap-2 ${
+                activeGiftAnimation.isMe
+                  ? 'bg-amber-950/90 border-amber-400 text-amber-200'
+                  : 'bg-pink-950/90 border-pink-400 text-pink-200'
+              }`}
+            >
+              <span className="text-sm font-black">
+                {formatGiftNotice(activeGiftAnimation.giftName, activeGiftAnimation.emoji, activeGiftAnimation.isMe)}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 7. TIROIR DE CADEAUX (GiftDrawer) */}
+      {isMan && (
+        <GiftDrawer
+          isOpen={isGiftDrawerOpen}
+          onClose={() => {
+            console.log('CADEAU APPEL : Fermeture du tiroir de cadeaux')
+            setIsGiftDrawerOpen(false)
+          }}
+          onSendGift={handleSendGift}
+          currentUserBalance={callerRemainingTokens ?? 0}
+          receiverName={partnerDisplayName}
+          isSending={isSendingGift}
+        />
+      )}
     </div>
   )
 }

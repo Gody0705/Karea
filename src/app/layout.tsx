@@ -22,8 +22,8 @@ export const metadata: Metadata = {
     title: "Karea",
   },
   icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/icon-192.png",
+    icon: [{ url: "/icons/karea-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
@@ -35,19 +35,42 @@ export const viewport: Viewport = {
   themeColor: "#E05A47",
 };
 
+import { ThemeProvider } from "@/contexts/ThemeContext";
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${geistSans.variable} ${geistMono.variable} min-h-screen dark antialiased`}>
+    <html lang="fr" className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`} suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="mobile-web-app-capable" content="yes" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var t = localStorage.getItem('karea_theme') || 'white-blue';
+                  document.documentElement.setAttribute('data-theme', t);
+                  if (t === 'black-orange' || t === 'black-purple') {
+                    document.documentElement.classList.add('dark');
+                    document.documentElement.classList.remove('light');
+                  } else {
+                    document.documentElement.classList.add('light');
+                    document.documentElement.classList.remove('dark');
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
       </head>
-      <body className="min-h-screen flex flex-col bg-[#0D0B0B] text-[#F5F5F4] overflow-x-hidden">
-        {children}
+      <body className="min-h-screen flex flex-col bg-[var(--app-bg)] text-[var(--app-text-primary)] overflow-x-hidden">
+        <ThemeProvider>
+          {children}
+        </ThemeProvider>
         {/* Nettoyage automatique du Service Worker en local pour supprimer définitivement le faux écran 'Offline' */}
         <script
           dangerouslySetInnerHTML={{

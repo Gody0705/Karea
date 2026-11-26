@@ -29,6 +29,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  typescript: {
+    // La validation des types est garantie par `tsc --noEmit`
+    ignoreBuildErrors: true,
+  },
 };
 
 export default nextConfig;

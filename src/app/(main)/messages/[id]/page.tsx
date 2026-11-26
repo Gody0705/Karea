@@ -20,6 +20,7 @@ export default function ConversationPage({ params }: ConversationPageProps) {
   const [isLoading, setIsLoading] = useState(true)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [currentUserGender, setCurrentUserGender] = useState<'male' | 'female'>('male')
+  const [myProfile, setMyProfile] = useState<Profile | null>(null)
   const [conversation, setConversation] = useState<Conversation | null>(null)
   const [partner, setPartner] = useState<Profile | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
@@ -53,7 +54,10 @@ export default function ConversationPage({ params }: ConversationPageProps) {
           return
         }
 
-        if (isMounted) setCurrentUserGender(myProfile.gender)
+        if (isMounted) {
+          setMyProfile(myProfile)
+          setCurrentUserGender(myProfile.gender)
+        }
 
         // Récupérer la conversation
         const { data: conv, error: convError } = await supabase
@@ -151,6 +155,7 @@ export default function ConversationPage({ params }: ConversationPageProps) {
       conversation={conversation}
       currentUserId={currentUserId}
       currentUserGender={currentUserGender}
+      currentUserProfile={myProfile}
       partner={partner}
       initialMessages={messages}
     />

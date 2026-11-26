@@ -1,8 +1,8 @@
 'use client'
 
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import Image from 'next/image'
-import { Phone, PhoneOff, Video, Sparkles, MapPin } from 'lucide-react'
+import { Phone, PhoneOff, Video, Sparkles, MapPin, Zap } from 'lucide-react'
 import type { Profile, CallSession } from '@/types/database'
 
 interface IncomingCallModalProps {
@@ -13,11 +13,32 @@ interface IncomingCallModalProps {
 }
 
 export const IncomingCallModal: React.FC<IncomingCallModalProps> = ({
+  session,
   caller,
   onAccept,
   onReject,
 }) => {
   const callerName = caller.first_name || 'Utilisateur'
+  const isRandomCall = session.call_type === 'random'
+  const [secondsRemaining, setSecondsRemaining] = useState(10)
+
+  // Compte à rebours de 10 secondes pour les appels Hasard
+  useEffect(() => {
+    if (!isRandomCall) return
+
+    const interval = setInterval(() => {
+      setSecondsRemaining((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval)
+          onReject()
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+
+    return () => clearInterval(interval)
+  }, [isRandomCall, onReject])
 
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xl flex items-center justify-center p-4 animate-in fade-in duration-300">
@@ -46,9 +67,17 @@ export const IncomingCallModal: React.FC<IncomingCallModalProps> = ({
 
         {/* Détails de l'appelant */}
         <div className="space-y-1.5">
-          <span className="text-[11px] uppercase tracking-wider text-[#E05A47] font-bold">
-            Appel vidéo entrant
-          </span>
+          {isRandomCall ? (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-black tracking-wide animate-pulse">
+              <Zap className="w-3.5 h-3.5 text-amber-400" />
+              <span>Appel Hasard • {secondsRemaining}s pour répondre</span>
+            </div>
+          ) : (
+            <span className="text-[11px] uppercase tracking-wider text-[#E05A47] font-bold">
+              Appel vidéo entrant
+            </span>
+          )}
+
           <h2 className="text-xl font-extrabold text-white">{callerName}</h2>
           {caller.city && (
             <p className="text-xs text-stone-400 flex items-center justify-center gap-1">

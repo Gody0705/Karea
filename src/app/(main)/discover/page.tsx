@@ -9,6 +9,7 @@ import { SignOutButton } from '@/components/auth/SignOutButton'
 import { VideoCallRoom } from '@/components/video/VideoCallRoom'
 import { IncomingCallModal } from '@/components/video/IncomingCallModal'
 import { BottomNav } from '@/components/navigation/BottomNav'
+import { useTheme } from '@/contexts/ThemeContext'
 import { fetchAgoraToken } from '@/lib/agora/token'
 import {
   Users,
@@ -23,6 +24,8 @@ import {
 } from 'lucide-react'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { Profile, CallSession, Follow } from '@/types/database'
+import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
+import { useOnlineIds } from '@/contexts/PresenceContext'
 
 interface ActiveCallState {
   session: CallSession
@@ -39,6 +42,28 @@ interface IncomingCallState {
 }
 
 type GallerySubTab = 'popular' | 'following'
+
+// Tri intelligent : En ligne et libre en premier, puis Occupé, puis Hors ligne
+function sortProfilesByPresence(list: Profile[], onlineIds: Set<string> | null): Profile[] {
+  const getWeight = (p: Profile) => {
+    if (isProfileOnline(p, onlineIds)) return 1
+    if (isProfileOccupied(p, onlineIds)) return 2
+    return 3
+  }
+
+  return [...list].sort((a, b) => {
+    const weightA = getWeight(a)
+    const weightB = getWeight(b)
+
+    if (weightA !== weightB) {
+      return weightA - weightB
+    }
+
+    const timeA = new Date(a.last_seen_at || a.created_at || 0).getTime()
+    const timeB = new Date(b.last_seen_at || b.created_at || 0).getTime()
+    return timeB - timeA
+  })
+}
 
 export default function DiscoverGalleryPage() {
   const router = useRouter()
@@ -62,6 +87,16 @@ export default function DiscoverGalleryPage() {
   const activeCallRef = useRef<ActiveCallState | null>(null)
   activeCallRef.current = activeCall
 
+  // Référence toujours à jour de l'utilisateur (évite la valeur figée à null dans les écouteurs)
+  const currentUserRef = useRef<SupabaseUser | null>(null)
+  useEffect(() => {
+    currentUserRef.current = currentUser
+  }, [currentUser])
+
+  // Présence temps réel : identifiants des utilisateurs actuellement connectés
+  const onlineIds = useOnlineIds()
+  const onlineIdsRef = useRef<Set<string> | null>(null)
+
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg)
     setTimeout(() => {
@@ -70,27 +105,21 @@ export default function DiscoverGalleryPage() {
   }, [])
 
   // Tri intelligent : En ligne et libre en premier, puis Occupé, puis Hors ligne
-  const sortProfiles = useCallback((list: Profile[]): Profile[] => {
-    const getWeight = (p: Profile) => {
-      const isOccupied = p.in_call || p.status === 'busy' || p.status === 'in_call'
-      if (p.status === 'online' && !isOccupied) return 1
-      if (isOccupied) return 2
-      return 3
-    }
+  const sortProfiles = useCallback(
+    (list: Profile[]): Profile[] => sortProfilesByPresence(list, onlineIdsRef.current),
+    []
+  )
 
-    return [...list].sort((a, b) => {
-      const weightA = getWeight(a)
-      const weightB = getWeight(b)
+  // Garder la présence accessible dans les écouteurs (Realtime, intervalles)
+  useEffect(() => {
+    onlineIdsRef.current = onlineIds
+  }, [onlineIds])
 
-      if (weightA !== weightB) {
-        return weightA - weightB
-      }
-
-      const timeA = new Date(a.last_seen_at || a.created_at || 0).getTime()
-      const timeB = new Date(b.last_seen_at || b.created_at || 0).getTime()
-      return timeB - timeA
-    })
-  }, [])
+  // Tri à l'affichage : se met à jour dès qu'un utilisateur se connecte ou se déconnecte
+  const sortedProfiles = useMemo(
+    () => sortProfilesByPresence(profiles, onlineIds),
+    [profiles, onlineIds]
+  )
 
   // 1. Initialisation de la session, présence et profils suivis
   useEffect(() => {
@@ -178,7 +207,8 @@ export default function DiscoverGalleryPage() {
 
     // Gestionnaire de départ / fermeture de page (passage à 'offline')
     const handleVisibilityChange = () => {
-      if (!currentUser) return
+      const user = currentUserRef.current
+      if (!user) return
       const nextStatus = document.visibilityState === 'visible' ? 'online' : 'offline'
       supabase
         .from('profiles')
@@ -186,13 +216,20 @@ export default function DiscoverGalleryPage() {
           status: nextStatus,
           last_seen_at: new Date().toISOString(),
         })
-        .eq('id', currentUser.id)
+        .eq('id', user.id)
+        .then(() => {})
     }
 
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
+    // Réévaluer régulièrement les statuts : un profil sans battement récent passe « Hors ligne »
+    const presenceRefresh = setInterval(() => {
+      if (isMounted) setProfiles((prev) => sortProfiles(prev))
+    }, 30_000)
+
     return () => {
       isMounted = false
+      clearInterval(presenceRefresh)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [router, supabase, sortProfiles])
@@ -395,12 +432,12 @@ export default function DiscoverGalleryPage() {
     const calleeName = callee.first_name || 'cet utilisateur'
 
     // Vérifier si le profil est occupé ou hors ligne
-    if (callee.in_call || callee.status === 'busy' || callee.status === 'in_call') {
+    if (isProfileOccupied(callee, onlineIds)) {
       showToast(`${calleeName} est actuellement déjà en appel.`)
       return
     }
 
-    if (callee.status !== 'online') {
+    if (!isProfileOnline(callee, onlineIds)) {
       showToast(`${calleeName} n'est pas en ligne pour le moment.`)
       return
     }
@@ -410,9 +447,7 @@ export default function DiscoverGalleryPage() {
     const currentTokens = Number(myProfile.token_balance ?? 0)
 
     if (myProfile.gender === 'male' && currentTokens < requiredTokens) {
-      showToast(
-        `Solde insuffisant : il vous faut au moins ${requiredTokens} tokens pour appeler ${calleeName}. Veuillez recharger votre compte.`
-      )
+      router.push('/recharge')
       return
     }
 
@@ -554,21 +589,21 @@ export default function DiscoverGalleryPage() {
     })
   }
 
-  const filteredPopularProfiles = filterList(profiles)
-  const followedProfiles = profiles.filter((p) => followedUserIds.has(p.id))
+  const filteredPopularProfiles = filterList(sortedProfiles)
+  const followedProfiles = sortedProfiles.filter((p) => followedUserIds.has(p.id))
   const filteredFollowedProfiles = filterList(followedProfiles)
 
-  const onlineCount = profiles.filter(
-    (p) => p.status === 'online' && !p.in_call
-  ).length
+  const onlineCount = profiles.filter((p) => isProfileOnline(p, onlineIds)).length
   const oppositeGenderLabel = myProfile?.gender === 'female' ? 'Hommes' : 'Femmes'
   const isMan = myProfile?.gender === 'male' // Les hommes voient le bouton d'appel, les femmes non
 
+  const { currentTheme } = useTheme()
+
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0D0B0B] text-stone-100 flex flex-col items-center justify-center gap-3">
-        <div className="w-9 h-9 rounded-full border-2 border-[#E05A47] border-t-transparent animate-spin" />
-        <p className="text-xs text-stone-400 font-medium tracking-wide">
+      <div className="min-h-screen bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col items-center justify-center gap-3">
+        <div className="w-9 h-9 rounded-full border-2 border-[var(--app-primary)] border-t-transparent animate-spin" />
+        <p className="text-xs text-[var(--app-text-muted)] font-medium tracking-wide">
           Chargement de la galerie en direct...
         </p>
       </div>
@@ -576,7 +611,7 @@ export default function DiscoverGalleryPage() {
   }
 
   return (
-    <main className="min-h-screen w-full max-w-md mx-auto bg-[#0D0B0B] text-stone-100 flex flex-col relative pb-32 sm:pb-36">
+    <main className="min-h-screen w-full max-w-md mx-auto bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col relative pb-32 sm:pb-36 transition-colors duration-200">
       {/* 1. ÉCRAN D'APPEL VIDÉO EN COURS (AGORA RTC) */}
       {activeCall && currentUser && myProfile && (
         <VideoCallRoom
@@ -592,15 +627,7 @@ export default function DiscoverGalleryPage() {
         />
       )}
 
-      {/* 2. MODAL D'APPEL ENTRANT */}
-      {incomingCall && !activeCall && (
-        <IncomingCallModal
-          session={incomingCall.session}
-          caller={incomingCall.caller}
-          onAccept={handleAcceptIncomingCall}
-          onReject={handleRejectIncomingCall}
-        />
-      )}
+      {/* MODAL D'APPEL ENTRANT géré globalement par layout.tsx */}
 
       {/* 3. MODAL DE DÉTAIL D'UN PROFIL (EN GRAND) */}
       <ProfileDetailModal
@@ -614,15 +641,15 @@ export default function DiscoverGalleryPage() {
         onToggleFollow={handleToggleFollow}
       />
 
-      {/* Halos lumineux d'ambiance */}
-      <div className="absolute top-0 -left-20 w-72 h-72 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 -right-20 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Halos lumineux d'ambiance adaptés au thème */}
+      <div className="absolute top-0 -left-20 w-72 h-72 bg-[var(--app-halo-1)] rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 -right-20 w-72 h-72 bg-[var(--app-halo-2)] rounded-full blur-3xl pointer-events-none" />
 
       {/* Overlay de chargement pendant l'initialisation de l'appel */}
       {isCalling && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-10 h-10 text-[#E05A47] animate-spin" />
-          <p className="text-xs font-semibold text-stone-200">
+          <Loader2 className="w-10 h-10 text-[var(--app-primary)] animate-spin" />
+          <p className="text-xs font-semibold text-white">
             Connexion au serveur vidéo en cours...
           </p>
         </div>
@@ -631,17 +658,20 @@ export default function DiscoverGalleryPage() {
       {/* Notification Toast */}
       {toastMessage && (
         <div className="fixed top-5 inset-x-4 max-w-md mx-auto z-50 animate-in fade-in slide-in-from-top duration-300">
-          <div className="p-3.5 rounded-2xl bg-stone-900/95 border border-[#E05A47]/50 text-white text-xs flex items-center justify-between shadow-2xl shadow-red-950/80 backdrop-blur-xl gap-3">
+          <div className="p-3.5 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-primary)] text-[var(--app-text-primary)] text-xs flex items-center justify-between shadow-2xl backdrop-blur-xl gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#E05A47] to-[#F59E0B] flex items-center justify-center shrink-0">
-                <Video className="w-3.5 h-3.5 text-white" />
+              <div
+                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-white"
+                style={{ backgroundImage: currentTheme.buttonGradient }}
+              >
+                <Video className="w-3.5 h-3.5" />
               </div>
-              <span className="font-medium text-stone-200">{toastMessage}</span>
+              <span className="font-medium">{toastMessage}</span>
             </div>
             <button
               type="button"
               onClick={() => setToastMessage(null)}
-              className="text-stone-400 hover:text-white p-1 cursor-pointer"
+              className="text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] p-1 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -650,18 +680,21 @@ export default function DiscoverGalleryPage() {
       )}
 
       {/* En-tête de la Galerie */}
-      <header className="sticky top-0 z-30 bg-[#0D0B0B]/85 backdrop-blur-md px-5 pt-4 pb-2 border-b border-stone-800/80 space-y-3">
+      <header className="sticky top-0 z-30 bg-[var(--app-header-bg)] backdrop-blur-md px-5 pt-4 pb-2 border-b border-[var(--app-border)] space-y-3 transition-colors duration-200">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-2xl bg-gradient-to-tr from-[#E05A47] to-[#F59E0B] flex items-center justify-center shadow shadow-red-950/40">
-              <Flame className="w-4 h-4 text-white" />
+            <div
+              className="w-8 h-8 rounded-2xl flex items-center justify-center shadow-md text-white"
+              style={{ backgroundImage: currentTheme.buttonGradient }}
+            >
+              <Flame className="w-4 h-4" />
             </div>
             <div>
-              <h1 className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-white via-stone-100 to-stone-400 bg-clip-text text-transparent">
+              <h1 className="text-lg font-extrabold tracking-tight text-[var(--app-text-primary)]">
                 Karea
               </h1>
-              <div className="flex items-center gap-1.5 text-[10px] text-stone-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="flex items-center gap-1.5 text-[10px] text-[var(--app-text-muted)] font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 <span>Vous êtes en ligne ({myProfile?.first_name || 'Moi'})</span>
               </div>
             </div>
@@ -671,19 +704,22 @@ export default function DiscoverGalleryPage() {
         </div>
 
         {/* Sous-onglets : Populaire / Suivre */}
-        <div className="flex items-center gap-6 pt-1 border-b border-stone-800/50 pb-0.5">
+        <div className="flex items-center gap-6 pt-1 border-b border-[var(--app-border-subtle)] pb-0.5">
           <button
             type="button"
             onClick={() => setActiveSubTab('popular')}
             className={`text-sm font-extrabold pb-2 relative transition-all cursor-pointer ${
               activeSubTab === 'popular'
-                ? 'text-white'
-                : 'text-stone-500 hover:text-stone-300'
+                ? 'text-[var(--app-primary)]'
+                : 'text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)]'
             }`}
           >
             <span>Populaire</span>
             {activeSubTab === 'popular' && (
-              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-gradient-to-r from-[#E05A47] to-[#F59E0B] rounded-full shadow-sm shadow-red-500" />
+              <span
+                className="absolute bottom-0 inset-x-0 h-0.5 rounded-full shadow-sm"
+                style={{ backgroundColor: currentTheme.primaryColor }}
+              />
             )}
           </button>
 
@@ -692,18 +728,21 @@ export default function DiscoverGalleryPage() {
             onClick={() => setActiveSubTab('following')}
             className={`text-sm font-extrabold pb-2 relative transition-all cursor-pointer flex items-center gap-1.5 ${
               activeSubTab === 'following'
-                ? 'text-white'
-                : 'text-stone-500 hover:text-stone-300'
+                ? 'text-[var(--app-primary)]'
+                : 'text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)]'
             }`}
           >
             <span>Suivre</span>
             {followedUserIds.size > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-stone-800 border border-stone-700 text-[10px] text-stone-300 font-bold">
+              <span className="px-1.5 py-0.2 rounded-full bg-[var(--app-primary-subtle)] border border-[var(--app-primary)] text-[10px] text-[var(--app-primary)] font-bold">
                 {followedUserIds.size}
               </span>
             )}
             {activeSubTab === 'following' && (
-              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-gradient-to-r from-[#E05A47] to-[#F59E0B] rounded-full shadow-sm shadow-red-500" />
+              <span
+                className="absolute bottom-0 inset-x-0 h-0.5 rounded-full shadow-sm"
+                style={{ backgroundColor: currentTheme.primaryColor }}
+              />
             )}
           </button>
         </div>
@@ -711,7 +750,7 @@ export default function DiscoverGalleryPage() {
         {/* Barre de recherche et statistiques en temps réel */}
         <div className="flex items-center justify-between gap-2 pt-0.5">
           <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--app-text-muted)] pointer-events-none" />
             <input
               type="text"
               placeholder={
@@ -721,33 +760,33 @@ export default function DiscoverGalleryPage() {
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-stone-900/90 border border-stone-800 rounded-xl pl-8 pr-3 py-2 text-xs text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-[#E05A47]/60 transition-all"
+              className="w-full bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl pl-8 pr-3 py-2 text-xs text-[var(--app-text-primary)] placeholder:text-[var(--app-text-muted)] focus:outline-none focus:border-[var(--app-primary)] shadow-sm transition-all"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          <div className="px-3 py-2 rounded-xl bg-stone-900 border border-stone-800 text-[11px] font-bold text-emerald-400 flex items-center gap-1.5 shrink-0">
-            <Radio className="w-3 h-3 animate-pulse text-emerald-400" />
+          <div className="px-3 py-2 rounded-xl bg-[var(--app-surface)] border border-[var(--app-border)] text-[11px] font-bold text-emerald-500 flex items-center gap-1.5 shrink-0 shadow-sm">
+            <Radio className="w-3 h-3 animate-pulse text-emerald-500" />
             <span>{onlineCount} disponibles</span>
           </div>
         </div>
       </header>
 
       {/* Contenu principal */}
-      <div className="p-4 flex-1">
+      <div className="p-3.5 sm:p-4 flex-1">
         {/* SOUS-ONGLET 1 : POPULAIRE (Grille de profils) */}
         {activeSubTab === 'popular' && (
           <>
             {filteredPopularProfiles.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
                 {filteredPopularProfiles.map((profile) => (
                   <GalleryProfileCard
                     key={profile.id}
@@ -763,16 +802,16 @@ export default function DiscoverGalleryPage() {
               </div>
             ) : (
               <div className="text-center py-20 px-4 space-y-4">
-                <div className="w-14 h-14 rounded-3xl bg-stone-900 border border-stone-800 mx-auto flex items-center justify-center text-stone-400">
-                  <Users className="w-7 h-7 text-stone-500" />
+                <div className="w-14 h-14 rounded-3xl bg-[var(--app-surface)] border border-[var(--app-border)] mx-auto flex items-center justify-center text-[var(--app-primary)] shadow-sm">
+                  <Users className="w-7 h-7" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-base font-bold text-stone-200">
+                  <h3 className="text-base font-bold text-[var(--app-text-primary)]">
                     {searchQuery
                       ? 'Aucun résultat correspondant'
                       : `Aucun profil de ${oppositeGenderLabel.toLowerCase()} pour l’instant`}
                   </h3>
-                  <p className="text-xs text-stone-400 max-w-xs mx-auto">
+                  <p className="text-xs text-[var(--app-text-muted)] max-w-xs mx-auto">
                     {searchQuery
                       ? 'Essayez de rechercher avec un autre mot-clé ou une autre ville.'
                       : `Dès qu’un profil de type ${oppositeGenderLabel.toLowerCase()} s'inscrit, il apparaîtra automatiquement ici en temps réel.`}
@@ -787,7 +826,7 @@ export default function DiscoverGalleryPage() {
         {activeSubTab === 'following' && (
           <>
             {filteredFollowedProfiles.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
                 {filteredFollowedProfiles.map((profile) => (
                   <GalleryProfileCard
                     key={profile.id}
@@ -803,16 +842,16 @@ export default function DiscoverGalleryPage() {
               </div>
             ) : (
               <div className="text-center py-24 px-6 space-y-4 flex flex-col items-center justify-center">
-                <div className="w-16 h-16 rounded-3xl bg-stone-900 border border-stone-800 flex items-center justify-center text-stone-500 shadow-inner">
-                  <Heart className="w-8 h-8 text-stone-500" />
+                <div className="w-16 h-16 rounded-3xl bg-[var(--app-surface)] border border-[var(--app-border)] flex items-center justify-center text-[var(--app-primary)] shadow-sm">
+                  <Heart className="w-8 h-8" />
                 </div>
                 <div className="space-y-1.5 max-w-xs">
-                  <h3 className="text-base font-bold text-stone-200">
+                  <h3 className="text-base font-bold text-[var(--app-text-primary)]">
                     {searchQuery
                       ? 'Aucun profil suivi ne correspond à la recherche'
                       : 'Aucun profil suivi pour l’instant'}
                   </h3>
-                  <p className="text-xs text-stone-400 leading-relaxed font-medium">
+                  <p className="text-xs text-[var(--app-text-muted)] leading-relaxed font-medium">
                     {searchQuery
                       ? 'Essayez avec un autre nom ou filtrez sans recherche.'
                       : 'Cliquez sur le bouton « Suivre » d’un profil dans la galerie populaire pour l’ajouter à vos favoris.'}
@@ -823,7 +862,8 @@ export default function DiscoverGalleryPage() {
                     <button
                       type="button"
                       onClick={() => setActiveSubTab('popular')}
-                      className="px-4 py-2 rounded-xl bg-stone-900 border border-stone-800 text-xs text-[#E05A47] font-bold hover:border-[#E05A47]/40 transition-all cursor-pointer"
+                      className="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-md hover:opacity-95 transition-all cursor-pointer"
+                      style={{ backgroundImage: currentTheme.buttonGradient }}
                     >
                       Explorer la galerie populaire
                     </button>

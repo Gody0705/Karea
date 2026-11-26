@@ -26,6 +26,7 @@ export interface Database {
           price_per_minute: number
           token_balance: number
           earned_tokens: number
+          is_available_for_random?: boolean
           created_at: string
           updated_at: string
         }
@@ -45,6 +46,7 @@ export interface Database {
           price_per_minute?: number
           token_balance?: number
           earned_tokens?: number
+          is_available_for_random?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -64,6 +66,7 @@ export interface Database {
           price_per_minute?: number
           token_balance?: number
           earned_tokens?: number
+          is_available_for_random?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -109,6 +112,8 @@ export interface Database {
           sender_id: string
           receiver_id: string
           content: string
+          message_type: 'text' | 'gift'
+          gift_id: string | null
           is_read: boolean
           created_at: string
         }
@@ -118,6 +123,8 @@ export interface Database {
           sender_id: string
           receiver_id: string
           content: string
+          message_type?: 'text' | 'gift'
+          gift_id?: string | null
           is_read?: boolean
           created_at?: string
         }
@@ -127,6 +134,8 @@ export interface Database {
           sender_id?: string
           receiver_id?: string
           content?: string
+          message_type?: 'text' | 'gift'
+          gift_id?: string | null
           is_read?: boolean
           created_at?: string
         }
@@ -237,6 +246,36 @@ export interface Database {
         }
         Relationships: []
       }
+      gifts: {
+        Row: {
+          id: string
+          name: string
+          emoji: string
+          price: number
+          sort_order: number
+          is_active: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          emoji: string
+          price: number
+          sort_order?: number
+          is_active?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          emoji?: string
+          price?: number
+          sort_order?: number
+          is_active?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           id: string
@@ -297,11 +336,155 @@ export interface Database {
         }
         Relationships: []
       }
+      country_currencies: {
+        Row: {
+          country_code: string
+          country_name: string
+          currency_code: string
+          currency_symbol: string
+          usd_rate: number
+          rounding_step: number
+          updated_at: string
+        }
+        Insert: {
+          country_code: string
+          country_name: string
+          currency_code: string
+          currency_symbol: string
+          usd_rate: number
+          rounding_step?: number
+          updated_at?: string
+        }
+        Update: {
+          country_code?: string
+          country_name?: string
+          currency_code?: string
+          currency_symbol?: string
+          usd_rate?: number
+          rounding_step?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      token_packs: {
+        Row: {
+          id: string
+          tokens: number
+          price: number
+          currency: string
+          is_popular: boolean
+          display_order: number
+          is_active: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          tokens: number
+          price: number
+          currency?: string
+          is_popular?: boolean
+          display_order?: number
+          is_active?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          tokens?: number
+          price?: number
+          currency?: string
+          is_popular?: boolean
+          display_order?: number
+          is_active?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
+      profile_photos: {
+        Row: {
+          id: string
+          user_id: string
+          storage_path: string
+          thumb_path: string
+          width: number | null
+          height: number | null
+          position: number
+          status: 'pending' | 'ready'
+          pending_storage_path: string | null
+          pending_thumb_path: string | null
+          pending_since: string | null
+          created_at: string
+          updated_at: string
+        }
+        // Écritures exclusivement via les RPC sécurisées (aucun INSERT/UPDATE direct autorisé)
+        Insert: {
+          [_ in never]: never
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
+      daily_bonus_claims: {
+        Row: {
+          id: string
+          user_id: string
+          claim_date: string
+          amount: number
+          streak_day: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          claim_date: string
+          amount: number
+          streak_day: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          claim_date?: string
+          amount?: number
+          streak_day?: number
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      get_daily_bonus_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          success: boolean
+          is_eligible?: boolean
+          enabled?: boolean
+          today?: string
+          claimed_today?: boolean
+          current_streak?: number
+          next_streak?: number
+          next_amount?: number
+          amount_normal?: number
+          amount_streak?: number
+          streak_target?: number
+          error?: string
+        }
+      }
+      claim_daily_bonus: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          success: boolean
+          amount?: number
+          streak_day?: number
+          streak_target?: number
+          new_balance?: number
+          claim_date?: string
+          error?: string
+        }
+      }
       start_direct_call: {
         Args: {
           p_callee_id: string
@@ -359,6 +542,77 @@ export interface Database {
           reason?: string
         }
       }
+      send_gift: {
+        Args: {
+          p_receiver_id: string
+          p_gift_id: string
+        }
+        Returns: {
+          success: boolean
+          message: string
+          gift: {
+            id: string
+            name: string
+            emoji: string
+            price: number
+          }
+          female_share: number
+          new_balance: number
+        }
+      }
+      send_call_message: {
+        Args: {
+          p_session_id: string
+          p_content: string
+        }
+        Returns: {
+          success: boolean
+          message: Database['public']['Tables']['messages']['Row']
+          conversation_id: string
+        }
+      }
+      create_profile_photo_slot: {
+        Args: { p_ext?: string }
+        Returns: { id: string; storage_path: string; thumb_path: string }
+      }
+      finalize_profile_photo: {
+        Args: { p_photo_id: string; p_width?: number | null; p_height?: number | null }
+        Returns: Database['public']['Tables']['profile_photos']['Row']
+      }
+      begin_replace_profile_photo: {
+        Args: { p_photo_id: string; p_ext?: string }
+        Returns: { id: string; storage_path: string; thumb_path: string }
+      }
+      finalize_replace_profile_photo: {
+        Args: { p_photo_id: string; p_width?: number | null; p_height?: number | null }
+        Returns: {
+          photo: Database['public']['Tables']['profile_photos']['Row']
+          old_paths: string[]
+        }
+      }
+      cancel_profile_photo_upload: {
+        Args: { p_photo_id: string }
+        Returns: string[]
+      }
+      delete_profile_photo: {
+        Args: { p_photo_id: string }
+        Returns: string[]
+      }
+      get_profile_photo_cleanup_paths: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      find_random_match: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          success: boolean
+          reason?: string
+          required_tokens?: number
+          current_balance?: number
+          session?: Database['public']['Tables']['call_sessions']['Row']
+          partner?: Database['public']['Tables']['profiles']['Row']
+        }
+      }
     }
     Enums: {
       [_ in never]: never
@@ -377,4 +631,6 @@ export type CallSession = Database['public']['Tables']['call_sessions']['Row']
 export type Follow = Database['public']['Tables']['follows']['Row']
 export type Transaction = Database['public']['Tables']['transactions']['Row']
 export type AppConfig = Database['public']['Tables']['app_config']['Row']
+export type Gift = Database['public']['Tables']['gifts']['Row']
+export type ProfilePhoto = Database['public']['Tables']['profile_photos']['Row']
 export type UserStatus = 'online' | 'busy' | 'in_call' | 'offline'

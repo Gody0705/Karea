@@ -48,7 +48,12 @@ export async function updateSession(request: NextRequest) {
 
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/register')
   const isAuthCallback = pathname.startsWith('/auth/callback')
-  const isPublic = pathname === '/' || pathname.startsWith('/_next') || pathname.startsWith('/icons') || pathname.includes('.')
+  const isPublic =
+    pathname === '/' ||
+    pathname.startsWith('/legal') || // Conditions d'utilisation et confidentialité : lisibles sans compte
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/icons') ||
+    pathname.includes('.')
 
   // Redirection des utilisateurs non connectés
   if (!user && !isAuthPage && !isAuthCallback && !isPublic) {

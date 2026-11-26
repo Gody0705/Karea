@@ -33,18 +33,24 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantStyles = {
     primary:
-      'bg-gradient-to-r from-[#E05A47] via-[#E86348] to-[#F59E0B] text-white shadow-lg shadow-red-950/30 hover:opacity-95 border border-white/10',
+      'text-white shadow-lg shadow-black/20 hover:opacity-95 border border-white/10',
     secondary:
-      'bg-stone-900 text-stone-200 hover:bg-stone-800 hover:text-white border border-stone-800',
+      'bg-[var(--app-surface)] text-[var(--app-text-primary)] hover:bg-[var(--app-surface-hover)] border border-[var(--app-border)]',
     outline:
-      'bg-transparent text-stone-200 border border-stone-700 hover:bg-stone-900/60 hover:border-stone-500',
+      'bg-transparent text-[var(--app-text-primary)] border border-[var(--app-border)] hover:bg-[var(--app-surface)] hover:border-[var(--app-border-hover)]',
     ghost:
-      'bg-transparent text-stone-400 hover:text-white hover:bg-stone-900/40',
+      'bg-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] hover:bg-[var(--app-surface)]/40',
   }
+
+  const dynamicStyle =
+    variant === 'primary'
+      ? { background: 'var(--app-button-gradient)', ...props.style }
+      : props.style
 
   return (
     <button
       disabled={disabled || isLoading}
+      style={dynamicStyle}
       className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
       {...props}
     >

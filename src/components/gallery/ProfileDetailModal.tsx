@@ -13,7 +13,11 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { getCountryFlag } from '@/lib/utils/country'
+import { useTheme } from '@/contexts/ThemeContext'
 import type { Profile } from '@/types/database'
+import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
+import { useOnlineIds } from '@/contexts/PresenceContext'
+import { ProfileGallery } from '@/components/photos/ProfileGallery'
 
 interface ProfileDetailModalProps {
   profile: Profile | null
@@ -36,11 +40,13 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
   onCallClick,
   onToggleFollow,
 }) => {
+  const { currentTheme } = useTheme()
+  const onlineIds = useOnlineIds()
   if (!isOpen || !profile) return null
 
   const displayName = profile.first_name || 'Utilisateur'
-  const isOccupied = profile.in_call || profile.status === 'busy' || profile.status === 'in_call'
-  const isOnline = profile.status === 'online' && !isOccupied
+  const isOccupied = isProfileOccupied(profile, onlineIds)
+  const isOnline = isProfileOnline(profile, onlineIds)
   const countryInfo = getCountryFlag(profile.country || profile.city || 'CI')
 
   const formattedId = profile.id ? `ID-${profile.id.slice(0, 8).toUpperCase()}` : ''
@@ -63,7 +69,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-[#141111] border border-stone-800 rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl relative animate-in slide-in-from-bottom duration-300"
+        className="w-full max-w-md bg-[var(--app-surface)] text-[var(--app-text-primary)] border border-[var(--app-border)] rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl relative animate-in slide-in-from-bottom duration-300 transition-colors duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* En-tête photo en grand */}
@@ -78,12 +84,15 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
               priority
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-tr from-stone-800 to-stone-900 flex flex-col items-center justify-center p-6 text-center">
-              <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-[#E05A47]/30 to-[#F59E0B]/30 border border-stone-700 flex items-center justify-center text-4xl font-extrabold text-stone-200">
+            <div className="w-full h-full bg-[var(--app-surface-subtle)] flex flex-col items-center justify-center p-6 text-center">
+              <div
+                className="w-24 h-24 rounded-full flex items-center justify-center text-4xl font-extrabold text-white shadow-lg"
+                style={{ backgroundImage: currentTheme.buttonGradient }}
+              >
                 {displayName.charAt(0).toUpperCase()}
               </div>
-              <span className="text-xs text-stone-400 mt-3 font-medium flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span className="text-xs text-[var(--app-text-muted)] mt-3 font-medium flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[var(--app-primary)]" />
                 Profil Karea vérifié
               </span>
             </div>
@@ -91,7 +100,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
 
           {/* Dégradés d'ombrage */}
           <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/80 via-black/30 to-transparent pointer-events-none" />
-          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#141111] via-[#141111]/70 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/90 via-black/60 to-transparent pointer-events-none" />
 
           {/* Bouton Fermer */}
           <button
@@ -148,7 +157,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
               </span>
 
               {formattedId && (
-                <span className="text-[10px] text-stone-400 font-mono bg-black/50 px-2 py-0.5 rounded-full border border-white/10">
+                <span className="text-[10px] text-stone-300 font-mono bg-black/50 px-2 py-0.5 rounded-full border border-white/10">
                   {formattedId}
                 </span>
               )}
@@ -159,7 +168,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                 {displayName}
               </h2>
               {age && (
-                <span className="text-xl font-bold text-stone-300">
+                <span className="text-xl font-bold text-stone-200">
                   {age} ans
                 </span>
               )}
@@ -168,8 +177,8 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
 
             {profile.gender === 'female' && (
               <div className="pt-1 flex items-center">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-black backdrop-blur-md shadow-lg shadow-amber-950/40">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/50 border border-white/20 text-white text-xs font-black backdrop-blur-md shadow-lg">
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--app-primary)]" />
                   Tarif appel : {profile.price_per_minute ?? 25} tokens / min
                 </span>
               </div>
@@ -180,14 +189,14 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
         {/* Détails du profil */}
         <div className="p-5 space-y-5">
           {/* Localisation & Pays */}
-          <div className="flex items-center gap-2 text-xs text-stone-300 bg-stone-900/70 p-3 rounded-2xl border border-stone-800">
+          <div className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)] bg-[var(--app-surface-subtle)] p-3 rounded-2xl border border-[var(--app-border)]">
             <span className="text-lg leading-none">{countryInfo.flag}</span>
             <div className="min-w-0">
-              <p className="font-semibold text-white">
+              <p className="font-semibold text-[var(--app-text-primary)]">
                 {profile.city ? `${profile.city}, ` : ''}
                 {countryInfo.name}
               </p>
-              <p className="text-[10px] text-stone-400">
+              <p className="text-[10px] text-[var(--app-text-muted)]">
                 Afrique francophone & internationale
               </p>
             </div>
@@ -196,14 +205,17 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
           {/* Courte bio si présente */}
           {profile.bio && (
             <div className="space-y-1.5">
-              <h4 className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--app-text-muted)]">
                 À propos
               </h4>
-              <p className="text-xs text-stone-200 leading-relaxed bg-stone-900/50 p-3.5 rounded-2xl border border-stone-800/80">
+              <p className="text-xs text-[var(--app-text-primary)] leading-relaxed bg-[var(--app-surface-subtle)] p-3.5 rounded-2xl border border-[var(--app-border)]">
                 {profile.bio}
               </p>
             </div>
           )}
+
+          {/* Galerie de photos du profil (lecture seule) */}
+          <ProfileGallery userId={profile.id} />
 
           {/* Barre d'action principale : Message + Appel Vidéo */}
           <div className="pt-2 flex items-center gap-3">
@@ -214,9 +226,9 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                 onClose()
                 onMessageClick(profile)
               }}
-              className="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-stone-800 to-stone-900 hover:from-stone-700 hover:to-stone-800 text-white border border-stone-700 text-xs font-bold flex items-center justify-center gap-2 shadow-lg hover:scale-[1.01] active:scale-95 transition-all cursor-pointer"
+              className="flex-1 py-3 px-4 rounded-2xl bg-[var(--app-surface-subtle)] hover:bg-[var(--app-surface-hover)] text-[var(--app-text-primary)] border border-[var(--app-border)] text-xs font-bold flex items-center justify-center gap-2 shadow-sm hover:scale-[1.01] active:scale-95 transition-all cursor-pointer"
             >
-              <MessageCircle className="w-4 h-4 text-[#E05A47]" />
+              <MessageCircle className="w-4 h-4 text-[var(--app-primary)]" />
               <span>Envoyer un message</span>
             </button>
 
@@ -228,10 +240,11 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                   onClose()
                   onCallClick(profile)
                 }}
-                className="py-3 px-5 rounded-2xl bg-gradient-to-tr from-[#E05A47] to-[#F59E0B] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xl shadow-red-950/60 hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20 shrink-0"
+                className="py-3 px-5 rounded-2xl text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xl hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20 shrink-0"
+                style={{ backgroundImage: currentTheme.buttonGradient }}
                 title="Lancer un appel vidéo"
               >
-                <Video className="w-4 h-4" />
+                <Video className="w-4 h-4 fill-white/10" />
                 <span className="hidden sm:inline">Appeler</span>
               </button>
             )}
