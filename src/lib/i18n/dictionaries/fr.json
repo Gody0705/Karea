@@ -318,5 +318,49 @@
     "business": "Business",
     "spirituality": "Spiritualité",
     "family": "Famille"
+  },
+  "report": {
+    "button": "Signaler",
+    "reportProfile": "Signaler ce profil",
+    "title": "Signaler {{name}}",
+    "subtitle": "Ton signalement est confidentiel : la personne ne saura pas que c’est toi.",
+    "reasonLabel": "Motif",
+    "reasons": {
+      "nudity": "Nudité ou contenu sexuel",
+      "harassment": "Harcèlement ou insultes",
+      "fake_profile": "Faux profil",
+      "minor": "Personne mineure",
+      "scam": "Arnaque",
+      "other": "Autre"
+    },
+    "detailsOptional": "Détails (facultatif)",
+    "detailsRequired": "Explique ce qui s’est passé",
+    "detailsPlaceholder": "Décris ce qui s’est passé…",
+    "submit": "Envoyer le signalement",
+    "sending": "Envoi…",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "successTitle": "Merci pour ton signalement",
+    "successText": "Notre équipe va l’examiner rapidement.",
+    "errorDuplicate": "Tu as déjà signalé ce profil. Notre équipe l’examine.",
+    "errorRateLimit": "Trop de signalements en peu de temps. Réessaie plus tard.",
+    "errorDetails": "Merci de préciser ce qui s’est passé.",
+    "errorGeneric": "Le signalement n’a pas pu être envoyé. Réessaie.",
+    "afterCallTitle": "Appel terminé avec {{name}}",
+    "afterCallText": "Un problème pendant l’appel ?"
+  },
+  "account": {
+    "suspendedTitle": "Compte suspendu",
+    "bannedTitle": "Compte banni",
+    "suspendedText": "Ton compte Karea est suspendu jusqu’au {{date}}. Pendant cette période, tu ne peux ni utiliser l’application ni passer ou recevoir d’appels.",
+    "bannedText": "Ton compte Karea a été banni définitivement. Tu ne peux plus utiliser l’application.",
+    "reasonLabel": "Motif",
+    "noReason": "Non précisé",
+    "contact": "Une question ou une contestation ? Écris-nous à",
+    "signOut": "Se déconnecter",
+    "warningTitle": "Avertissement de l’équipe Karea",
+    "warningText": "Ton comportement a été signalé. Merci de respecter les règles de la communauté, sinon ton compte pourra être suspendu.",
+    "warningAck": "J’ai compris",
+    "restrictedError": "Ce compte n’est pas disponible pour le moment."
   }
 }

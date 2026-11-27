@@ -14,11 +14,15 @@ import {
   Coins,
   Sparkles,
   Send,
+  Flag,
 } from 'lucide-react'
 import type { Profile, CallSession, Gift } from '@/types/database'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { GiftDrawer } from '@/components/gifts/GiftDrawer'
+import { ReportDialog } from '@/components/reports/ReportDialog'
+import { useI18n } from '@/components/i18n/I18nProvider'
+import { CALL_ENDED_EVENT, type CallEndedDetail } from '@/lib/reports'
 
 interface VideoCallRoomProps {
   session: CallSession
@@ -152,6 +156,25 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   }, [onEndCall])
 
   const partnerDisplayName = partner.first_name || 'Correspondant'
+
+  // Signalement pendant l'appel, puis proposition de signaler à la fin (PostCallReportPrompt)
+  const { t } = useI18n()
+  const [isReportOpen, setIsReportOpen] = useState(false)
+  const reportDurationRef = useRef(callDuration)
+  useEffect(() => {
+    reportDurationRef.current = callDuration
+  }, [callDuration])
+  useEffect(() => {
+    return () => {
+      const detail: CallEndedDetail = {
+        partnerId: partner.id,
+        partnerName: partnerDisplayName,
+        sessionId: session.id,
+        connected: reportDurationRef.current > 0,
+      }
+      window.dispatchEvent(new CustomEvent(CALL_ENDED_EVENT, { detail }))
+    }
+  }, [partner.id, partnerDisplayName, session.id])
 
   // Nettoyage complet des pistes et du client Agora
   const cleanupAgora = useCallback(async () => {
@@ -938,12 +961,26 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
             )}
           </div>
 
-          {/* Tarif de la femme affiché discrètement */}
-          {ratePerMinute > 0 && (
-            <div className="px-2.5 py-1 rounded-xl bg-black/50 backdrop-blur-md border border-white/10 text-[10px] text-stone-300 font-semibold">
-              {ratePerMinute} t/min
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            {/* Tarif de la femme affiché discrètement */}
+            {ratePerMinute > 0 && (
+              <div className="px-2.5 py-1 rounded-xl bg-black/50 backdrop-blur-md border border-white/10 text-[10px] text-stone-300 font-semibold">
+                {ratePerMinute} t/min
+              </div>
+            )}
+
+            {/* Signaler la personne pendant l'appel */}
+            <button
+              type="button"
+              onClick={() => setIsReportOpen(true)}
+              className="pointer-events-auto w-9 h-9 rounded-xl bg-black/50 backdrop-blur-md border border-white/10 text-white/80 hover:text-red-300 hover:border-red-400/50 flex items-center justify-center cursor-pointer"
+              title={t('report.title', { name: partnerDisplayName })}
+              aria-label={t('report.title', { name: partnerDisplayName })}
+              data-testid="call-report-button"
+            >
+              <Flag className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Bannière d'alerte : solde insuffisant pour la minute suivante */}
@@ -1124,6 +1161,17 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           currentUserBalance={callerRemainingTokens ?? 0}
           receiverName={partnerDisplayName}
           isSending={isSendingGift}
+        />
+      )}
+
+      {/* 8. SIGNALEMENT (l'appel continue en arrière-plan) */}
+      {isReportOpen && (
+        <ReportDialog
+          reporterId={currentUserId}
+          reportedId={partner.id}
+          reportedName={partnerDisplayName}
+          callSessionId={session.id}
+          onClose={() => setIsReportOpen(false)}
         />
       )}
     </div>

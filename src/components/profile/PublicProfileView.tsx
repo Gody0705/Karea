@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
   CalendarDays,
+  Flag,
   Heart,
   Hourglass,
   Loader2,
@@ -22,6 +23,8 @@ import type { MessageKey } from '@/lib/i18n/translate'
 import { VerifiedBadge } from '@/components/verification/VerifiedBadge'
 import { PhotoLightbox } from '@/components/photos/PhotoLightbox'
 import { ProfilePhotoCarousel, type CarouselSlide } from './ProfilePhotoCarousel'
+import { ReportDialog } from '@/components/reports/ReportDialog'
+import { isAccountRestricted } from '@/lib/account'
 import { fetchGalleryPhotos, isProfilePhoto, type GalleryPhoto } from '@/lib/photos/profilePhotos'
 import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
@@ -54,6 +57,7 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
   const [photos, setPhotos] = useState<GalleryPhoto[]>([])
   const [isFollowed, setIsFollowed] = useState(false)
   const [viewerIndex, setViewerIndex] = useState<number | null>(null)
+  const [isReportOpen, setIsReportOpen] = useState(false)
 
   // 1. Chargement : moi, le profil consulté, ses photos et l'abonnement
   useEffect(() => {
@@ -189,7 +193,10 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
     )
   }
 
-  if (state === 'notFound' || !profile) {
+  // Compte suspendu ou banni : profil indisponible pour les autres membres
+  const isHidden = !!profile && profile.id !== me?.id && isAccountRestricted(profile)
+
+  if (state === 'notFound' || !profile || isHidden) {
     return (
       <main className="min-h-screen w-full max-w-md mx-auto bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col items-center justify-center gap-4 px-6 text-center">
         <div className="w-14 h-14 rounded-3xl bg-[var(--app-surface)] border border-[var(--app-border)] flex items-center justify-center text-[var(--app-primary)]">
@@ -387,6 +394,18 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
             )}
           </ul>
         </section>
+
+        {me && me.id !== profile.id && (
+          <button
+            type="button"
+            onClick={() => setIsReportOpen(true)}
+            className="mx-auto flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--app-text-muted)] hover:text-red-500 cursor-pointer"
+            data-testid="profile-report"
+          >
+            <Flag className="w-3.5 h-3.5" />
+            {t('report.reportProfile')}
+          </button>
+        )}
       </div>
 
       {/* 3. Actions principales */}
@@ -456,6 +475,15 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
           )}
         </div>
       </div>
+
+      {isReportOpen && me && (
+        <ReportDialog
+          reporterId={me.id}
+          reportedId={profile.id}
+          reportedName={displayName}
+          onClose={() => setIsReportOpen(false)}
+        />
+      )}
 
       <PhotoLightbox
         photos={lightboxPhotos}

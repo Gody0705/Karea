@@ -1,0 +1,348 @@
+'use client'
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { CheckCircle2, ImageOff, Loader2, MapPin, RefreshCw, X, XCircle } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+import { fetchGalleryPhotos, isProfilePhoto, type GalleryPhoto } from '@/lib/photos/profilePhotos'
+import { getSelfieSignedUrl } from '@/lib/verification'
+import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
+import { calculateAge } from '@/lib/utils/age'
+import { adminErrorMessage, countryName, formatDateTime } from '@/lib/admin/format'
+import type { AdminVerificationRow } from '@/types/database'
+import { Badge, BTN_GHOST, CARD, EmptyState, ErrorBox, INPUT, PageHeader, Toast } from './ui'
+
+type Supabase = ReturnType<typeof createClient>
+type Tab = 'pending' | 'verified' | 'rejected'
+
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'pending', label: 'En attente' },
+  { key: 'verified', label: 'Validées' },
+  { key: 'rejected', label: 'Refusées' },
+]
+
+/** Vérifications des profils femmes : photos de profil et selfie côte à côte, valider / refuser. */
+export function AdminVerifications() {
+  const supabase = useMemo(() => createClient(), [])
+  const [tab, setTab] = useState<Tab>('pending')
+  const [items, setItems] = useState<AdminVerificationRow[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+
+  const load = useCallback(
+    () =>
+      supabase.rpc('admin_list_verifications', { p_status: tab }).then(({ data, error }) => {
+        if (error) setLoadError(adminErrorMessage(error))
+        else {
+          setItems(data ?? [])
+          setLoadError(null)
+        }
+        setIsLoading(false)
+      }),
+    [supabase, tab]
+  )
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  // Photo de profil modifiée par une candidate : mise à jour en direct, sans rechargement
+  const userIdsKey = useMemo(() => items.map((item) => item.user_id).sort().join(','), [items])
+  useEffect(() => {
+    const updateAvatar = (userId: string, avatarUrl: string | null) =>
+      setItems((prev) =>
+        prev.some((item) => item.user_id === userId && item.avatar_url !== avatarUrl)
+          ? prev.map((item) => (item.user_id === userId ? { ...item, avatar_url: avatarUrl } : item))
+          : prev
+      )
+    const unsubscribe = subscribeAvatarChanges(updateAvatar)
+    if (!userIdsKey) return unsubscribe
+
+    const channel = supabase
+      .channel('karea_admin_verification_profiles')
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=in.(${userIdsKey})` },
+        (payload) => {
+          const row = payload.new as { id?: string; avatar_url?: string | null }
+          if (row.id && 'avatar_url' in row) updateAvatar(row.id, row.avatar_url ?? null)
+        }
+      )
+      .subscribe()
+    return () => {
+      unsubscribe()
+      supabase.removeChannel(channel)
+    }
+  }, [supabase, userIdsKey])
+
+  const handleReviewed = (userId: string, approved: boolean) => {
+    setItems((prev) => prev.filter((item) => item.user_id !== userId))
+    const message = approved ? 'Profil validé : le badge « Profil vérifié » est actif.' : 'Vérification refusée : la membre verra le motif.'
+    setToast(message)
+    setTimeout(() => setToast((t) => (t === message ? null : t)), 3500)
+  }
+
+  return (
+    <div data-testid="admin-verifications">
+      <PageHeader
+        title="Vérifications"
+        subtitle="Profils femmes : comparez les photos de profil et le selfie avant de valider."
+        actions={
+          <button
+            type="button"
+            className={BTN_GHOST}
+            onClick={() => {
+              setIsLoading(true)
+              void load()
+            }}
+          >
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+            Actualiser
+          </button>
+        }
+      />
+
+      <div className="mb-4 flex gap-1 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-1" role="tablist">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => {
+              setIsLoading(true)
+              setItems([])
+              setTab(t.key)
+            }}
+            className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer ${tab === t.key ? 'bg-white/[0.1] text-white' : 'text-white/50 hover:text-white'}`}
+          >
+            {t.label}
+            {tab === t.key && !isLoading && <span className="ms-1 text-white/45">({items.length})</span>}
+          </button>
+        ))}
+      </div>
+
+      <ErrorBox message={loadError} />
+
+      {isLoading && items.length === 0 ? (
+        <div className="flex justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-white/50" />
+        </div>
+      ) : items.length === 0 && !loadError ? (
+        <EmptyState>
+          <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-emerald-400/70" />
+          {tab === 'pending' ? 'Aucune vérification en attente.' : tab === 'verified' ? 'Aucun profil validé pour l’instant.' : 'Aucune vérification refusée.'}
+        </EmptyState>
+      ) : (
+        <div className="space-y-5">
+          {items.map((item) => (
+            <ReviewCard key={item.user_id} item={item} supabase={supabase} onReviewed={handleReviewed} />
+          ))}
+        </div>
+      )}
+
+      <Toast message={toast} />
+    </div>
+  )
+}
+
+function ReviewCard({
+  item,
+  supabase,
+  onReviewed,
+}: {
+  item: AdminVerificationRow
+  supabase: Supabase
+  onReviewed: (userId: string, approved: boolean) => void
+}) {
+  const [photos, setPhotos] = useState<GalleryPhoto[]>([])
+  const [selfieUrl, setSelfieUrl] = useState<string | null>(null)
+  const [selfieFailed, setSelfieFailed] = useState(false)
+  const [isRejecting, setIsRejecting] = useState(false)
+  const [reason, setReason] = useState('')
+  const [isBusy, setIsBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const isPending = item.status === 'pending'
+
+  // Galerie rechargée quand la photo de profil change (elle peut venir de la galerie)
+  useEffect(() => {
+    let cancelled = false
+    fetchGalleryPhotos(supabase, item.user_id)
+      .then((list) => !cancelled && setPhotos(list))
+      .catch((err) => console.error('[admin] Galerie indisponible :', err))
+    return () => {
+      cancelled = true
+    }
+  }, [supabase, item.user_id, item.avatar_url])
+
+  useEffect(() => {
+    let cancelled = false
+    getSelfieSignedUrl(supabase, item.selfie_path)
+      .then((url) => !cancelled && setSelfieUrl(url))
+      .catch(() => !cancelled && setSelfieFailed(true))
+    return () => {
+      cancelled = true
+    }
+  }, [supabase, item.selfie_path])
+
+  const review = async (approve: boolean) => {
+    const trimmed = reason.trim()
+    if (!approve && !trimmed) {
+      setError('Indiquez le motif du refus : la membre le verra.')
+      return
+    }
+    setIsBusy(true)
+    setError(null)
+    const { error: rpcError } = await supabase.rpc('admin_review_verification', {
+      p_user_id: item.user_id,
+      p_approve: approve,
+      p_reason: approve ? null : trimmed,
+    })
+    setIsBusy(false)
+    if (rpcError) {
+      setError(adminErrorMessage(rpcError))
+      return
+    }
+    onReviewed(item.user_id, approve)
+  }
+
+  const age = item.birthdate ? calculateAge(item.birthdate) : null
+  const location = [item.city, item.country ? countryName(item.country) : null].filter(Boolean).join(', ')
+  // La photo de profil fait en général partie de la galerie : on ne l'affiche qu'une fois, en premier
+  const profilePhoto = photos.find((p) => isProfilePhoto(p, item.avatar_url))
+  const allPhotos = [
+    ...(profilePhoto
+      ? [{ key: profilePhoto.id, thumb: profilePhoto.thumbUrl, full: profilePhoto.fullUrl }]
+      : item.avatar_url
+        ? [{ key: 'avatar', thumb: item.avatar_url, full: item.avatar_url }]
+        : []),
+    ...photos.filter((p) => p !== profilePhoto).map((p) => ({ key: p.id, thumb: p.thumbUrl, full: p.fullUrl })),
+  ]
+
+  return (
+    <article className={`${CARD} p-4 sm:p-5`} data-testid="admin-verification">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <Link href={`/admin/users/${item.user_id}`} className="text-base font-bold hover:underline">
+            {item.first_name || '—'}
+            {age !== null && age > 0 && <span className="ms-2 text-sm font-medium text-white/60">{age} ans</span>}
+          </Link>
+          {location && (
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-white/50">
+              <MapPin className="h-3.5 w-3.5" />
+              {location}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-white/40">
+          {item.status === 'verified' && <Badge tone="sky">Validée{item.reviewed_at ? ` le ${formatDateTime(item.reviewed_at)}` : ''}</Badge>}
+          {item.status === 'rejected' && <Badge tone="red">Refusée{item.reviewed_at ? ` le ${formatDateTime(item.reviewed_at)}` : ''}</Badge>}
+          <span>Envoyé le {formatDateTime(item.submitted_at)}</span>
+        </div>
+      </div>
+
+      {item.status === 'rejected' && item.rejection_reason && (
+        <p className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">Motif du refus : {item.rejection_reason}</p>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <section>
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-white/50">Photos du profil</h3>
+          {allPhotos.length === 0 ? (
+            <div className="flex aspect-[3/4] items-center justify-center rounded-2xl border border-dashed border-white/15 text-sm text-white/40">Aucune photo</div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              {allPhotos.map((photo) => (
+                <a key={photo.key} href={photo.full} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl bg-white/5">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- photo publique Storage */}
+                  <img src={photo.thumb} alt="" className="aspect-[3/4] w-full object-cover transition hover:scale-105" />
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section>
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-white/50">Selfie de vérification</h3>
+          <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-2xl bg-black">
+            {selfieUrl ? (
+              <a href={selfieUrl} target="_blank" rel="noreferrer" className="h-full w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire (bucket privé) */}
+                <img src={selfieUrl} alt="Selfie de vérification" className="h-full w-full object-cover" />
+              </a>
+            ) : selfieFailed ? (
+              <span className="flex flex-col items-center gap-2 text-sm text-white/40">
+                <ImageOff className="h-8 w-8" />
+                Selfie indisponible
+              </span>
+            ) : (
+              <Loader2 className="h-6 w-6 animate-spin text-white/40" />
+            )}
+          </div>
+        </section>
+      </div>
+
+      <ErrorBox message={error} />
+
+      {isPending &&
+        (isRejecting ? (
+          <div className="mt-4 space-y-3">
+            <textarea
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={500}
+              rows={3}
+              autoFocus
+              placeholder="Motif du refus (visible par la membre)"
+              className={`${INPUT} resize-none`}
+            />
+            <div className="flex gap-3">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => {
+                  setIsRejecting(false)
+                  setReason('')
+                  setError(null)
+                }}
+                className="flex-1 rounded-2xl border border-white/15 bg-white/[0.04] py-3 text-sm font-semibold text-white/80 cursor-pointer disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => review(false)}
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-red-500 py-3 text-sm font-bold text-white cursor-pointer disabled:opacity-60"
+              >
+                {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
+                Confirmer le refus
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-4 flex gap-3">
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => setIsRejecting(true)}
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-red-500/40 bg-red-500/10 py-3 text-sm font-bold text-red-300 hover:bg-red-500/20 cursor-pointer disabled:opacity-50"
+            >
+              <X className="h-4 w-4" />
+              Refuser
+            </button>
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => review(true)}
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3 text-sm font-bold text-white hover:bg-emerald-400 cursor-pointer disabled:opacity-60"
+            >
+              {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              Valider
+            </button>
+          </div>
+        ))}
+    </article>
+  )
+}

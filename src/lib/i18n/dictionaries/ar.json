@@ -318,5 +318,49 @@
     "business": "الأعمال",
     "spirituality": "الروحانية",
     "family": "العائلة"
+  },
+  "report": {
+    "button": "إبلاغ",
+    "reportProfile": "الإبلاغ عن هذا الملف",
+    "title": "الإبلاغ عن {{name}}",
+    "subtitle": "بلاغك سري: لن يعرف الشخص أنك من أبلغ عنه.",
+    "reasonLabel": "السبب",
+    "reasons": {
+      "nudity": "عُري أو محتوى جنسي",
+      "harassment": "تحرش أو شتائم",
+      "fake_profile": "ملف مزيف",
+      "minor": "شخص قاصر",
+      "scam": "احتيال",
+      "other": "سبب آخر"
+    },
+    "detailsOptional": "تفاصيل (اختياري)",
+    "detailsRequired": "اشرح ما حدث",
+    "detailsPlaceholder": "صف ما حدث…",
+    "submit": "إرسال البلاغ",
+    "sending": "جارٍ الإرسال…",
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "successTitle": "شكرًا على بلاغك",
+    "successText": "سيراجعه فريقنا قريبًا.",
+    "errorDuplicate": "لقد أبلغت عن هذا الملف من قبل. فريقنا يراجعه.",
+    "errorRateLimit": "بلاغات كثيرة في وقت قصير. حاول لاحقًا.",
+    "errorDetails": "يرجى توضيح ما حدث.",
+    "errorGeneric": "تعذّر إرسال البلاغ. حاول مرة أخرى.",
+    "afterCallTitle": "انتهت المكالمة مع {{name}}",
+    "afterCallText": "هل حدثت مشكلة أثناء المكالمة؟"
+  },
+  "account": {
+    "suspendedTitle": "الحساب موقوف",
+    "bannedTitle": "الحساب محظور",
+    "suspendedText": "حسابك على Karea موقوف حتى {{date}}. خلال هذه الفترة لا يمكنك استخدام التطبيق ولا إجراء المكالمات أو استقبالها.",
+    "bannedText": "تم حظر حسابك على Karea نهائيًا. لم يعد بإمكانك استخدام التطبيق.",
+    "reasonLabel": "السبب",
+    "noReason": "غير محدد",
+    "contact": "سؤال أو اعتراض؟ راسلنا على",
+    "signOut": "تسجيل الخروج",
+    "warningTitle": "تحذير من فريق Karea",
+    "warningText": "تم الإبلاغ عن سلوكك. يرجى احترام قواعد المجتمع، وإلا فقد يتم إيقاف حسابك.",
+    "warningAck": "فهمت",
+    "restrictedError": "هذا الحساب غير متاح حاليًا."
   }
 }

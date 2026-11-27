@@ -318,5 +318,49 @@
     "business": "Raharaham-barotra",
     "spirituality": "Ara-panahy",
     "family": "Fianakaviana"
+  },
+  "report": {
+    "button": "Hitatitra",
+    "reportProfile": "Hitatitra ity mombamomba ity",
+    "title": "Hitatitra an’i {{name}}",
+    "subtitle": "Tsiambaratelo ny fitatitranao: tsy ho fantatry ilay olona fa ianao no nitatitra.",
+    "reasonLabel": "Antony",
+    "reasons": {
+      "nudity": "Fitanjahana na votoaty ara-nofo",
+      "harassment": "Fanorisorenana na fanevatevana",
+      "fake_profile": "Mombamomba sandoka",
+      "minor": "Olona tsy ampy taona",
+      "scam": "Hosoka",
+      "other": "Hafa"
+    },
+    "detailsOptional": "Antsipiriany (tsy voatery)",
+    "detailsRequired": "Hazavao izay nitranga",
+    "detailsPlaceholder": "Lazao izay nitranga…",
+    "submit": "Alefaso ny fitatitra",
+    "sending": "Mandefa…",
+    "cancel": "Aoka ihany",
+    "close": "Hidio",
+    "successTitle": "Misaotra tamin’ny fitatitranao",
+    "successText": "Hodinihin’ny ekipanay tsy ho ela izany.",
+    "errorDuplicate": "Efa nitatitra ity mombamomba ity ianao. Eo am-pandinihana azy ny ekipanay.",
+    "errorRateLimit": "Be loatra ny fitatitra tao anatin’ny fotoana fohy. Andramo indray aoriana.",
+    "errorDetails": "Azafady, hazavao izay nitranga.",
+    "errorGeneric": "Tsy lasa ny fitatitra. Andramo indray.",
+    "afterCallTitle": "Vita ny antso tamin’i {{name}}",
+    "afterCallText": "Nisy olana nandritra ny antso ve?"
+  },
+  "account": {
+    "suspendedTitle": "Nampiatoina ny kaonty",
+    "bannedTitle": "Voarara ny kaonty",
+    "suspendedText": "Nampiatoina hatramin’ny {{date}} ny kaontinao Karea. Mandritra izany fotoana izany dia tsy afaka mampiasa ny fampiharana ianao na miantso na mandray antso.",
+    "bannedText": "Voarara tanteraka ny kaontinao Karea. Tsy afaka mampiasa ny fampiharana intsony ianao.",
+    "reasonLabel": "Antony",
+    "noReason": "Tsy voalaza",
+    "contact": "Misy fanontaniana na fanoherana? Soraty aminay ao amin’ny",
+    "signOut": "Hivoaka",
+    "warningTitle": "Fampitandremana avy amin’ny ekipa Karea",
+    "warningText": "Voatatitra ny fihetsikao. Azafady, hajao ny fitsipiky ny fiarahamonina, raha tsy izany dia mety hampiatoina ny kaontinao.",
+    "warningAck": "Azoko",
+    "restrictedError": "Tsy azo ampiasaina amin’izao fotoana izao ity kaonty ity."
   }
 }

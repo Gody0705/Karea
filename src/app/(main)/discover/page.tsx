@@ -34,6 +34,7 @@ import { getVerificationErrorCode, needsVerification } from '@/lib/verification'
 import { fetchCoverPhotoUrls } from '@/lib/photos/profilePhotos'
 import { subscribeAvatarChanges, withAvatar } from '@/lib/photos/avatarSync'
 import { profileHref, rememberOpenedFromDiscover } from '@/lib/profile/navigation'
+import { isAccountRestricted, isAccountRestrictedError } from '@/lib/account'
 
 interface ActiveCallState {
   session: CallSession
@@ -128,8 +129,9 @@ export default function DiscoverGalleryPage() {
   }, [onlineIds])
 
   // Tri à l'affichage : se met à jour dès qu'un utilisateur se connecte ou se déconnecte
+  // (les comptes suspendus ou bannis n'apparaissent pas dans la galerie)
   const sortedProfiles = useMemo(
-    () => sortProfilesByPresence(profiles, onlineIds),
+    () => sortProfilesByPresence(profiles.filter((p) => !isAccountRestricted(p)), onlineIds),
     [profiles, onlineIds]
   )
 
@@ -549,7 +551,9 @@ export default function DiscoverGalleryPage() {
       console.error('Erreur appel:', err)
       const verificationCode = getVerificationErrorCode(err?.message)
       showToast(
-        verificationCode === 'partner'
+        isAccountRestrictedError(err?.message)
+          ? t('account.restrictedError')
+          : verificationCode === 'partner'
           ? t('verification.partnerUnavailable')
           : verificationCode === 'self'
             ? t('verification.callBlockedSelf')

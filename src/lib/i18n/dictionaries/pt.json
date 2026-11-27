@@ -318,5 +318,49 @@
     "business": "Negócios",
     "spirituality": "Espiritualidade",
     "family": "Família"
+  },
+  "report": {
+    "button": "Denunciar",
+    "reportProfile": "Denunciar este perfil",
+    "title": "Denunciar {{name}}",
+    "subtitle": "Sua denúncia é confidencial: a pessoa não saberá que foi você.",
+    "reasonLabel": "Motivo",
+    "reasons": {
+      "nudity": "Nudez ou conteúdo sexual",
+      "harassment": "Assédio ou insultos",
+      "fake_profile": "Perfil falso",
+      "minor": "Pessoa menor de idade",
+      "scam": "Golpe",
+      "other": "Outro"
+    },
+    "detailsOptional": "Detalhes (opcional)",
+    "detailsRequired": "Explique o que aconteceu",
+    "detailsPlaceholder": "Descreva o que aconteceu…",
+    "submit": "Enviar denúncia",
+    "sending": "Enviando…",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "successTitle": "Obrigado pela sua denúncia",
+    "successText": "Nossa equipe vai analisá-la em breve.",
+    "errorDuplicate": "Você já denunciou este perfil. Nossa equipe está analisando.",
+    "errorRateLimit": "Muitas denúncias em pouco tempo. Tente novamente mais tarde.",
+    "errorDetails": "Por favor, explique o que aconteceu.",
+    "errorGeneric": "Não foi possível enviar a denúncia. Tente novamente.",
+    "afterCallTitle": "Chamada com {{name}} encerrada",
+    "afterCallText": "Algum problema durante a chamada?"
+  },
+  "account": {
+    "suspendedTitle": "Conta suspensa",
+    "bannedTitle": "Conta banida",
+    "suspendedText": "Sua conta Karea está suspensa até {{date}}. Durante esse período, você não pode usar o aplicativo nem fazer ou receber chamadas.",
+    "bannedText": "Sua conta Karea foi banida definitivamente. Você não pode mais usar o aplicativo.",
+    "reasonLabel": "Motivo",
+    "noReason": "Não informado",
+    "contact": "Uma dúvida ou contestação? Escreva para",
+    "signOut": "Sair",
+    "warningTitle": "Aviso da equipe Karea",
+    "warningText": "Seu comportamento foi denunciado. Respeite as regras da comunidade, caso contrário sua conta poderá ser suspensa.",
+    "warningAck": "Entendi",
+    "restrictedError": "Esta conta não está disponível no momento."
   }
 }

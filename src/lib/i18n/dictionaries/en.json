@@ -318,5 +318,49 @@
     "business": "Business",
     "spirituality": "Spirituality",
     "family": "Family"
+  },
+  "report": {
+    "button": "Report",
+    "reportProfile": "Report this profile",
+    "title": "Report {{name}}",
+    "subtitle": "Your report is confidential: the person won’t know it was you.",
+    "reasonLabel": "Reason",
+    "reasons": {
+      "nudity": "Nudity or sexual content",
+      "harassment": "Harassment or insults",
+      "fake_profile": "Fake profile",
+      "minor": "Underage person",
+      "scam": "Scam",
+      "other": "Other"
+    },
+    "detailsOptional": "Details (optional)",
+    "detailsRequired": "Explain what happened",
+    "detailsPlaceholder": "Describe what happened…",
+    "submit": "Send report",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "successTitle": "Thank you for your report",
+    "successText": "Our team will review it shortly.",
+    "errorDuplicate": "You have already reported this profile. Our team is reviewing it.",
+    "errorRateLimit": "Too many reports in a short time. Please try again later.",
+    "errorDetails": "Please explain what happened.",
+    "errorGeneric": "The report couldn’t be sent. Please try again.",
+    "afterCallTitle": "Call with {{name}} ended",
+    "afterCallText": "Something wrong during the call?"
+  },
+  "account": {
+    "suspendedTitle": "Account suspended",
+    "bannedTitle": "Account banned",
+    "suspendedText": "Your Karea account is suspended until {{date}}. During this period, you can’t use the app or make or receive calls.",
+    "bannedText": "Your Karea account has been permanently banned. You can no longer use the app.",
+    "reasonLabel": "Reason",
+    "noReason": "Not specified",
+    "contact": "A question or an appeal? Write to us at",
+    "signOut": "Sign out",
+    "warningTitle": "Warning from the Karea team",
+    "warningText": "Your behavior has been reported. Please follow the community rules, otherwise your account may be suspended.",
+    "warningAck": "I understand",
+    "restrictedError": "This account is not available right now."
   }
 }

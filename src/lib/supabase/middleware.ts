@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { Database } from '@/types/database'
+import { ACCOUNT_BLOCKED_PATH } from '@/lib/account'
 
 /**
  * Met à jour la session utilisateur et gère la protection des routes
@@ -46,6 +47,24 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname
 
+  // Redirection qui conserve les cookies de session rafraîchis par Supabase
+  const redirectTo = (target: string) => {
+    const url = request.nextUrl.clone()
+    url.pathname = target
+    url.search = ''
+    const response = NextResponse.redirect(url)
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie))
+    return response
+  }
+
+  // Tableau de bord d'administration : réservé aux comptes de la table admin_users
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    if (!user) return redirectTo('/')
+    const { data: isAdmin, error } = await supabase.rpc('is_admin')
+    if (error || isAdmin !== true) return redirectTo('/')
+    return supabaseResponse
+  }
+
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/register')
   const isAuthCallback = pathname.startsWith('/auth/callback')
   const isPublic =
@@ -67,6 +86,15 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = '/discover'
     return NextResponse.redirect(url)
+  }
+
+  // Compte suspendu ou banni : plus d'accès à l'application, seulement à la page d'explication.
+  // (Préchargements de liens ignorés ; si la migration n'est pas appliquée, la fonction n'existe pas : accès normal.)
+  const isBlockedPage = pathname.startsWith(ACCOUNT_BLOCKED_PATH)
+  const isPrefetch = request.headers.has('next-router-prefetch') || request.headers.get('purpose') === 'prefetch'
+  if (user && !isPublic && !isAuthCallback && !isBlockedPage && !isPrefetch) {
+    const { data: account } = await supabase.rpc('get_my_account_status')
+    if (account && account.status !== 'active') return redirectTo(ACCOUNT_BLOCKED_PATH)
   }
 
   return supabaseResponse

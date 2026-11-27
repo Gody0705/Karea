@@ -8,6 +8,8 @@ import { VideoCallRoom } from '@/components/video/VideoCallRoom'
 import { fetchAgoraToken } from '@/lib/agora/token'
 import { PresenceProvider } from '@/contexts/PresenceContext'
 import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
+import { AccountGuard } from '@/components/account/AccountGuard'
+import { PostCallReportPrompt } from '@/components/reports/PostCallReportPrompt'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { Profile, CallSession } from '@/types/database'
 
@@ -286,6 +288,12 @@ export function MainAppShell({
   return (
     <PresenceProvider userId={currentUser?.id ?? null}>
       {children}
+
+      {/* Compte suspendu / banni / averti par l'équipe */}
+      <AccountGuard userId={currentUser?.id ?? null} />
+
+      {/* Après un appel : proposition de signaler la personne */}
+      <PostCallReportPrompt userId={currentUser?.id ?? null} />
 
       {/* Visioconférence globale si acceptée depuis n'importe quelle page */}
       {activeCall && currentProfile && currentUser && (

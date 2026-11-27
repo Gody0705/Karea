@@ -1,5 +1,6 @@
-import { redirect } from 'next/navigation'
+import { AdminOverview } from '@/components/admin/AdminOverview'
 
-export default function AdminIndexPage() {
-  redirect('/admin/verifications')
+/** Accueil du tableau de bord d'administration. */
+export default function AdminHomePage() {
+  return <AdminOverview />
 }

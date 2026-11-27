@@ -318,5 +318,49 @@
     "business": "Negocios",
     "spirituality": "Espiritualidad",
     "family": "Familia"
+  },
+  "report": {
+    "button": "Denunciar",
+    "reportProfile": "Denunciar este perfil",
+    "title": "Denunciar a {{name}}",
+    "subtitle": "Tu denuncia es confidencial: la persona no sabrá que fuiste tú.",
+    "reasonLabel": "Motivo",
+    "reasons": {
+      "nudity": "Desnudez o contenido sexual",
+      "harassment": "Acoso o insultos",
+      "fake_profile": "Perfil falso",
+      "minor": "Persona menor de edad",
+      "scam": "Estafa",
+      "other": "Otro"
+    },
+    "detailsOptional": "Detalles (opcional)",
+    "detailsRequired": "Explica lo que pasó",
+    "detailsPlaceholder": "Describe lo que pasó…",
+    "submit": "Enviar la denuncia",
+    "sending": "Enviando…",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "successTitle": "Gracias por tu denuncia",
+    "successText": "Nuestro equipo la revisará pronto.",
+    "errorDuplicate": "Ya denunciaste este perfil. Nuestro equipo lo está revisando.",
+    "errorRateLimit": "Demasiadas denuncias en poco tiempo. Inténtalo más tarde.",
+    "errorDetails": "Por favor, explica lo que pasó.",
+    "errorGeneric": "No se pudo enviar la denuncia. Inténtalo de nuevo.",
+    "afterCallTitle": "Llamada con {{name}} terminada",
+    "afterCallText": "¿Algún problema durante la llamada?"
+  },
+  "account": {
+    "suspendedTitle": "Cuenta suspendida",
+    "bannedTitle": "Cuenta bloqueada",
+    "suspendedText": "Tu cuenta de Karea está suspendida hasta el {{date}}. Durante este periodo no puedes usar la aplicación ni hacer o recibir llamadas.",
+    "bannedText": "Tu cuenta de Karea ha sido bloqueada de forma definitiva. Ya no puedes usar la aplicación.",
+    "reasonLabel": "Motivo",
+    "noReason": "No especificado",
+    "contact": "¿Una pregunta o una reclamación? Escríbenos a",
+    "signOut": "Cerrar sesión",
+    "warningTitle": "Advertencia del equipo de Karea",
+    "warningText": "Tu comportamiento ha sido denunciado. Respeta las normas de la comunidad; de lo contrario, tu cuenta podría ser suspendida.",
+    "warningAck": "Entendido",
+    "restrictedError": "Esta cuenta no está disponible en este momento."
   }
 }

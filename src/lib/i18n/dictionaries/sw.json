@@ -318,5 +318,49 @@
     "business": "Biashara",
     "spirituality": "Imani",
     "family": "Familia"
+  },
+  "report": {
+    "button": "Ripoti",
+    "reportProfile": "Ripoti wasifu huu",
+    "title": "Ripoti {{name}}",
+    "subtitle": "Ripoti yako ni ya siri: mtu huyo hatajua kuwa ni wewe.",
+    "reasonLabel": "Sababu",
+    "reasons": {
+      "nudity": "Uchi au maudhui ya ngono",
+      "harassment": "Unyanyasaji au matusi",
+      "fake_profile": "Wasifu bandia",
+      "minor": "Mtu mwenye umri mdogo",
+      "scam": "Utapeli",
+      "other": "Nyingine"
+    },
+    "detailsOptional": "Maelezo (si lazima)",
+    "detailsRequired": "Eleza kilichotokea",
+    "detailsPlaceholder": "Eleza kilichotokea…",
+    "submit": "Tuma ripoti",
+    "sending": "Inatuma…",
+    "cancel": "Ghairi",
+    "close": "Funga",
+    "successTitle": "Asante kwa ripoti yako",
+    "successText": "Timu yetu itaikagua hivi karibuni.",
+    "errorDuplicate": "Tayari umeripoti wasifu huu. Timu yetu inaukagua.",
+    "errorRateLimit": "Ripoti nyingi mno kwa muda mfupi. Jaribu tena baadaye.",
+    "errorDetails": "Tafadhali eleza kilichotokea.",
+    "errorGeneric": "Ripoti haikuweza kutumwa. Jaribu tena.",
+    "afterCallTitle": "Simu na {{name}} imeisha",
+    "afterCallText": "Kulikuwa na tatizo wakati wa simu?"
+  },
+  "account": {
+    "suspendedTitle": "Akaunti imesimamishwa",
+    "bannedTitle": "Akaunti imefungiwa",
+    "suspendedText": "Akaunti yako ya Karea imesimamishwa hadi {{date}}. Katika kipindi hiki huwezi kutumia programu wala kupiga au kupokea simu.",
+    "bannedText": "Akaunti yako ya Karea imefungiwa kabisa. Huwezi tena kutumia programu.",
+    "reasonLabel": "Sababu",
+    "noReason": "Haikutajwa",
+    "contact": "Una swali au pingamizi? Tuandikie kwa",
+    "signOut": "Toka",
+    "warningTitle": "Onyo kutoka kwa timu ya Karea",
+    "warningText": "Tabia yako imeripotiwa. Tafadhali heshimu sheria za jumuiya, la sivyo akaunti yako inaweza kusimamishwa.",
+    "warningAck": "Nimeelewa",
+    "restrictedError": "Akaunti hii haipatikani kwa sasa."
   }
 }
