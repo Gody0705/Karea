@@ -91,6 +91,7 @@ function MessagesContent() {
                 country: null,
                 token_balance: 0,
                 earned_tokens: 0,
+                is_verified: false,
               }
 
             // Dernier message

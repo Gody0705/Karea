@@ -8,13 +8,21 @@ import { I18nProvider } from './I18nProvider'
  * uniquement les sections de textes demandées : le reste du dictionnaire n'est jamais
  * envoyé au navigateur (ex. l'écran d'information réservé aux femmes).
  */
-export async function LocaleProvider({ namespaces, children }: { namespaces: Namespace[]; children: ReactNode }) {
+export async function LocaleProvider({
+  namespaces,
+  applyDirection = true,
+  children,
+}: {
+  namespaces: Namespace[]
+  applyDirection?: boolean
+  children: ReactNode
+}) {
   const locale = await getLocale()
   const messages = await getMessages(locale)
   const subset = Object.fromEntries(namespaces.map((ns) => [ns, messages[ns]])) as Partial<Messages>
 
   return (
-    <I18nProvider locale={locale} messages={subset}>
+    <I18nProvider locale={locale} messages={subset} applyDirection={applyDirection}>
       {children}
     </I18nProvider>
   )

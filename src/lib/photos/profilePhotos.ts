@@ -18,20 +18,25 @@ import type { Database, ProfilePhoto } from '@/types/database'
 import {
   GALLERY_MAX_PHOTOS,
   PhotoValidationError,
+  processAvatarCrop,
   processAvatarImage,
   processGalleryImage,
+  type CropArea,
 } from './imageProcessing'
 
+/** Bucket public en lecture (URLs stables, affichage immédiat) ; écriture sur emplacement réservé uniquement */
 export const GALLERY_BUCKET = 'profile-photos'
 export const AVATAR_BUCKET = 'avatars'
-/** Durée de validité des URLs signées (le bucket galerie est privé) */
-const SIGNED_URL_TTL_SECONDS = 60 * 60
 
 type KareaClient = SupabaseClient<Database>
 
 export interface GalleryPhoto {
   id: string
   userId: string
+  /** Chemin du fichier grand format (identifie la photo de profil) */
+  storagePath: string
+  /** Ordre d'ajout (le plus petit = la plus ancienne) */
+  position: number
   thumbUrl: string
   fullUrl: string
   width: number | null
@@ -67,6 +72,9 @@ export function toFriendlyPhotoError(error: unknown): string {
   if (msg.includes('UPLOAD_INCOMPLETE')) {
     return 'L’envoi de la photo n’a pas abouti. Vérifiez votre connexion et réessayez.'
   }
+  if (msg.includes('INVALID_AVATAR_URL')) {
+    return 'Cette photo ne peut pas devenir votre photo de profil. Choisissez une photo de votre galerie ou importez-en une.'
+  }
   if (msg.includes('PHOTO_NOT_FOUND')) {
     return 'Cette photo n’existe plus ou ne vous appartient pas.'
   }
@@ -86,9 +94,35 @@ export function toFriendlyPhotoError(error: unknown): string {
 // LECTURE
 // ------------------------------------------------------------------------------
 
+/** URL publique d'un fichier de la galerie (aucun appel réseau). */
+export function getGalleryPublicUrl(supabase: KareaClient, path: string): string {
+  return supabase.storage.from(GALLERY_BUCKET).getPublicUrl(path).data.publicUrl
+}
+
+export function toGalleryPhoto(supabase: KareaClient, row: ProfilePhoto): GalleryPhoto {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    storagePath: row.storage_path,
+    position: row.position,
+    thumbUrl: getGalleryPublicUrl(supabase, row.thumb_path),
+    fullUrl: getGalleryPublicUrl(supabase, row.storage_path),
+    width: row.width,
+    height: row.height,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+/** Cette photo est-elle la photo de profil (`profiles.avatar_url`) ? */
+export function isProfilePhoto(photo: Pick<GalleryPhoto, 'storagePath'>, avatarUrl: string | null | undefined): boolean {
+  if (!avatarUrl) return false
+  return avatarUrl.split('?')[0].endsWith(`/${GALLERY_BUCKET}/${photo.storagePath}`)
+}
+
 /**
- * Récupère les photos publiées d'un utilisateur (les plus récentes en premier)
- * avec des URLs signées pour la miniature ET la version grand format.
+ * Récupère les photos publiées d'un utilisateur (les plus récentes en premier),
+ * avec l'URL publique de la miniature et de la version grand format.
  */
 export async function fetchGalleryPhotos(supabase: KareaClient, userId: string): Promise<GalleryPhoto[]> {
   const { data, error } = await supabase
@@ -101,33 +135,118 @@ export async function fetchGalleryPhotos(supabase: KareaClient, userId: string):
     .limit(GALLERY_MAX_PHOTOS)
 
   if (error) throw error
-  const rows = (data || []) as ProfilePhoto[]
-  if (rows.length === 0) return []
+  return ((data || []) as ProfilePhoto[]).map((row) => toGalleryPhoto(supabase, row))
+}
 
-  const paths = rows.flatMap((r) => [r.thumb_path, r.storage_path])
-  const { data: signed, error: signError } = await supabase.storage
-    .from(GALLERY_BUCKET)
-    .createSignedUrls(paths, SIGNED_URL_TTL_SECONDS)
+// ------------------------------------------------------------------------------
+// PHOTO DE PROFIL (choisie parmi les photos de la galerie, visible par tous)
+// ------------------------------------------------------------------------------
 
-  if (signError) throw signError
+/**
+ * Définit une photo de la galerie comme photo de profil. Renvoie la nouvelle URL.
+ * Si l'ancienne photo de profil était une photo importée (bucket `avatars`), son fichier est supprimé.
+ */
+export async function setProfilePhoto(
+  supabase: KareaClient,
+  userId: string,
+  photo: Pick<GalleryPhoto, 'storagePath'>,
+  previousUrl?: string | null
+): Promise<string> {
+  const url = getGalleryPublicUrl(supabase, photo.storagePath)
+  const { error } = await supabase
+    .from('profiles')
+    .update({ avatar_url: url, updated_at: new Date().toISOString() })
+    .eq('id', userId)
+  if (error) throw error
+  await removeUploadedAvatar(supabase, userId, previousUrl)
+  return url
+}
 
-  const urlByPath = new Map<string, string>()
-  for (const item of signed || []) {
-    if (item.path && item.signedUrl) urlByPath.set(item.path, item.signedUrl)
+/** Retire la photo de profil (le fichier importé éventuel est supprimé ; la galerie n'est pas touchée). */
+export async function removeProfilePhoto(
+  supabase: KareaClient,
+  userId: string,
+  previousUrl: string | null | undefined
+): Promise<void> {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ avatar_url: null, updated_at: new Date().toISOString() })
+    .eq('id', userId)
+  if (error) throw error
+  await removeUploadedAvatar(supabase, userId, previousUrl)
+}
+
+/**
+ * Première photo publiée (la plus ancienne) de chaque profil demandé : sert d'image
+ * de repli pour les profils sans photo de profil. Renvoie userId -> URL publique.
+ */
+export async function fetchCoverPhotoUrls(supabase: KareaClient, userIds: string[]): Promise<Map<string, string>> {
+  const covers = new Map<string, string>()
+  const ids = [...new Set(userIds)]
+  for (let i = 0; i < ids.length; i += 50) {
+    const chunk = ids.slice(i, i + 50)
+    const { data, error } = await supabase
+      .from('profile_photos')
+      .select('user_id, storage_path, position, created_at')
+      .in('user_id', chunk)
+      .eq('status', 'ready')
+      .order('position', { ascending: true })
+      .order('created_at', { ascending: true })
+      .limit(chunk.length * GALLERY_MAX_PHOTOS)
+    if (error) throw error
+    for (const row of (data || []) as Pick<ProfilePhoto, 'user_id' | 'storage_path'>[]) {
+      if (!covers.has(row.user_id)) covers.set(row.user_id, getGalleryPublicUrl(supabase, row.storage_path))
+    }
   }
+  return covers
+}
 
-  return rows
-    .map((r) => ({
-      id: r.id,
-      userId: r.user_id,
-      thumbUrl: urlByPath.get(r.thumb_path) || '',
-      fullUrl: urlByPath.get(r.storage_path) || urlByPath.get(r.thumb_path) || '',
-      width: r.width,
-      height: r.height,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
-    }))
-    .filter((p) => p.thumbUrl)
+/**
+ * Photo de profil par défaut : si l'utilisateur n'en a pas encore, la photo donnée
+ * (ou à défaut la plus ancienne de sa galerie) le devient. Sans effet sinon.
+ * Renvoie la nouvelle URL, ou null si rien n'a changé.
+ */
+export async function ensureDefaultProfilePhoto(
+  supabase: KareaClient,
+  userId: string,
+  photo?: Pick<GalleryPhoto, 'storagePath'>
+): Promise<string | null> {
+  let path = photo?.storagePath
+  if (!path) {
+    const { data } = await supabase
+      .from('profile_photos')
+      .select('storage_path')
+      .eq('user_id', userId)
+      .eq('status', 'ready')
+      .order('position', { ascending: true })
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle<{ storage_path: string }>()
+    path = data?.storage_path
+  }
+  if (!path) return null
+
+  const url = getGalleryPublicUrl(supabase, path)
+  // Mise à jour conditionnelle : ne remplace jamais une photo de profil existante
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({ avatar_url: url, updated_at: new Date().toISOString() })
+    .eq('id', userId)
+    .is('avatar_url', null)
+    .select('avatar_url')
+  if (error) throw error
+  return data && data.length > 0 ? url : null
+}
+
+/** Photo de profil actuelle en base (après une suppression ou un remplacement). */
+export async function fetchAvatarUrl(supabase: KareaClient, userId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('avatar_url')
+    .eq('id', userId)
+    .maybeSingle<{ avatar_url: string | null }>()
+  if (error) throw error
+  return data?.avatar_url ?? null
 }
 
 // ------------------------------------------------------------------------------
@@ -284,14 +403,33 @@ function avatarPathFromUrl(url: string | null | undefined, userId: string): stri
   return path.startsWith(`${userId}/`) ? path : null
 }
 
-/** Met à jour la photo principale. Ne compte PAS dans la limite des 15 photos de galerie. */
+/** La photo de profil est-elle une photo importée (bucket `avatars`) de cet utilisateur ? */
+export function isUploadedAvatar(url: string | null | undefined, userId: string): boolean {
+  return avatarPathFromUrl(url, userId) !== null
+}
+
+async function removeUploadedAvatar(supabase: KareaClient, userId: string, url: string | null | undefined) {
+  const path = avatarPathFromUrl(url, userId)
+  if (!path) return
+  try {
+    await supabase.storage.from(AVATAR_BUCKET).remove([path])
+  } catch {
+    // Fichier orphelin sans conséquence : il n'est plus référencé
+  }
+}
+
+/**
+ * Importe une nouvelle photo de profil (recadrée si `crop` est fourni) et l'enregistre.
+ * Ne compte PAS dans la limite des 15 photos de galerie. L'ancien fichier importé est supprimé.
+ */
 export async function updateMainPhoto(
   supabase: KareaClient,
   userId: string,
   file: File,
-  previousUrl: string | null
+  previousUrl: string | null,
+  crop?: CropArea
 ): Promise<string> {
-  const processed = await processAvatarImage(file)
+  const processed = crop ? await processAvatarCrop(file, crop) : await processAvatarImage(file)
   const path = `${userId}/avatar-${Date.now()}.${processed.ext}`
 
   const { error: uploadError } = await supabase.storage.from(AVATAR_BUCKET).upload(path, processed.blob, {

@@ -30,14 +30,19 @@ import {
   X,
 } from 'lucide-react'
 import type { Profile } from '@/types/database'
+import { useI18n } from '@/components/i18n/I18nProvider'
+import { useMyVerification } from '@/lib/hooks/useMyVerification'
 
 export default function SettingsPage() {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
   const { currentTheme, themeId, setTheme, availableThemes } = useTheme()
+  const { t, locale, dir } = useI18n()
 
   const [profile, setProfile] = useState<Profile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const { verification } = useMyVerification(profile?.gender === 'female')
+  const verificationStatus = verification?.status ?? 'not_submitted'
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
@@ -232,25 +237,37 @@ export default function SettingsPage() {
               <ChevronRight className="w-4 h-4 text-[var(--app-text-muted)] group-hover:translate-x-0.5 transition-transform" />
             </button>
 
-            {/* Vérification du profil */}
-            <div className="px-4 py-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
-                  <BadgeCheck className="w-4 h-4" />
+            {/* Vérification du profil (femmes uniquement : les hommes n'ont aucune vérification) */}
+            {profile?.gender === 'female' && (
+              <button
+                type="button"
+                onClick={() => router.push(verificationStatus === 'verified' ? '/profile' : '/verification')}
+                className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[var(--app-surface-subtle)] transition-colors cursor-pointer group"
+              >
+                <div lang={locale} dir={dir} className="flex items-center gap-3">
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                      verificationStatus === 'verified'
+                        ? 'bg-sky-500/15 text-sky-500'
+                        : verificationStatus === 'rejected'
+                          ? 'bg-red-500/15 text-red-500'
+                          : 'bg-amber-500/15 text-amber-500'
+                    }`}
+                  >
+                    <BadgeCheck className="w-4 h-4" />
+                  </div>
+                  <div className="text-start">
+                    <span className="text-xs font-bold text-[var(--app-text-primary)] block">
+                      {t('verification.cardTitle')}
+                    </span>
+                    <span className="text-[10px] text-[var(--app-text-muted)] font-semibold">
+                      {t(`verification.status.${verificationStatus}`)}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-left">
-                  <span className="text-xs font-bold text-[var(--app-text-primary)] block">
-                    Vérification du profil
-                  </span>
-                  <span className="text-[10px] text-emerald-500 font-semibold flex items-center gap-1">
-                    ✓ Profil Karea vérifié
-                  </span>
-                </div>
-              </div>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-bold border border-emerald-500/20">
-                Certifié
-              </span>
-            </div>
+                <ChevronRight className="w-4 h-4 text-[var(--app-text-muted)] group-hover:translate-x-0.5 transition-transform" />
+              </button>
+            )}
 
             {/* Confidentialité et sécurité */}
             <button

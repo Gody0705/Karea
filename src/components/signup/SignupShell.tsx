@@ -8,7 +8,7 @@ import { useI18n } from '@/components/i18n/I18nProvider'
 import { FOCUS_RING } from '@/components/brand/styles'
 
 /** Cadre commun des écrans qui précèdent le formulaire d'inscription (fond, retour, langue). */
-export function SignupShell({ backHref, children }: { backHref: string; children?: ReactNode }) {
+export function SignupShell({ backHref, children }: { backHref?: string; children?: ReactNode }) {
   const { t } = useI18n()
 
   return (
@@ -18,13 +18,17 @@ export function SignupShell({ backHref, children }: { backHref: string; children
       </div>
 
       <header className="relative z-10 mx-auto flex h-16 w-full max-w-3xl items-center justify-between px-5">
-        <Link
-          href={backHref}
-          aria-label={t('common.back')}
-          className={`flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-white/75 transition hover:text-white ${FOCUS_RING}`}
-        >
-          <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
-        </Link>
+        {backHref ? (
+          <Link
+            href={backHref}
+            aria-label={t('common.back')}
+            className={`flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-white/75 transition hover:text-white ${FOCUS_RING}`}
+          >
+            <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
+          </Link>
+        ) : (
+          <span aria-hidden="true" />
+        )}
         <LanguageSwitcher />
       </header>
 

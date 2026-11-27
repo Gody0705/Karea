@@ -2,14 +2,23 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { Video, Sparkles, MapPin, Heart, MessageCircle } from 'lucide-react'
+import { Video, Sparkles, Heart, MessageCircle, Hourglass } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
 import type { Profile } from '@/types/database'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
+import { VerifiedBadge } from '@/components/verification/VerifiedBadge'
+import { DefaultAvatar } from '@/components/photos/DefaultAvatar'
+import { useI18n } from '@/components/i18n/I18nProvider'
+import { needsVerification } from '@/lib/verification'
+import { getLocalizedCountry } from '@/lib/utils/country'
+import { calculateAge } from '@/lib/utils/age'
+import type { MessageKey } from '@/lib/i18n/translate'
 
 interface GalleryProfileCardProps {
   profile: Profile
+  /** Photo affichée : photo de profil, sinon première photo de la galerie (null = avatar par défaut) */
+  photoUrl?: string | null
   isFollowed?: boolean
   canCall?: boolean
   onCallClick: (profile: Profile) => void
@@ -18,8 +27,15 @@ interface GalleryProfileCardProps {
   onToggleFollow?: (profile: Profile) => void
 }
 
+const STATUS: Record<'online' | 'busy' | 'offline', { dot: string; label: MessageKey; pulse: boolean }> = {
+  online: { dot: 'bg-emerald-400', label: 'gallery.online', pulse: true },
+  busy: { dot: 'bg-pink-400', label: 'gallery.busy', pulse: false },
+  offline: { dot: 'bg-gray-400', label: 'gallery.offline', pulse: false },
+}
+
 export const GalleryProfileCard: React.FC<GalleryProfileCardProps> = ({
   profile,
+  photoUrl = profile.avatar_url,
   isFollowed = false,
   canCall = true,
   onCallClick,
@@ -28,88 +44,61 @@ export const GalleryProfileCard: React.FC<GalleryProfileCardProps> = ({
   onToggleFollow,
 }) => {
   const { currentTheme } = useTheme()
+  const { t, locale } = useI18n()
   const onlineIds = useOnlineIds()
-  const isOccupied = isProfileOccupied(profile, onlineIds)
-  const isOnline = isProfileOnline(profile, onlineIds)
 
-  const getStatusBadge = () => {
-    if (isOccupied) {
-      return {
-        dotColor: 'bg-rose-400',
-        bgColor: 'bg-rose-950/70 border-rose-400/40 text-rose-200',
-        label: 'Occupé',
-        animate: false,
-      }
-    }
-    if (isOnline) {
-      return {
-        dotColor: 'bg-emerald-400',
-        bgColor: 'bg-emerald-950/70 border-emerald-400/40 text-emerald-200',
-        label: 'En ligne',
-        animate: true,
-      }
-    }
-    return {
-      dotColor: 'bg-slate-400',
-      bgColor: 'bg-slate-900/70 border-slate-600/40 text-slate-300',
-      label: 'Hors ligne',
-      animate: false,
-    }
-  }
-
-  const badge = getStatusBadge()
+  const status = isProfileOccupied(profile, onlineIds)
+    ? STATUS.busy
+    : isProfileOnline(profile, onlineIds)
+      ? STATUS.online
+      : STATUS.offline
   const displayName = profile.first_name || 'Utilisatrice'
-  const locationText = profile.city || profile.country || null
-  const initials = displayName.slice(0, 2).toUpperCase()
+  const country = getLocalizedCountry(profile.country, locale, (key) => t(key as MessageKey))
+  // Femme dont le profil n'est pas encore validé : visible dans la galerie, mais pas appelable
+  const isPendingVerification = needsVerification(profile)
+  const callLabel = t('gallery.call', { name: displayName })
+  const age = profile.birthdate ? calculateAge(profile.birthdate) : null
+  const openProfile = () => onProfileClick?.(profile)
 
   return (
     <div
-      onClick={() => onProfileClick?.(profile)}
-      className="group relative rounded-3xl overflow-hidden bg-[var(--app-surface)] border border-[var(--app-border)] aspect-[3/4.6] flex flex-col justify-between shadow-[0_4px_20px_rgba(0,0,0,0.06)] hover:shadow-xl transition-all duration-300 cursor-pointer"
+      onClick={openProfile}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          openProfile()
+        }
+      }}
+      role="link"
+      tabIndex={0}
+      aria-label={displayName}
+      data-testid="gallery-card"
+      className="group relative aspect-[3/4.6] overflow-hidden rounded-3xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-[0_4px_20px_rgba(0,0,0,0.06)] transition-all duration-300 hover:shadow-xl cursor-pointer"
     >
-      {/* 1. Photo de profil plein format ou fallback élégant */}
-      {profile.avatar_url ? (
+      {/* 1. Photo de profil plein cadre, ou avatar par défaut */}
+      {photoUrl ? (
         <Image
-          src={profile.avatar_url}
+          src={photoUrl}
           alt={displayName}
           fill
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
-          sizes="(max-width: 768px) 50vw, 240px"
+          className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+          sizes="(max-width: 448px) 50vw, 224px"
         />
       ) : (
-        <div className="absolute inset-0 bg-[var(--app-surface-subtle)] flex flex-col items-center justify-center p-4">
-          <div
-            className="w-16 h-16 rounded-full flex items-center justify-center text-xl font-extrabold text-white shadow-md border-2 border-white/20"
-            style={{ backgroundImage: currentTheme.buttonGradient }}
-          >
-            {initials}
-          </div>
-          <span className="text-[10px] text-[var(--app-text-muted)] mt-2.5 flex items-center gap-1 font-semibold">
-            <Sparkles className="w-3 h-3 text-[var(--app-primary)]" />
-            Profil vérifié
-          </span>
-        </div>
+        <DefaultAvatar variant="card" label={t('gallery.noPhoto')} />
       )}
 
-      {/* 2. Dégradés subtils pour garantir une lisibilité optimale sur toute photo */}
-      <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/60 via-black/20 to-transparent pointer-events-none" />
-      <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/90 via-black/50 to-transparent pointer-events-none" />
+      {/* 2. Léger dégradé sombre en bas pour la lisibilité du texte (voile discret en haut) */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/35 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
 
-      {/* 3. En-tête de carte : Statut de connexion à gauche + Suivre à droite */}
-      <div className="relative z-10 p-2.5 flex justify-between items-center">
-        {/* Statut de connexion directement sur la photo */}
-        <div
-          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border backdrop-blur-md text-[9px] font-bold tracking-wide shadow-sm ${badge.bgColor}`}
-        >
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${badge.dotColor} ${
-              badge.animate ? 'animate-pulse' : ''
-            }`}
-          />
-          <span>{badge.label}</span>
-        </div>
+      {/* 3. En haut : statut à gauche, suivre à droite */}
+      <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between p-2.5">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-2 py-1 text-[10px] font-bold leading-none text-white shadow-sm backdrop-blur-md">
+          <span className={`h-2 w-2 rounded-full ${status.dot} ${status.pulse ? 'animate-pulse' : ''}`} />
+          {t(status.label)}
+        </span>
 
-        {/* Bouton Suivre */}
         {onToggleFollow && (
           <button
             type="button"
@@ -125,43 +114,47 @@ export const GalleryProfileCard: React.FC<GalleryProfileCardProps> = ({
             title={isFollowed ? 'Ne plus suivre' : 'Suivre ce profil'}
             aria-label={isFollowed ? 'Ne plus suivre' : 'Suivre'}
           >
-            <Heart
-              className={`w-3.5 h-3.5 transition-colors ${
-                isFollowed ? 'text-white fill-white' : 'text-white'
-              }`}
-            />
+            <Heart className={`w-3.5 h-3.5 transition-colors ${isFollowed ? 'text-white fill-white' : 'text-white'}`} />
           </button>
         )}
       </div>
 
-      {/* 4. Informations et boutons d'appel vidéo en bas */}
-      <div className="relative z-10 p-3 flex items-end justify-between gap-2">
+      {/* 4. En bas : prénom + pays à gauche, appel vidéo à droite */}
+      <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-2 p-3">
         <div className="min-w-0 flex-1">
-          {/* Prénom */}
-          <h3 className="text-sm font-extrabold text-white truncate drop-shadow-md">
-            {displayName}
+          <h3 className="flex min-w-0 items-center gap-1 text-[15px] font-extrabold leading-tight text-white drop-shadow-md">
+            <span className="truncate">{displayName}</span>
+            {age !== null && age > 0 && <span className="shrink-0 font-semibold text-white/85">{age}</span>}
+            {profile.gender === 'female' && profile.is_verified && (
+              <VerifiedBadge variant="icon" className="h-4 w-4 shrink-0" />
+            )}
           </h3>
 
-          {/* Ville / Pays */}
-          {locationText && (
-            <p className="text-[11px] text-white/90 flex items-center gap-1 mt-0.5 truncate font-medium drop-shadow-sm">
-              <MapPin className="w-3 h-3 text-[var(--app-primary)] shrink-0" />
-              <span className="truncate">{locationText}</span>
+          {country && (
+            <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-white/85 drop-shadow-sm">
+              <span className="text-sm leading-none">{country.flag}</span>
+              <span className="truncate">{country.name}</span>
             </p>
           )}
 
-          {/* Tarif en tokens/minute */}
-          {profile.gender === 'female' && (
-            <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 border border-white/20 text-white text-[10px] font-extrabold backdrop-blur-md shadow-sm">
-              <Sparkles className="w-2.5 h-2.5 text-[var(--app-primary)]" />
-              <span>{profile.price_per_minute ?? 25} tokens/min</span>
-            </div>
+          {canCall && isPendingVerification ? (
+            <p className="mt-1.5 inline-flex max-w-full items-start gap-1 rounded-xl border border-amber-300/30 bg-black/45 px-2 py-0.5 text-[10px] font-semibold leading-tight text-amber-200 backdrop-blur-md">
+              <Hourglass className="mt-px h-2.5 w-2.5 shrink-0" />
+              <span>{t('gallery.verificationPending')}</span>
+            </p>
+          ) : (
+            profile.gender === 'female' && (
+              <div className="mt-1.5 inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-full bg-black/40 border border-white/20 text-white text-[10px] font-extrabold backdrop-blur-md shadow-sm">
+                <Sparkles className="w-2.5 h-2.5 text-[var(--app-primary)]" />
+                <span>{profile.price_per_minute ?? 25} tokens/min</span>
+              </div>
+            )
           )}
         </div>
 
-        {/* Actions : Message + Bouton d'Appel Vidéo Dynamique */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          {onMessageClick && (
+        <div className="flex shrink-0 items-center gap-1.5">
+          {/* Côté femme (pas d’appel) : raccourci message. Côté homme : seul le bouton d’appel, le message est sur la page profil */}
+          {!canCall && onMessageClick && (
             <button
               type="button"
               onClick={(e) => {
@@ -176,20 +169,25 @@ export const GalleryProfileCard: React.FC<GalleryProfileCardProps> = ({
             </button>
           )}
 
-          {/* Bouton d'Appel Vidéo : harmonisé avec le thème sélectionné */}
+          {/* Bouton rond d'appel vidéo (côté homme) : grisé tant que le profil n'est pas vérifié */}
           {canCall && (
             <button
               type="button"
+              disabled={isPendingVerification}
               onClick={(e) => {
                 e.stopPropagation()
                 onCallClick(profile)
               }}
-              className="w-9 h-9 rounded-full text-white flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer shrink-0 border border-white/30"
-              style={{ backgroundImage: currentTheme.buttonGradient }}
-              title="Lancer un appel vidéo"
-              aria-label={`Appeler ${displayName}`}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border shadow-lg transition-all duration-200 ${
+                isPendingVerification
+                  ? 'cursor-not-allowed border-white/15 bg-white/15 text-white/45 backdrop-blur-md'
+                  : 'cursor-pointer border-white/30 text-white hover:scale-105 active:scale-95'
+              }`}
+              style={isPendingVerification ? undefined : { backgroundImage: currentTheme.buttonGradient }}
+              title={isPendingVerification ? t('gallery.verificationPending') : 'Lancer un appel vidéo'}
+              aria-label={isPendingVerification ? `${callLabel} — ${t('gallery.verificationPending')}` : callLabel}
             >
-              <Video className="w-4 h-4 fill-white/10" />
+              <Video className="h-[18px] w-[18px]" />
             </button>
           )}
         </div>

@@ -10,19 +10,26 @@ const I18nContext = createContext<{ locale: Locale; messages: Partial<Messages> 
 export function I18nProvider({
   locale,
   messages,
+  applyDirection = true,
   children,
 }: {
   locale: Locale
   messages: Partial<Messages>
+  /** false : seuls les composants traduits posent eux-mêmes lang/dir (pages de l'app encore en français) */
+  applyDirection?: boolean
   children: ReactNode
 }) {
   const value = useMemo(() => ({ locale, messages }), [locale, messages])
   return (
     <I18nContext value={value}>
       {/* lang/dir posés ici (et non sur <html>) : les pages de l'app pas encore traduites restent en français, de gauche à droite */}
-      <div lang={locale} dir={getDirection(locale)} className="contents">
-        {children}
-      </div>
+      {applyDirection ? (
+        <div lang={locale} dir={getDirection(locale)} className="contents">
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </I18nContext>
   )
 }

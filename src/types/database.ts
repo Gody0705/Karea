@@ -27,6 +27,10 @@ export interface Database {
           token_balance: number
           earned_tokens: number
           is_available_for_random?: boolean
+          // Modifiable uniquement par les RPC d'administration (protégé par trigger)
+          is_verified: boolean
+          // Centres d'intérêt (migration 20261127120000) : absent tant qu'elle n'est pas appliquée
+          interests?: string[] | null
           created_at: string
           updated_at: string
         }
@@ -67,6 +71,7 @@ export interface Database {
           token_balance?: number
           earned_tokens?: number
           is_available_for_random?: boolean
+          interests?: string[]
           created_at?: string
           updated_at?: string
         }
@@ -424,6 +429,25 @@ export interface Database {
         }
         Relationships: []
       }
+      profile_verifications: {
+        Row: {
+          user_id: string
+          status: 'pending' | 'verified' | 'rejected'
+          selfie_path: string
+          rejection_reason: string | null
+          submitted_at: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+        }
+        // Écritures exclusivement via les RPC sécurisées
+        Insert: {
+          [_ in never]: never
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
       daily_bonus_claims: {
         Row: {
           id: string
@@ -602,6 +626,26 @@ export interface Database {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      is_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      get_my_verification: {
+        Args: Record<PropertyKey, never>
+        Returns: MyVerification
+      }
+      submit_verification_selfie: {
+        Args: { p_path: string }
+        Returns: { status: 'pending'; previous_path: string | null }
+      }
+      admin_list_pending_verifications: {
+        Args: Record<PropertyKey, never>
+        Returns: PendingVerification[]
+      }
+      admin_review_verification: {
+        Args: { p_user_id: string; p_approve: boolean; p_reason?: string | null }
+        Returns: { user_id: string; status: 'verified' | 'rejected' }
+      }
       find_random_match: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -634,3 +678,26 @@ export type AppConfig = Database['public']['Tables']['app_config']['Row']
 export type Gift = Database['public']['Tables']['gifts']['Row']
 export type ProfilePhoto = Database['public']['Tables']['profile_photos']['Row']
 export type UserStatus = 'online' | 'busy' | 'in_call' | 'offline'
+
+export type VerificationStatus = 'not_submitted' | 'pending' | 'verified' | 'rejected'
+
+export interface MyVerification {
+  /** false pour les hommes : aucune vérification ne les concerne */
+  applicable: boolean
+  status: VerificationStatus
+  rejection_reason?: string | null
+  submitted_at?: string | null
+  reviewed_at?: string | null
+  has_photo: boolean
+}
+
+export interface PendingVerification {
+  user_id: string
+  first_name: string | null
+  avatar_url: string | null
+  city: string | null
+  country: string | null
+  birthdate: string | null
+  selfie_path: string
+  submitted_at: string
+}

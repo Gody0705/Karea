@@ -1,10 +1,12 @@
 'use client'
 
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { GalleryProfileCard } from '@/components/gallery/GalleryProfileCard'
-import { ProfileDetailModal } from '@/components/gallery/ProfileDetailModal'
+import { DefaultAvatar } from '@/components/photos/DefaultAvatar'
 import { SignOutButton } from '@/components/auth/SignOutButton'
 import { VideoCallRoom } from '@/components/video/VideoCallRoom'
 import { IncomingCallModal } from '@/components/video/IncomingCallModal'
@@ -26,6 +28,12 @@ import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { Profile, CallSession, Follow } from '@/types/database'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
+import { useI18n } from '@/components/i18n/I18nProvider'
+import { VerificationBanner } from '@/components/verification/VerificationBanner'
+import { getVerificationErrorCode, needsVerification } from '@/lib/verification'
+import { fetchCoverPhotoUrls } from '@/lib/photos/profilePhotos'
+import { subscribeAvatarChanges, withAvatar } from '@/lib/photos/avatarSync'
+import { profileHref, rememberOpenedFromDiscover } from '@/lib/profile/navigation'
 
 interface ActiveCallState {
   session: CallSession
@@ -68,6 +76,7 @@ function sortProfilesByPresence(list: Profile[], onlineIds: Set<string> | null):
 export default function DiscoverGalleryPage() {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
+  const { t } = useI18n()
 
   const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
   const [myProfile, setMyProfile] = useState<Profile | null>(null)
@@ -77,7 +86,10 @@ export default function DiscoverGalleryPage() {
   const [activeSubTab, setActiveSubTab] = useState<GallerySubTab>('popular')
   const [isLoading, setIsLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
-  const [selectedDetailProfile, setSelectedDetailProfile] = useState<Profile | null>(null)
+  // Photo de repli (première photo de galerie) des profils sans photo de profil
+  const [coverUrls, setCoverUrls] = useState<Map<string, string>>(() => new Map())
+  // Appel demandé depuis une page profil (/discover?call=<id>)
+  const [pendingCallId, setPendingCallId] = useState<string | null>(null)
 
   // Gestion des appels vidéo
   const [activeCall, setActiveCall] = useState<ActiveCallState | null>(null)
@@ -157,6 +169,12 @@ export default function DiscoverGalleryPage() {
 
         setMyProfile(profile)
 
+        const requestedCall = new URLSearchParams(window.location.search).get('call')
+        if (requestedCall) {
+          setPendingCallId(requestedCall)
+          router.replace('/discover', { scroll: false })
+        }
+
         // Nettoyage des appels orphelins éventuels et passage à online
         try {
           await supabase.rpc('reset_my_call_state')
@@ -233,6 +251,44 @@ export default function DiscoverGalleryPage() {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [router, supabase, sortProfiles])
+
+  // 1 bis. Photo de profil modifiée dans l'appli (même onglet ou autre onglet) : mise à jour immédiate
+  useEffect(
+    () =>
+      subscribeAvatarChanges((userId, avatarUrl) => {
+        setMyProfile((prev) => (prev && prev.id === userId && prev.avatar_url !== avatarUrl ? { ...prev, avatar_url: avatarUrl } : prev))
+        setProfiles((prev) => withAvatar(prev, userId, avatarUrl))
+      }),
+    []
+  )
+
+  // 1 ter. Profils sans photo de profil : première photo de leur galerie
+  const missingCoverKey = useMemo(
+    () =>
+      profiles
+        .filter((p) => !p.avatar_url)
+        .map((p) => p.id)
+        .sort()
+        .join(','),
+    [profiles]
+  )
+  useEffect(() => {
+    if (!missingCoverKey) return
+    let cancelled = false
+    fetchCoverPhotoUrls(supabase, missingCoverKey.split(','))
+      .then((found) => {
+        if (cancelled || found.size === 0) return
+        setCoverUrls((prev) => {
+          const next = new Map(prev)
+          found.forEach((url, id) => next.set(id, url))
+          return next
+        })
+      })
+      .catch((err) => console.error('[discover] Photos de repli indisponibles :', err))
+    return () => {
+      cancelled = true
+    }
+  }, [missingCoverKey, supabase])
 
   // 2. Supabase Realtime : Écoute en direct des statuts de présence sur profiles
   useEffect(() => {
@@ -431,6 +487,12 @@ export default function DiscoverGalleryPage() {
 
     const calleeName = callee.first_name || 'cet utilisateur'
 
+    // Une femme dont le profil n'est pas vérifié ne peut pas recevoir d'appels
+    if (needsVerification(callee)) {
+      showToast(t('verification.partnerUnavailable'))
+      return
+    }
+
     // Vérifier si le profil est occupé ou hors ligne
     if (isProfileOccupied(callee, onlineIds)) {
       showToast(`${calleeName} est actuellement déjà en appel.`)
@@ -485,7 +547,14 @@ export default function DiscoverGalleryPage() {
       })
     } catch (err: any) {
       console.error('Erreur appel:', err)
-      showToast(err?.message || 'Échec de la connexion à l’appel vidéo.')
+      const verificationCode = getVerificationErrorCode(err?.message)
+      showToast(
+        verificationCode === 'partner'
+          ? t('verification.partnerUnavailable')
+          : verificationCode === 'self'
+            ? t('verification.callBlockedSelf')
+            : err?.message || 'Échec de la connexion à l’appel vidéo.'
+      )
     } finally {
       setIsCalling(false)
     }
@@ -527,7 +596,11 @@ export default function DiscoverGalleryPage() {
       })
     } catch (err: any) {
       console.error('Erreur acceptation appel:', err)
-      showToast(err?.message || 'Impossible de rejoindre l’appel.')
+      showToast(
+        getVerificationErrorCode(err?.message)
+          ? t('verification.callBlockedSelf')
+          : err?.message || 'Impossible de rejoindre l’appel.'
+      )
     } finally {
       setIsCalling(false)
     }
@@ -572,10 +645,41 @@ export default function DiscoverGalleryPage() {
     router.push(`/messages?partner=${profile.id}`)
   }
 
-  // 10. Ouvrir la vue de détail en grand d'un profil
+  // 10. Ouvrir la page profil de la personne
   const handleProfileClick = (profile: Profile) => {
-    setSelectedDetailProfile(profile)
+    rememberOpenedFromDiscover(profile.id)
+    router.push(profileHref(profile.id))
   }
+
+  // 11. Bouton « Appeler » de la page profil : même parcours que depuis la grille
+  const handleCallClickRef = useRef(handleCallClick)
+  useEffect(() => {
+    handleCallClickRef.current = handleCallClick
+  })
+  useEffect(() => {
+    if (!pendingCallId || isLoading || !myProfile || !currentUser) return
+    const calleeId = pendingCallId
+    let cancelled = false
+    const known = profiles.find((p) => p.id === calleeId)
+    const lookup = known
+      ? Promise.resolve(known)
+      : supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', calleeId)
+          .maybeSingle<Profile>()
+          .then(({ data }) => data)
+    lookup.then((callee) => {
+      if (cancelled) return
+      setPendingCallId(null)
+      if (callee && myProfile.gender === 'male' && callee.gender === 'female') {
+        void handleCallClickRef.current(callee)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [pendingCallId, isLoading, myProfile, currentUser, profiles, supabase])
 
   // Filtrage par recherche
   const filterList = (list: Profile[]) => {
@@ -628,18 +732,6 @@ export default function DiscoverGalleryPage() {
       )}
 
       {/* MODAL D'APPEL ENTRANT géré globalement par layout.tsx */}
-
-      {/* 3. MODAL DE DÉTAIL D'UN PROFIL (EN GRAND) */}
-      <ProfileDetailModal
-        profile={selectedDetailProfile}
-        isOpen={!!selectedDetailProfile}
-        isFollowed={selectedDetailProfile ? followedUserIds.has(selectedDetailProfile.id) : false}
-        canCall={isMan}
-        onClose={() => setSelectedDetailProfile(null)}
-        onMessageClick={handleMessageClick}
-        onCallClick={handleCallClick}
-        onToggleFollow={handleToggleFollow}
-      />
 
       {/* Halos lumineux d'ambiance adaptés au thème */}
       <div className="absolute top-0 -left-20 w-72 h-72 bg-[var(--app-halo-1)] rounded-full blur-3xl pointer-events-none" />
@@ -700,7 +792,22 @@ export default function DiscoverGalleryPage() {
             </div>
           </div>
 
-          <SignOutButton />
+          <div className="flex items-center gap-2">
+            {/* Ma photo de profil : accès direct à mon profil */}
+            <Link
+              href="/profile"
+              className="relative w-9 h-9 rounded-full overflow-hidden border-2 border-[var(--app-primary)] shadow-sm shrink-0"
+              aria-label={myProfile?.first_name || 'Mon profil'}
+              data-testid="header-avatar"
+            >
+              {myProfile?.avatar_url ? (
+                <Image src={myProfile.avatar_url} alt="" fill sizes="36px" className="object-cover" />
+              ) : (
+                <DefaultAvatar label={myProfile?.first_name || ''} />
+              )}
+            </Link>
+            <SignOutButton />
+          </div>
         </div>
 
         {/* Sous-onglets : Populaire / Suivre */}
@@ -782,6 +889,9 @@ export default function DiscoverGalleryPage() {
 
       {/* Contenu principal */}
       <div className="p-3.5 sm:p-4 flex-1">
+        {/* Rappel de vérification (femmes non vérifiées uniquement) */}
+        {needsVerification(myProfile) && <VerificationBanner className="mb-3.5" />}
+
         {/* SOUS-ONGLET 1 : POPULAIRE (Grille de profils) */}
         {activeSubTab === 'popular' && (
           <>
@@ -791,6 +901,7 @@ export default function DiscoverGalleryPage() {
                   <GalleryProfileCard
                     key={profile.id}
                     profile={profile}
+                    photoUrl={profile.avatar_url ?? coverUrls.get(profile.id) ?? null}
                     isFollowed={followedUserIds.has(profile.id)}
                     canCall={isMan}
                     onCallClick={handleCallClick}
@@ -831,6 +942,7 @@ export default function DiscoverGalleryPage() {
                   <GalleryProfileCard
                     key={profile.id}
                     profile={profile}
+                    photoUrl={profile.avatar_url ?? coverUrls.get(profile.id) ?? null}
                     isFollowed={true}
                     canCall={isMan}
                     onCallClick={handleCallClick}

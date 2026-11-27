@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { Mail, Lock, Calendar, AlertCircle } from 'lucide-react'
 import { isAtLeast18YearsOld, getMaxBirthdateAllowed, calculateAge } from '@/lib/utils/age'
+import { readSignupGender, SIGNUP_GENDER_METADATA_KEY } from '@/lib/auth/signupGender'
 
 const COUNTRIES = [
   ['CD', '🇨🇩'],
@@ -89,6 +90,10 @@ export default function RegisterPage() {
       const redirectOrigin =
         typeof window !== 'undefined' ? window.location.origin : process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
+      // Genre choisi avant l'inscription : copié dans le compte pour être retrouvé
+      // même si le lien de confirmation est ouvert dans un autre navigateur.
+      const signupGender = readSignupGender()
+
       // Inscription Supabase avec stockage de la date de naissance dans les métadonnées
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -98,6 +103,7 @@ export default function RegisterPage() {
           data: {
             birthdate: birthdate,
             country: country,
+            ...(signupGender && { [SIGNUP_GENDER_METADATA_KEY]: signupGender }),
           },
         },
       })

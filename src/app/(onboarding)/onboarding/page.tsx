@@ -6,10 +6,29 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useI18n } from '@/components/i18n/I18nProvider'
-import { readSignupGender } from '@/lib/auth/signupGender'
-import { Sparkles, User, AlertCircle, ArrowRight, ShieldAlert, Check } from 'lucide-react'
+import { clearSignupGender, getPendingSignupGender, type SignupGender } from '@/lib/auth/signupGender'
+import { Sparkles, User, AlertCircle, ArrowRight, ShieldAlert, Check, Lock } from 'lucide-react'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
+
+/** Pseudo par défaut unique, attribué UNIQUEMENT si le champ est laissé vide. */
+const getDefaultFirstName = (user: SupabaseUser) => `User_${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`
+
+function buildProfile(
+  user: SupabaseUser,
+  gender: SignupGender,
+  firstName: string
+): Database['public']['Tables']['profiles']['Insert'] {
+  return {
+    id: user.id,
+    first_name: firstName,
+    gender,
+    country: (user.user_metadata?.country as string) || 'CD',
+    is_profile_completed: true,
+    status: 'online',
+    last_seen_at: new Date().toISOString(),
+  }
+}
 
 export default function OnboardingPage() {
   const router = useRouter()
@@ -17,8 +36,11 @@ export default function OnboardingPage() {
   const { t } = useI18n()
 
   const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
-  // Pré-sélection du genre choisi avant l'inscription (la confirmation reste obligatoire)
-  const [selectedGender, setSelectedGender] = useState<'female' | 'male' | null>(readSignupGender)
+  const [selectedGender, setSelectedGender] = useState<SignupGender | null>(null)
+  // Genre choisi avant l'inscription et déjà enregistré automatiquement : il ne reste que le pseudo
+  const [savedGender, setSavedGender] = useState<SignupGender | null>(null)
+  // Genre choisi avant l'inscription : l'écran d'information réservé aux femmes a déjà été vu
+  const [choseBeforeSignup, setChoseBeforeSignup] = useState(false)
   const [username, setUsername] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -26,6 +48,12 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     let isMounted = true
+    let isRedirecting = false
+
+    const redirect = (path: string) => {
+      isRedirecting = true
+      router.push(path)
+    }
 
     async function checkExistingProfile() {
       try {
@@ -36,7 +64,7 @@ export default function OnboardingPage() {
         if (!isMounted) return
 
         if (!user) {
-          router.push('/login')
+          redirect('/login')
           return
         }
 
@@ -52,21 +80,55 @@ export default function OnboardingPage() {
         if (!isMounted) return
 
         if (profile?.gender) {
-          // Genre déjà configuré : accès direct à la galerie
-          router.push('/discover')
+          // Genre déjà configuré (et verrouillé) : accès direct à la galerie
+          clearSignupGender()
+          redirect('/discover')
           return
         }
 
         // Pré-remplir le pseudo si déjà renseigné dans le profil ou métadonnées
+        let prefilledName = ''
         if (profile?.first_name && !profile.first_name.startsWith('User_')) {
-          setUsername(profile.first_name)
+          prefilledName = profile.first_name
         } else if (user.user_metadata?.full_name || user.user_metadata?.name) {
-          setUsername(user.user_metadata.full_name || user.user_metadata.name)
+          prefilledName = user.user_metadata.full_name || user.user_metadata.name
         }
+        setUsername(prefilledName)
+
+        // Genre choisi avant l'inscription : enregistré tout de suite, sans le redemander
+        const pendingGender = getPendingSignupGender(user)
+        if (!pendingGender) return
+
+        setChoseBeforeSignup(true)
+        const { data: created, error } = await supabase
+          .from('profiles')
+          // Ne crée le profil que s'il n'existe pas : un genre déjà enregistré n'est jamais modifié
+          .upsert(buildProfile(user, pendingGender, prefilledName.trim() || getDefaultFirstName(user)), {
+            onConflict: 'id',
+            ignoreDuplicates: true,
+          })
+          .select('gender')
+
+        if (!isMounted) return
+
+        if (error) {
+          // Repli : l'écran complet, avec le genre pré-sélectionné
+          console.error('[onboarding] Enregistrement automatique du genre impossible :', error.message)
+          setSelectedGender(pendingGender)
+          return
+        }
+
+        clearSignupGender()
+        if (!created?.length) {
+          // Profil créé entre-temps (autre onglet) : son genre est déjà verrouillé
+          redirect('/discover')
+          return
+        }
+        setSavedGender(pendingGender)
       } catch {
         // En cas d'erreur de chargement
       } finally {
-        if (isMounted) {
+        if (isMounted && !isRedirecting) {
           setIsLoading(false)
         }
       }
@@ -84,7 +146,8 @@ export default function OnboardingPage() {
 
     if (!currentUser) return
 
-    if (!selectedGender) {
+    const gender = savedGender ?? selectedGender
+    if (!gender) {
       setErrorMessage(t('onboarding.selectGender'))
       return
     }
@@ -99,21 +162,13 @@ export default function OnboardingPage() {
     const trimmedUsername = formVal.trim()
 
     // Attribution d'un pseudo par défaut unique UNIQUEMENT si le champ est vide
-    const defaultUserCode = currentUser.id.replace(/-/g, '').slice(0, 6).toUpperCase()
-    const finalFirstName = trimmedUsername.length > 0 ? trimmedUsername : `User_${defaultUserCode}`
+    const finalFirstName = trimmedUsername.length > 0 ? trimmedUsername : getDefaultFirstName(currentUser)
 
     try {
-      const profileData: Database['public']['Tables']['profiles']['Insert'] = {
-        id: currentUser.id,
-        first_name: finalFirstName,
-        gender: selectedGender,
-        country: (currentUser.user_metadata?.country as string) || 'CD',
-        is_profile_completed: true,
-        status: 'online',
-        last_seen_at: new Date().toISOString(),
-      }
-
-      const { error } = await supabase.from('profiles').upsert(profileData)
+      const { error } = savedGender
+        ? // Profil déjà créé avec le genre choisi avant l'inscription : seul le pseudo change
+          await supabase.from('profiles').update({ first_name: finalFirstName }).eq('id', currentUser.id)
+        : await supabase.from('profiles').upsert(buildProfile(currentUser, gender, finalFirstName))
 
       if (error) {
         setErrorMessage(error.message || t('onboarding.saveError'))
@@ -121,8 +176,10 @@ export default function OnboardingPage() {
         return
       }
 
-      // Redirection immédiate vers la galerie
-      router.push('/discover')
+      clearSignupGender()
+      // Genre choisi sur cet écran : une femme découvre ensuite l'écran d'information qui lui est réservé
+      // (si elle l'a choisi avant l'inscription, elle l'a déjà vu juste après ce choix)
+      router.push(gender === 'female' && !choseBeforeSignup ? '/onboarding/women' : '/discover')
       router.refresh()
     } catch {
       setErrorMessage(t('onboarding.saveFailed'))
@@ -141,9 +198,7 @@ export default function OnboardingPage() {
     )
   }
 
-  const defaultSuggestedName = currentUser
-    ? `User_${currentUser.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`
-    : 'User_123456'
+  const defaultSuggestedName = currentUser ? getDefaultFirstName(currentUser) : 'User_123456'
 
   return (
     <main className="min-h-screen bg-[#0D0B0B] text-stone-100 flex flex-col justify-center p-6 max-w-md mx-auto relative overflow-hidden">
@@ -159,7 +214,9 @@ export default function OnboardingPage() {
             <span>{t('onboarding.badge')}</span>
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight rtl:tracking-normal">{t('onboarding.title')}</h1>
-          <p className="text-xs text-stone-400 max-w-xs mx-auto">{t('onboarding.subtitle')}</p>
+          <p className="text-xs text-stone-400 max-w-xs mx-auto">
+            {savedGender ? t('onboarding.nameSubtitle') : t('onboarding.subtitle')}
+          </p>
         </div>
 
         {/* Message d'erreur éventuel */}
@@ -171,7 +228,31 @@ export default function OnboardingPage() {
         )}
 
         <form onSubmit={handleCompleteOnboarding} className="space-y-6">
-          {/* Sélection du Genre (Obligatoire) */}
+          {savedGender ? (
+            /* Genre choisi avant l'inscription : déjà enregistré et verrouillé, simple rappel */
+            <div className="space-y-3">
+              <p className="block text-xs font-bold text-stone-300 uppercase tracking-wider rtl:tracking-normal">
+                {t('onboarding.genderLabel')}
+              </p>
+              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-stone-900/80 border border-stone-800">
+                <div
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center text-2xl ${
+                    savedGender === 'female' ? 'bg-rose-500/20' : 'bg-blue-500/20'
+                  }`}
+                >
+                  {savedGender === 'female' ? '👩' : '👨'}
+                </div>
+                <span className="flex-1 text-sm font-bold text-stone-100">
+                  {t(savedGender === 'female' ? 'onboarding.female' : 'onboarding.male')}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-stone-800 px-2.5 py-1 text-[11px] font-semibold text-stone-300">
+                  <Lock className="w-3 h-3" />
+                  {t('onboarding.locked')}
+                </span>
+              </div>
+            </div>
+          ) : (
+          /* Sélection du Genre (Obligatoire) */
           <div className="space-y-3">
             <label className="block text-xs font-bold text-stone-300 uppercase tracking-wider rtl:tracking-normal">
               {t('onboarding.genderLabel')} <span className="text-[#E05A47]">*</span>
@@ -251,6 +332,7 @@ export default function OnboardingPage() {
               <span>{t.rich('onboarding.lockWarning', { b: (chunk) => <strong>{chunk}</strong> })}</span>
             </div>
           </div>
+          )}
 
           {/* Pseudo ou Prénom (Facultatif) */}
           <div className="space-y-1.5 pt-1">
@@ -278,7 +360,7 @@ export default function OnboardingPage() {
             type="submit"
             size="lg"
             className="w-full mt-4 flex items-center justify-center gap-2 group"
-            disabled={!selectedGender || isSubmitting}
+            disabled={!(savedGender ?? selectedGender) || isSubmitting}
             isLoading={isSubmitting}
           >
             <span>{t('onboarding.submit')}</span>

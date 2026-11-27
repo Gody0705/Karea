@@ -1,0 +1,316 @@
+'use client'
+
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { IncomingCallModal } from '@/components/video/IncomingCallModal'
+import { VideoCallRoom } from '@/components/video/VideoCallRoom'
+import { fetchAgoraToken } from '@/lib/agora/token'
+import { PresenceProvider } from '@/contexts/PresenceContext'
+import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
+import type { User as SupabaseUser } from '@supabase/supabase-js'
+import type { Profile, CallSession } from '@/types/database'
+
+interface GlobalActiveCall {
+  session: CallSession
+  partner: Profile
+  token: string
+  appId: string
+  channelName: string
+  isCaller: boolean
+}
+
+interface GlobalIncomingCall {
+  session: CallSession
+  caller: Profile
+}
+
+export function MainAppShell({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const router = useRouter()
+  const supabase = useMemo(() => createClient(), [])
+
+  const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
+  const [currentProfile, setCurrentProfile] = useState<Profile | null>(null)
+  const [incomingCall, setIncomingCall] = useState<GlobalIncomingCall | null>(null)
+  const [activeCall, setActiveCall] = useState<GlobalActiveCall | null>(null)
+
+  const activeCallRef = useRef<GlobalActiveCall | null>(null)
+  activeCallRef.current = activeCall
+
+  const incomingCallRef = useRef<GlobalIncomingCall | null>(null)
+  incomingCallRef.current = incomingCall
+
+  // 1. Initialisation utilisateur et battement de présence (Heartbeat last_seen_at)
+  useEffect(() => {
+    let isMounted = true
+    let heartbeatInterval: ReturnType<typeof setInterval> | null = null
+    let handleVisibilityChange: (() => void) | null = null
+
+    async function initUser() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!isMounted) return
+
+      if (!user) {
+        return
+      }
+
+      setCurrentUser(user)
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle<Profile>()
+
+      if (isMounted && profile) {
+        setCurrentProfile(profile)
+      }
+
+      // Battement de présence immédiat
+      const pingPresence = async () => {
+        try {
+          await supabase
+            .from('profiles')
+            .update({
+              last_seen_at: new Date().toISOString(),
+              status: 'online',
+              ...(activeCallRef.current ? {} : { in_call: false }),
+            })
+            .eq('id', user.id)
+        } catch {
+          // Ignorer
+        }
+      }
+
+      pingPresence()
+
+      if (!isMounted) return
+
+      // Battement toutes les 20 secondes
+      heartbeatInterval = setInterval(pingPresence, 20000)
+
+      handleVisibilityChange = () => {
+        if (document.visibilityState === 'visible') {
+          pingPresence()
+        }
+      }
+      document.addEventListener('visibilitychange', handleVisibilityChange)
+    }
+
+    initUser()
+
+    return () => {
+      isMounted = false
+      if (heartbeatInterval) clearInterval(heartbeatInterval)
+      if (handleVisibilityChange) {
+        document.removeEventListener('visibilitychange', handleVisibilityChange)
+      }
+    }
+  }, [supabase])
+
+  // 1 bis. Ma photo de profil change : profil global à jour (écran d'appel…)
+  useEffect(
+    () =>
+      subscribeAvatarChanges((userId, avatarUrl) => {
+        setCurrentProfile((prev) => (prev && prev.id === userId ? { ...prev, avatar_url: avatarUrl } : prev))
+      }),
+    []
+  )
+
+  // 2. Écoute globale des appels entrants (Realtime + Polling de sécurité)
+  useEffect(() => {
+    if (!currentUser) return
+
+    // A. Écoute Realtime
+    const channel = supabase
+      .channel(`global_presence_calls_${currentUser.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'call_sessions',
+        },
+        async (payload) => {
+          const session = payload.new as CallSession
+          if (!session) return
+
+          // Appel sonnant pour moi
+          if (
+            session.receiver_id === currentUser.id &&
+            session.status === 'ringing' &&
+            !activeCallRef.current
+          ) {
+            const { data: callerProfile } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('id', session.caller_id)
+              .maybeSingle<Profile>()
+
+            if (callerProfile) {
+              setIncomingCall({ session, caller: callerProfile })
+            }
+          }
+
+          // Appel annulé / manqué / terminé
+          if (
+            session.receiver_id === currentUser.id &&
+            ['ended', 'rejected', 'missed', 'busy'].includes(session.status)
+          ) {
+            setIncomingCall((curr) => (curr?.session.id === session.id ? null : curr))
+          }
+
+          // Appel en cours terminé
+          if (
+            activeCallRef.current &&
+            activeCallRef.current.session.id === session.id &&
+            ['ended', 'rejected', 'missed', 'busy'].includes(session.status)
+          ) {
+            setActiveCall(null)
+          }
+        }
+      )
+      .subscribe()
+
+    // B. Polling de sécurité toutes les 2 secondes au cas où un paquet Realtime est différé
+    const pollRingingCalls = setInterval(async () => {
+      if (activeCallRef.current || incomingCallRef.current) return
+
+      try {
+        const { data: ringingSessions } = await supabase
+          .from('call_sessions')
+          .select('*')
+          .eq('receiver_id', currentUser.id)
+          .eq('status', 'ringing')
+          .order('created_at', { ascending: false })
+          .limit(1)
+
+        if (ringingSessions && ringingSessions.length > 0) {
+          const session = ringingSessions[0] as CallSession
+          const { data: callerProfile } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', session.caller_id)
+            .maybeSingle<Profile>()
+
+          if (callerProfile && !activeCallRef.current && !incomingCallRef.current) {
+            setIncomingCall({ session, caller: callerProfile })
+          }
+        }
+      } catch {
+        // Ignorer
+      }
+    }, 2000)
+
+    return () => {
+      supabase.removeChannel(channel)
+      clearInterval(pollRingingCalls)
+    }
+  }, [currentUser, supabase])
+
+  // 3. Accepter un appel entrant
+  const handleAcceptCall = useCallback(async () => {
+    if (!incomingCall || !currentUser) return
+
+    const { session, caller } = incomingCall
+    setIncomingCall(null)
+
+    try {
+      // S'assurer que le profil est disponible
+      let profile = currentProfile
+      if (!profile) {
+        const { data: fetchedProfile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', currentUser.id)
+          .maybeSingle<Profile>()
+        profile = fetchedProfile
+      }
+
+      const { data: sessionData, error: acceptError } = await supabase.rpc(
+        'accept_direct_call',
+        {
+          p_session_id: session.id,
+        }
+      )
+
+      if (acceptError || !sessionData) {
+        throw new Error(acceptError?.message || 'Cet appel n’est plus disponible.')
+      }
+
+      const activeSession = sessionData as CallSession
+      const channelName = activeSession.channel_name || `karea_${activeSession.id}`
+      const agoraData = await fetchAgoraToken(supabase, channelName)
+
+      setActiveCall({
+        session: activeSession,
+        partner: caller,
+        token: agoraData.token,
+        appId: agoraData.appId,
+        channelName,
+        isCaller: false,
+      })
+    } catch (err: any) {
+      console.error('Erreur acceptation appel global:', err)
+    }
+  }, [incomingCall, currentUser, currentProfile, supabase])
+
+  // 4. Refuser un appel entrant
+  const handleRejectCall = useCallback(async () => {
+    if (!incomingCall) return
+    const sessionId = incomingCall.session.id
+    setIncomingCall(null)
+
+    try {
+      await supabase.rpc('end_direct_call', {
+        p_session_id: sessionId,
+        p_reason: 'rejected',
+      })
+    } catch (err) {
+      console.warn('Erreur rejet appel global:', err)
+    }
+  }, [incomingCall, supabase])
+
+  // 5. Terminer un appel en cours
+  const handleEndCall = useCallback(() => {
+    setActiveCall(null)
+  }, [])
+
+  return (
+    <PresenceProvider userId={currentUser?.id ?? null}>
+      {children}
+
+      {/* Visioconférence globale si acceptée depuis n'importe quelle page */}
+      {activeCall && currentProfile && currentUser && (
+        <VideoCallRoom
+          session={activeCall.session}
+          partner={activeCall.partner}
+          currentProfile={currentProfile}
+          isCaller={activeCall.isCaller}
+          token={activeCall.token}
+          appId={activeCall.appId}
+          channelName={activeCall.channelName}
+          currentUserId={currentUser.id}
+          onEndCall={handleEndCall}
+        />
+      )}
+
+      {/* Modal d'appel entrant global avec 10s de compte à rebours pour Hasard */}
+      {incomingCall && !activeCall && (
+        <IncomingCallModal
+          session={incomingCall.session}
+          caller={incomingCall.caller}
+          onAccept={handleAcceptCall}
+          onReject={handleRejectCall}
+        />
+      )}
+    </PresenceProvider>
+  )
+}

@@ -126,6 +126,25 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), type, quality))
 }
 
+/** Dessine une zone de l'image source dans un nouveau canvas aux dimensions demandées. */
+function drawRegion(
+  source: CanvasImageSource,
+  region: { x: number; y: number; width: number; height: number },
+  width: number,
+  height: number
+): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new PhotoValidationError('Votre navigateur ne permet pas de traiter cette image.')
+
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(source, region.x, region.y, region.width, region.height, 0, 0, width, height)
+  return canvas
+}
+
 /**
  * Redimensionne proportionnellement et ré-encode une image décodée.
  */
@@ -140,17 +159,17 @@ async function encodeAt(
   const scale = Math.min(1, maxDimension / Math.max(srcW, srcH))
   const width = Math.max(1, Math.round(srcW * scale))
   const height = Math.max(1, Math.round(srcH * scale))
+  const canvas = drawRegion(source, { x: 0, y: 0, width: srcW, height: srcH }, width, height)
+  return encodeCanvas(canvas, quality, forceMime)
+}
 
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new PhotoValidationError('Votre navigateur ne permet pas de traiter cette image.')
-
-  ctx.imageSmoothingEnabled = true
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(source, 0, 0, width, height)
-
+/** Encode un canvas en WebP (repli JPEG), en garantissant un fichier de 5 Mo maximum. */
+async function encodeCanvas(
+  canvas: HTMLCanvasElement,
+  quality: number,
+  forceMime?: ProcessedImage['mime']
+): Promise<ProcessedImage> {
+  const { width, height } = canvas
   let q = quality
   // Boucle de sécurité : on garantit un résultat < 5 Mo
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -205,6 +224,41 @@ export async function processAvatarImage(file: File): Promise<ProcessedImage> {
   const decoded = await decodeImage(file)
   try {
     return await encodeAt(decoded.source, decoded.width, decoded.height, AVATAR_MAX_DIMENSION, 0.85)
+  } finally {
+    decoded.release()
+  }
+}
+
+/** Format de la photo de profil recadrée : portrait 4:5 (cartes, page profil, avatar rond). */
+export const AVATAR_CROP_ASPECT = 4 / 5
+export const AVATAR_CROP_WIDTH = 1080
+
+/** Zone à conserver, en pixels de l'image d'origine (orientation EXIF appliquée). */
+export interface CropArea {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**
+ * Photo de profil recadrée : découpe la zone choisie et l'encode en 1080 × 1350 maximum
+ * (jamais agrandie au-delà de la résolution d'origine). Métadonnées EXIF supprimées.
+ */
+export async function processAvatarCrop(file: File, crop: CropArea): Promise<ProcessedImage> {
+  await validateImageFile(file)
+  const decoded = await decodeImage(file)
+  try {
+    // Zone bornée à l'image (sécurité en cas d'arrondi)
+    const x = Math.max(0, Math.min(Math.round(crop.x), decoded.width - 1))
+    const y = Math.max(0, Math.min(Math.round(crop.y), decoded.height - 1))
+    const w = Math.max(1, Math.min(Math.round(crop.width), decoded.width - x))
+    const h = Math.max(1, Math.min(Math.round(crop.height), decoded.height - y))
+
+    const width = Math.min(AVATAR_CROP_WIDTH, w)
+    const height = Math.max(1, Math.round(width * (h / w)))
+    const canvas = drawRegion(decoded.source, { x, y, width: w, height: h }, width, height)
+    return await encodeCanvas(canvas, 0.88)
   } finally {
     decoded.release()
   }

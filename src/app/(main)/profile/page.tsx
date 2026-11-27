@@ -1,7 +1,7 @@
 'use client'
 
-import React, { useEffect, useState, useMemo } from 'react'
-import Image from 'next/image'
+import React, { useCallback, useEffect, useState, useMemo } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { BottomNav } from '@/components/navigation/BottomNav'
@@ -9,6 +9,14 @@ import { SignOutButton } from '@/components/auth/SignOutButton'
 import { getCountryFlag } from '@/lib/utils/country'
 import { useTheme } from '@/contexts/ThemeContext'
 import { ProfileGallery } from '@/components/photos/ProfileGallery'
+import { AvatarEditor } from '@/components/photos/AvatarEditor'
+import { ProfileAboutEditor } from '@/components/profile/ProfileAboutEditor'
+import { publishAvatarChange, subscribeAvatarChanges } from '@/lib/photos/avatarSync'
+import { profileHref } from '@/lib/profile/navigation'
+import { useI18n } from '@/components/i18n/I18nProvider'
+import { VerifiedBadge } from '@/components/verification/VerifiedBadge'
+import { VerificationStatusCard } from '@/components/verification/VerificationStatusCard'
+import { useMyVerification } from '@/lib/hooks/useMyVerification'
 import {
   User,
   Coins,
@@ -18,11 +26,11 @@ import {
   Lock,
   ArrowUpRight,
   TrendingUp,
-  ShieldCheck,
   CreditCard,
   Settings,
   Palette,
   ChevronRight,
+  Eye,
 } from 'lucide-react'
 import type { Profile } from '@/types/database'
 
@@ -30,9 +38,11 @@ export default function ProfilePage() {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
   const { currentTheme } = useTheme()
+  const { t } = useI18n()
 
   const [profile, setProfile] = useState<Profile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const { verification, refresh: refreshVerification } = useMyVerification(profile?.gender === 'female')
 
   useEffect(() => {
     let isMounted = true
@@ -74,6 +84,25 @@ export default function ProfilePage() {
       isMounted = false
     }
   }, [router, supabase])
+
+  // Photo de profil modifiée ailleurs (autre onglet, galerie…) : affichage à jour sans rechargement
+  useEffect(
+    () =>
+      subscribeAvatarChanges((userId, avatarUrl) => {
+        setProfile((prev) => (prev && prev.id === userId && prev.avatar_url !== avatarUrl ? { ...prev, avatar_url: avatarUrl } : prev))
+      }),
+    []
+  )
+
+  // Nouvelle photo de profil : écran à jour et annonce aux autres écrans (en-tête, Discover…)
+  const profileId = profile?.id
+  const handleAvatarChange = useCallback(
+    (avatarUrl: string | null) => {
+      setProfile((prev) => (prev ? { ...prev, avatar_url: avatarUrl } : prev))
+      if (profileId) publishAvatarChange(profileId, avatarUrl)
+    },
+    [profileId]
+  )
 
   if (isLoading) {
     return (
@@ -138,24 +167,15 @@ export default function ProfilePage() {
         {/* Carte d'identité principale */}
         <div className="p-5 rounded-3xl bg-[var(--app-card-gradient)] border border-[var(--app-border)] shadow-xl relative overflow-hidden space-y-4 transition-colors duration-200">
           <div className="flex items-center gap-4">
-            {/* Photo de profil */}
-            <div className="relative w-20 h-20 rounded-full border-2 border-[var(--app-primary)] overflow-hidden shrink-0 shadow-md">
-              {profile?.avatar_url ? (
-                <Image
-                  src={profile.avatar_url}
-                  alt={displayName}
-                  fill
-                  className="object-cover"
-                />
-              ) : (
-                <div
-                  className="w-full h-full flex items-center justify-center text-2xl font-extrabold text-white"
-                  style={{ backgroundImage: currentTheme.buttonGradient }}
-                >
-                  {displayName.charAt(0).toUpperCase()}
-                </div>
-              )}
-            </div>
+            {/* Photo de profil : choisir dans la galerie, importer (recadrage) ou supprimer */}
+            {profile && (
+              <AvatarEditor
+                userId={profile.id}
+                avatarUrl={profile.avatar_url}
+                displayName={displayName}
+                onAvatarChange={handleAvatarChange}
+              />
+            )}
 
             {/* Infos texte */}
             <div className="min-w-0 flex-1 space-y-1">
@@ -163,7 +183,7 @@ export default function ProfilePage() {
                 <h2 className="text-lg font-extrabold text-[var(--app-text-primary)] truncate drop-shadow">
                   {displayName}
                 </h2>
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                {isFemale && profile?.is_verified && <VerifiedBadge variant="icon" className="w-5 h-5" />}
               </div>
 
               <p className="text-xs font-mono text-[var(--app-text-muted)]">{formattedId}</p>
@@ -179,6 +199,21 @@ export default function ProfilePage() {
             </div>
           </div>
 
+          {!profile?.avatar_url && (
+            <p className="text-[11px] text-[var(--app-text-muted)] leading-snug">{t('photos.fallbackHint')}</p>
+          )}
+
+          {profile?.id && (
+            <Link
+              href={profileHref(profile.id)}
+              className="flex items-center justify-center gap-1.5 w-full py-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-subtle)] text-xs font-bold text-[var(--app-text-secondary)] hover:text-[var(--app-primary)] hover:border-[var(--app-primary)] transition-colors"
+              data-testid="view-public-profile"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              {t('photos.viewPublic')}
+            </Link>
+          )}
+
           {/* Badge Genre verrouillé */}
           <div className="pt-2 border-t border-[var(--app-border-subtle)] flex items-center justify-between text-xs">
             <span className="text-[var(--app-text-muted)]">Genre (verrouillé)</span>
@@ -189,8 +224,27 @@ export default function ProfilePage() {
           </div>
         </div>
 
+        {/* Vérification du profil (femmes uniquement) */}
+        {isFemale && <VerificationStatusCard verification={verification} />}
+
         {/* Section Ma galerie de photos */}
-        {profile?.id && <ProfileGallery userId={profile.id} editable />}
+        {profile?.id && (
+          <ProfileGallery
+            userId={profile.id}
+            editable
+            avatarUrl={profile.avatar_url}
+            onAvatarChange={handleAvatarChange}
+            onPhotosChange={isFemale ? () => void refreshVerification() : undefined}
+          />
+        )}
+
+        {/* À propos de moi : bio et centres d'intérêt (visibles sur le profil public) */}
+        {profile && (
+          <ProfileAboutEditor
+            profile={profile}
+            onSaved={(patch) => setProfile((prev) => (prev ? { ...prev, ...patch } : prev))}
+          />
+        )}
 
         {/* Section Portefeuille / Tokens */}
         <div className="space-y-3">

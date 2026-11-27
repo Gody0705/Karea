@@ -21,6 +21,9 @@ import {
 } from 'lucide-react'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { Profile, CallSession } from '@/types/database'
+import { useI18n } from '@/components/i18n/I18nProvider'
+import { VerificationBanner } from '@/components/verification/VerificationBanner'
+import { getVerificationErrorCode, needsVerification } from '@/lib/verification'
 
 interface ActiveCallState {
   session: CallSession
@@ -34,6 +37,7 @@ interface ActiveCallState {
 export default function RandomCallPage() {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
+  const { t } = useI18n()
 
   const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
   const [myProfile, setMyProfile] = useState<Profile | null>(null)
@@ -276,6 +280,12 @@ export default function RandomCallPage() {
 
       if (error) {
         console.error('HASARD : Erreur SQL find_random_match:', error.message)
+        if (getVerificationErrorCode(error.message) === 'self') {
+          isSearchingRef.current = false
+          setIsSearching(false)
+          showToast(t('verification.callBlockedSelf'))
+          return
+        }
         showToast(`Erreur Hasard: ${error.message}`)
         if (isSearchingRef.current) {
           setTimeout(performSearch, 3000)
@@ -296,6 +306,14 @@ export default function RandomCallPage() {
 
       const count = result.online_count ?? result.online_women_count ?? 0
       console.log(`HASARD : ${count} personne(s) détectée(s) pour Hasard`)
+
+      // Cas : profil femme pas encore vérifié
+      if (!result.success && result.reason === 'verification_required') {
+        isSearchingRef.current = false
+        setIsSearching(false)
+        showToast(t('verification.callBlockedSelf'))
+        return
+      }
 
       // Cas : solde insuffisant
       if (!result.success && result.reason === 'insufficient_balance') {
@@ -350,7 +368,7 @@ export default function RandomCallPage() {
         setTimeout(performSearch, 2000)
       }
     }
-  }, [supabase, showToast])
+  }, [supabase, showToast, t])
 
   // 6. Clic sur COMMENCER (Accessible à l'homme ET à la femme)
   const handleStart = () => {
@@ -374,6 +392,12 @@ export default function RandomCallPage() {
         })
         currentRingingSessionIdRef.current = null
       }
+      return
+    }
+
+    // Une femme doit avoir un profil vérifié pour passer des appels
+    if (needsVerification(myProfile)) {
+      showToast(t('verification.callBlockedSelf'))
       return
     }
 
@@ -517,6 +541,9 @@ export default function RandomCallPage() {
           <SignOutButton />
         </div>
       </header>
+
+      {/* Rappel de vérification (femmes non vérifiées uniquement) */}
+      {needsVerification(myProfile) && <VerificationBanner className="mx-4 mt-3" />}
 
       {/* Contenu central */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 text-center my-auto py-8">

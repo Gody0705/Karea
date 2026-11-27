@@ -69,3 +69,30 @@ export function getCountryFlag(countryNameOrCode?: string | null): { flag: strin
 
   return { flag: '🌍', name: countryNameOrCode }
 }
+
+/**
+ * Drapeau + nom du pays dans la langue de l'utilisateur :
+ * dictionnaire de l'appli (section `countries`) en priorité, puis noms fournis par le navigateur.
+ */
+export function getLocalizedCountry(
+  countryNameOrCode: string | null | undefined,
+  locale: string,
+  translate?: (key: string) => string
+): { flag: string; name: string } | null {
+  if (!countryNameOrCode?.trim()) return null
+  const info = getCountryFlag(countryNameOrCode)
+  const code = countryNameOrCode.trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(code)) return info
+
+  const key = `countries.${code}`
+  const fromDictionary = translate?.(key)
+  if (fromDictionary && fromDictionary !== key) return { flag: info.flag, name: fromDictionary }
+
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'region' }).of(code)
+    if (name && name !== code) return { flag: info.flag, name }
+  } catch {
+    // Langue non prise en charge par le navigateur : nom par défaut
+  }
+  return info
+}

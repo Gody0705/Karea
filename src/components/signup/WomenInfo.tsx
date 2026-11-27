@@ -74,21 +74,28 @@ function LevelMockup() {
   )
 }
 
-/** Écran d'information réservé aux femmes, affiché juste après le choix « Femme ». */
-export function WomenInfo() {
+/**
+ * Écran d'information réservé aux femmes, affiché juste après le choix « Femme » :
+ * - `signup` : choix fait avant l'inscription (genre mémorisé dans le navigateur), on continue vers le formulaire ;
+ * - `member` : choix fait après la création du compte (genre déjà vérifié côté serveur), on continue vers la galerie.
+ */
+export function WomenInfo({ mode = 'signup' }: { mode?: 'signup' | 'member' }) {
   const { t } = useI18n()
   const router = useRouter()
+  const isMember = mode === 'member'
   // undefined pendant le rendu serveur, puis le genre réellement choisi côté navigateur
-  const gender = useSyncExternalStore(noopSubscribe, readSignupGender, () => undefined)
+  const storedGender = useSyncExternalStore(noopSubscribe, readSignupGender, () => undefined)
+  const gender = isMember ? 'female' : storedGender
+  const backHref = isMember ? undefined : '/register/gender'
 
   useEffect(() => {
-    if (gender !== undefined && gender !== 'female') router.replace('/register/gender')
-  }, [gender, router])
+    if (!isMember && storedGender !== undefined && storedGender !== 'female') router.replace('/register/gender')
+  }, [isMember, storedGender, router])
 
-  if (gender !== 'female') return <SignupShell backHref="/register/gender" />
+  if (gender !== 'female') return <SignupShell backHref={backHref} />
 
   return (
-    <SignupShell backHref="/register/gender">
+    <SignupShell backHref={backHref}>
       <div className="grid flex-1 items-center gap-12 py-6 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="karea-rise">
           <p className={EYEBROW}>{t('women.eyebrow')}</p>
@@ -119,10 +126,12 @@ export function WomenInfo() {
 
       <div className="karea-rise mt-4 space-y-5" style={{ animationDelay: '250ms' }}>
         <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <Link href="/register/gender" className={SECONDARY_BTN}>
-            {t('common.back')}
-          </Link>
-          <Link href="/register" className={PRIMARY_BTN}>
+          {backHref && (
+            <Link href={backHref} className={SECONDARY_BTN}>
+              {t('common.back')}
+            </Link>
+          )}
+          <Link href={isMember ? '/discover' : '/register'} className={PRIMARY_BTN}>
             {t('common.continue')}
             <ArrowRight className="h-5 w-5 rtl:rotate-180" />
           </Link>

@@ -16,13 +16,15 @@ import {
   Video,
   Sparkles,
   Loader2,
-  ShieldCheck,
   Coins,
 } from 'lucide-react'
 import type { Profile, Conversation, Message, Gift } from '@/types/database'
 import { GiftDrawer } from '@/components/gifts/GiftDrawer'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
+import { useI18n } from '@/components/i18n/I18nProvider'
+import { VerifiedBadge } from '@/components/verification/VerifiedBadge'
+import { getVerificationErrorCode } from '@/lib/verification'
 
 interface ChatRoomProps {
   conversation: Conversation
@@ -56,6 +58,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
 }) => {
   const router = useRouter()
   const supabase = createClient()
+  const { t } = useI18n()
 
   const [conversation, setConversation] = useState<Conversation>(initialConv)
   const [messages, setMessages] = useState<Message[]>(initialMessages)
@@ -269,8 +272,12 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
       })
 
       if (error) {
-        setToastMessage(`Erreur : ${error.message}`)
-        throw new Error(error.message)
+        const message =
+          getVerificationErrorCode(error.message) === 'partner'
+            ? t('verification.giftUnavailable')
+            : `Erreur : ${error.message}`
+        setToastMessage(message)
+        throw new Error(message)
       }
 
       const res = data as {
@@ -386,7 +393,9 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-[var(--app-text-primary)] truncate flex items-center gap-1.5">
               <span>{displayName}</span>
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              {partner.gender === 'female' && partner.is_verified && (
+                <VerifiedBadge variant="icon" className="w-4 h-4" />
+              )}
             </h2>
             <p className="text-[10px] text-[var(--app-text-muted)] flex items-center gap-1">
               <span
