@@ -25,11 +25,12 @@ const STATUS_DOT: Record<PresenceStatus, string> = {
   offline: 'bg-white/40',
 }
 
-const GALLERY_SAMPLE: { name: string; city: string; status: PresenceStatus; tint: string }[] = [
-  { name: 'Mariam', city: 'Dakar', status: 'online', tint: 'linear-gradient(160deg, #FE2B72 0%, #5B1A3A 100%)' },
-  { name: 'Grâce', city: 'Douala', status: 'busy', tint: 'linear-gradient(160deg, #FD6C5D 0%, #4A1E22 100%)' },
-  { name: 'Aïcha', city: 'Abidjan', status: 'online', tint: 'linear-gradient(160deg, #C2307A 0%, #2A1236 100%)' },
-  { name: 'Nadia', city: 'Kinshasa', status: 'offline', tint: 'linear-gradient(160deg, #7A5C8A 0%, #1C1626 100%)' },
+// Illustrations de démonstration (public/landing/)
+const GALLERY_SAMPLE: { name: string; city: string; status: PresenceStatus; photo: string }[] = [
+  { name: 'Sophie', city: 'Paris', status: 'online', photo: '/landing/sophie.png' },
+  { name: 'Mei', city: 'Séoul', status: 'busy', photo: '/landing/mei.png' },
+  { name: 'Valentina', city: 'Bogotá', status: 'online', photo: '/landing/valentina.png' },
+  { name: 'Mariam', city: 'Dakar', status: 'offline', photo: '/landing/mariam.png' },
 ]
 
 const STEPS: { icon: typeof Video; title: MessageKey; text: MessageKey }[] = [
@@ -42,7 +43,7 @@ function delay(ms: number): CSSProperties {
   return { animationDelay: `${ms}ms` }
 }
 
-// ─── Maquettes décoratives (CSS pur, aucune photo réelle) ─────────────────────
+// ─── Maquettes décoratives (illustrations de démonstration, aucun vrai membre) ─
 
 function CallMockup({ liveLabel }: { liveLabel: string }) {
   return (
@@ -51,15 +52,18 @@ function CallMockup({ liveLabel }: { liveLabel: string }) {
 
       <div className="relative aspect-[9/19] rounded-[2.6rem] border border-white/10 bg-[#0D0B18] p-2.5 shadow-2xl shadow-black/60">
         <div className="relative h-full w-full overflow-hidden rounded-[2.1rem] bg-gradient-to-b from-[#2A1030] via-[#1A0D22] to-[#0D0B18]">
-          <div
-            className="absolute inset-x-0 top-0 h-2/3"
-            style={{ background: 'radial-gradient(ellipse at 50% 38%, rgba(253,108,93,0.45), transparent 65%)' }}
+          {/* Image principale de l'appel, plein cadre */}
+          <Image
+            src="/landing/awa.png"
+            alt=""
+            fill
+            sizes="(min-width: 640px) 252px, 230px"
+            loading="eager"
+            className="object-cover object-[50%_30%]"
           />
-
-          <div className="absolute left-1/2 top-[27%] flex -translate-x-1/2 flex-col items-center">
-            <div className="h-20 w-20 rounded-full bg-gradient-to-b from-[#FD775C]/75 to-[#FE2B72]/60" />
-            <div className="-mt-1 h-32 w-44 rounded-t-[5rem] bg-gradient-to-b from-[#FE2B72]/55 to-transparent" />
-          </div>
+          {/* Voiles sombres : lisibilité des badges (haut) et du nom / des boutons (bas) */}
+          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/55 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
 
           <div className="absolute left-1/2 top-2.5 h-5 w-20 -translate-x-1/2 rounded-full bg-black" />
 
@@ -73,9 +77,16 @@ function CallMockup({ liveLabel }: { liveLabel: string }) {
             </span>
           </div>
 
-          <div className="absolute end-3 top-20 h-24 w-[4.25rem] overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-[#3A2A4A] to-[#1B1426]">
-            <div className="mx-auto mt-5 h-7 w-7 rounded-full bg-white/25" />
-            <div className="mx-auto mt-1 h-10 w-12 rounded-t-full bg-white/15" />
+          {/* Vignette : la caméra de l'homme qui lui parle */}
+          <div className="absolute end-3 top-20 h-24 w-[4.25rem] overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-[#3A2A4A] to-[#1B1426] shadow-lg shadow-black/40">
+            <Image
+              src="/landing/homme.png"
+              alt=""
+              fill
+              sizes="68px"
+              loading="eager"
+              className="object-cover object-[50%_30%]"
+            />
           </div>
 
           <div className="absolute inset-x-0 bottom-24 text-center">
@@ -121,11 +132,16 @@ function GalleryMockup({ title, liveLabel, statusLabels }: { title: string; live
           {GALLERY_SAMPLE.map((p) => (
             <div
               key={p.name}
-              className={`relative aspect-[3/4] overflow-hidden rounded-2xl ${p.status === 'offline' ? 'opacity-55 grayscale' : ''}`}
-              style={{ background: p.tint }}
+              className={`relative aspect-[3/4] overflow-hidden rounded-2xl bg-[#1B1426] ${p.status === 'offline' ? 'opacity-55 grayscale' : ''}`}
             >
-              <div className="absolute left-1/2 top-[20%] h-14 w-14 -translate-x-1/2 rounded-full bg-white/25" />
-              <div className="absolute left-1/2 top-[46%] h-24 w-28 -translate-x-1/2 rounded-t-[3.5rem] bg-white/15" />
+              <Image
+                src={p.photo}
+                alt=""
+                fill
+                sizes="(min-width: 448px) 200px, 45vw"
+                className="object-cover object-[50%_25%]"
+              />
+              <div className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-black/35 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 to-transparent" />
 
               <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
