@@ -12,6 +12,7 @@ import { useI18n } from '@/components/i18n/I18nProvider'
 import { Mail, Lock, Calendar, AlertCircle } from 'lucide-react'
 import { isAtLeast18YearsOld, getMaxBirthdateAllowed, calculateAge } from '@/lib/utils/age'
 import { readSignupGender, SIGNUP_GENDER_METADATA_KEY } from '@/lib/auth/signupGender'
+import { isThisDeviceBanned } from '@/lib/device'
 
 const COUNTRIES = [
   ['CD', '🇨🇩'],
@@ -87,6 +88,13 @@ export default function RegisterPage() {
     setIsLoading(true)
 
     try {
+      // Appareil bloqué lors d'un bannissement : pas de nouveau compte depuis ce navigateur
+      if (await isThisDeviceBanned(supabase)) {
+        setErrorMessage(t('auth.deviceBlocked'))
+        setIsLoading(false)
+        return
+      }
+
       const redirectOrigin =
         typeof window !== 'undefined' ? window.location.origin : process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 

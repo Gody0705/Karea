@@ -82,7 +82,8 @@
     "passwordLabel": "Contraseña",
     "googleDefault": "Continuar con Google",
     "googleLoading": "Conectando...",
-    "googleError": "Se produjo un error al iniciar sesión con Google."
+    "googleError": "Se produjo un error al iniciar sesión con Google.",
+    "deviceBlocked": "El equipo de Karea ha bloqueado este dispositivo: no puedes crear una cuenta ni iniciar sesión desde él."
   },
   "register": {
     "title": "Crea tu cuenta Karea",
@@ -361,6 +362,9 @@
     "warningTitle": "Advertencia del equipo de Karea",
     "warningText": "Tu comportamiento ha sido denunciado. Respeta las normas de la comunidad; de lo contrario, tu cuenta podría ser suspendida.",
     "warningAck": "Entendido",
-    "restrictedError": "Esta cuenta no está disponible en este momento."
+    "autoWarningReason": "Denuncia recibida: {{reason}}",
+    "restrictedError": "Esta cuenta no está disponible en este momento.",
+    "deviceBlockedTitle": "Dispositivo bloqueado",
+    "deviceBlockedText": "El equipo de Karea ha bloqueado este dispositivo tras una expulsión. No puedes usar la aplicación desde este dispositivo."
   }
 }

@@ -3,11 +3,25 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Flag, Loader2, Search, ShieldCheck } from 'lucide-react'
+import { Flag, Loader2, Search, ShieldAlert, ShieldCheck, Smartphone } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { adminErrorMessage, countryName, formatDate, formatNumber } from '@/lib/admin/format'
+import { adminErrorMessage, formatDate, formatNumber } from '@/lib/admin/format'
 import type { AdminUserRow } from '@/types/database'
-import { AccountStatusBadge, Badge, CARD, EmptyState, ErrorBox, INPUT, PageHeader, Pagination, PresenceBadge, UserAvatar, VerificationBadge } from './ui'
+import {
+  AccountStatusBadge,
+  Badge,
+  CARD,
+  CountryLabel,
+  EmptyState,
+  ErrorBox,
+  GenderBadge,
+  INPUT,
+  PageHeader,
+  Pagination,
+  PresenceBadge,
+  UserAvatar,
+  VerificationBadge,
+} from './ui'
 
 const PAGE_SIZE = 25
 
@@ -17,10 +31,18 @@ interface Filters {
   country: string
   verification: string
   account: string
+  reported: string
   sort: string
 }
 
-const EMPTY: Filters = { search: '', gender: '', country: '', verification: '', account: '', sort: 'newest' }
+const EMPTY: Filters = { search: '', gender: '', country: '', verification: '', account: '', reported: '', sort: 'newest' }
+
+/** Onglets de genre (dans l'ordre demandé : Femmes, Hommes, Tous) */
+const GENDER_TABS = [
+  { key: 'female', label: 'Femmes' },
+  { key: 'male', label: 'Hommes' },
+  { key: '', label: 'Tous' },
+] as const
 
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
@@ -45,7 +67,33 @@ function Balance({ user }: { user: AdminUserRow }) {
   )
 }
 
-/** Liste paginée des profils, avec recherche (pseudo, e-mail), filtres et tri. */
+/** Petits repères d'une ligne : signalements, avertissements, appareil bloqué. */
+function Flags({ user }: { user: AdminUserRow }) {
+  return (
+    <>
+      {Number(user.open_reports) > 0 && (
+        <Badge tone={Number(user.open_reports) >= 3 ? 'red' : 'amber'}>
+          <Flag className="h-3 w-3" />
+          {user.open_reports}
+        </Badge>
+      )}
+      {Number(user.warnings) > 0 && (
+        <Badge tone="amber">
+          <ShieldAlert className="h-3 w-3" />
+          {user.warnings} avert.
+        </Badge>
+      )}
+      {user.uses_banned_device && (
+        <Badge tone="red">
+          <Smartphone className="h-3 w-3" />
+          Appareil bloqué
+        </Badge>
+      )}
+    </>
+  )
+}
+
+/** Liste paginée des profils : onglets Femmes / Hommes / Tous, recherche (pseudo, ID, e-mail, téléphone), filtres et tri. */
 export function AdminUsers() {
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
@@ -78,6 +126,8 @@ export function AdminUsers() {
         p_sort: filters.sort,
         p_limit: PAGE_SIZE,
         p_offset: page * PAGE_SIZE,
+        // Envoyé seulement s'il est utilisé (compatible avec l'ancienne fonction tant que l'étape 2 n'est pas exécutée)
+        ...(filters.reported ? { p_reported: filters.reported as 'open' | 'any' } : {}),
       })
       .then(({ data, error: rpcError }) => {
         if (cancelled) return
@@ -104,6 +154,26 @@ export function AdminUsers() {
     <div data-testid="admin-users">
       <PageHeader title="Utilisateurs" subtitle={isLoading ? 'Chargement…' : `${formatNumber(total)} profil${total > 1 ? 's' : ''}`} />
 
+      <div className="mb-3 flex gap-1 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-1" role="tablist" aria-label="Genre">
+        {GENDER_TABS.map((tab) => {
+          const selected = filters.gender === tab.key
+          const tone = tab.key === 'female' ? 'bg-[#EC4899] text-white' : tab.key === 'male' ? 'bg-[#2563EB] text-white' : 'bg-white/[0.12] text-white'
+          return (
+            <button
+              key={tab.label}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => update({ gender: tab.key, ...(tab.key === 'male' ? { verification: '' } : {}) })}
+              className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold cursor-pointer transition-colors ${selected ? tone : 'text-white/55 hover:text-white'}`}
+              data-testid={`admin-users-tab-${tab.key || 'all'}`}
+            >
+              {tab.label}
+            </button>
+          )
+        })}
+      </div>
+
       <div className={`${CARD} mb-4 space-y-3 p-3 sm:p-4`}>
         <label className="relative block">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
@@ -114,13 +184,12 @@ export function AdminUsers() {
               setIsLoading(true)
               setSearch(e.target.value)
             }}
-            placeholder="Rechercher par pseudo ou e-mail…"
+            placeholder="Rechercher par pseudo, ID, e-mail ou téléphone…"
             className={`${INPUT} ps-9`}
             data-testid="admin-users-search"
           />
         </label>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-          <Select label="Genre" value={filters.gender} onChange={(v) => update({ gender: v })} options={[['', 'Tous les genres'], ['female', 'Femmes'], ['male', 'Hommes']]} />
           <label className="min-w-0">
             <span className="sr-only">Pays</span>
             <input
@@ -131,11 +200,19 @@ export function AdminUsers() {
               aria-label="Pays (code à 2 lettres)"
             />
           </label>
+          {filters.gender !== 'male' && (
+            <Select
+              label="Vérification (femmes)"
+              value={filters.verification}
+              onChange={(v) => update({ verification: v })}
+              options={[['', 'Toutes vérifications'], ['verified', 'Vérifiées'], ['pending', 'Vérification en cours'], ['rejected', 'Refusées'], ['not_submitted', 'Non soumises']]}
+            />
+          )}
           <Select
-            label="Vérification"
-            value={filters.verification}
-            onChange={(v) => update({ verification: v })}
-            options={[['', 'Toutes vérifications'], ['verified', 'Vérifiées'], ['pending', 'En attente'], ['rejected', 'Refusées'], ['not_submitted', 'Non soumises']]}
+            label="Signalements"
+            value={filters.reported}
+            onChange={(v) => update({ reported: v })}
+            options={[['', 'Signalés ou non'], ['open', 'Signalement à traiter'], ['any', 'Déjà signalés']]}
           />
           <Select
             label="Statut du compte"
@@ -195,16 +272,13 @@ export function AdminUsers() {
                           </Link>
                           <p className="truncate text-xs text-white/45">{u.email}</p>
                         </div>
-                        {Number(u.open_reports) > 0 && (
-                          <Badge tone={Number(u.open_reports) >= 3 ? 'red' : 'amber'} className="ms-auto">
-                            <Flag className="h-3 w-3" />
-                            {u.open_reports}
-                          </Badge>
-                        )}
+                        <div className="ms-auto flex flex-wrap justify-end gap-1">
+                          <Flags user={u} />
+                        </div>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-xs text-white/70">{u.gender === 'female' ? 'Femme' : 'Homme'}</td>
-                    <td className="px-3 py-3 text-xs text-white/70">{countryName(u.country)}</td>
+                    <td className="px-3 py-3"><GenderBadge gender={u.gender} /></td>
+                    <td className="max-w-[160px] px-3 py-3 text-xs text-white/70"><CountryLabel code={u.country} /></td>
                     <td className="px-3 py-3 text-xs text-white/70">{formatDate(u.created_at)}</td>
                     <td className="px-3 py-3"><PresenceBadge profile={{ ...u, last_seen_at: u.last_seen_at ?? '' }} /></td>
                     <td className="px-3 py-3"><VerificationBadge status={u.verification_status} /></td>
@@ -223,15 +297,11 @@ export function AdminUsers() {
                 <Link href={`/admin/users/${u.id}`} className={`${CARD} flex gap-3 p-3`} data-testid="admin-user-card">
                   <UserAvatar url={u.avatar_url} name={u.first_name} size={44} />
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <p className="truncate font-semibold">{u.first_name || 'Sans pseudo'}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <GenderBadge gender={u.gender} />
+                      <p className="min-w-0 truncate font-semibold">{u.first_name || 'Sans pseudo'}</p>
                       {u.is_admin && <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-sky-300" />}
-                      {Number(u.open_reports) > 0 && (
-                        <Badge tone={Number(u.open_reports) >= 3 ? 'red' : 'amber'}>
-                          <Flag className="h-3 w-3" />
-                          {u.open_reports}
-                        </Badge>
-                      )}
+                      <Flags user={u} />
                     </div>
                     <p className="truncate text-xs text-white/45">{u.email}</p>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -239,8 +309,8 @@ export function AdminUsers() {
                       {u.gender === 'female' && <VerificationBadge status={u.verification_status} />}
                       <PresenceBadge profile={{ ...u, last_seen_at: u.last_seen_at ?? '' }} />
                     </div>
-                    <p className="text-[11px] text-white/45">
-                      {u.gender === 'female' ? 'Femme' : 'Homme'} · {countryName(u.country)} · inscrit le {formatDate(u.created_at)} · <Balance user={u} />
+                    <p className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-white/45">
+                      <CountryLabel code={u.country} /> · inscrit le {formatDate(u.created_at)} · <Balance user={u} />
                     </p>
                   </div>
                 </Link>

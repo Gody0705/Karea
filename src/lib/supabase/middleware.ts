@@ -1,7 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { Database } from '@/types/database'
-import { ACCOUNT_BLOCKED_PATH } from '@/lib/account'
+import { ACCOUNT_BLOCKED_PATH, getAccountStatusForDevice } from '@/lib/account'
+import { DEVICE_COOKIE } from '@/lib/device'
 
 /**
  * Met à jour la session utilisateur et gère la protection des routes
@@ -93,7 +94,8 @@ export async function updateSession(request: NextRequest) {
   const isBlockedPage = pathname.startsWith(ACCOUNT_BLOCKED_PATH)
   const isPrefetch = request.headers.has('next-router-prefetch') || request.headers.get('purpose') === 'prefetch'
   if (user && !isPublic && !isAuthCallback && !isBlockedPage && !isPrefetch) {
-    const { data: account } = await supabase.rpc('get_my_account_status')
+    // Avec l'identifiant de l'appareil : un appareil bloqué lors d'un bannissement n'a plus accès
+    const account = await getAccountStatusForDevice(supabase, request.cookies.get(DEVICE_COOKIE)?.value)
     if (account && account.status !== 'active') return redirectTo(ACCOUNT_BLOCKED_PATH)
   }
 

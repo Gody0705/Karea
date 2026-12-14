@@ -5,6 +5,7 @@ import { Loader2, ShieldAlert } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { ACCOUNT_BLOCKED_PATH, isAccountRestricted } from '@/lib/account'
+import { getDeviceId } from '@/lib/device'
 import type { MyAccountStatus, Profile } from '@/types/database'
 
 /**
@@ -34,6 +35,18 @@ export function AccountGuard({ userId }: { userId: string | null }) {
       })
 
     void check()
+
+    // Appareil utilisé : enregistré pour l'admin ; s'il a été bloqué lors d'un bannissement,
+    // plus d'accès depuis ce navigateur (le compte lui-même n'est pas sanctionné).
+    const deviceId = getDeviceId()
+    if (deviceId) {
+      supabase
+        .rpc('register_device', { p_device_id: deviceId, p_user_agent: navigator.userAgent.slice(0, 300) })
+        .then(({ data, error }) => {
+          // Fonction absente tant que l'étape 2 n'est pas installée : rien à faire
+          if (!cancelled && !error && data?.banned) window.location.replace(ACCOUNT_BLOCKED_PATH)
+        })
+    }
 
     const channel = supabase
       .channel(`karea_account_guard_${userId}`)
@@ -80,7 +93,11 @@ export function AccountGuard({ userId }: { userId: string | null }) {
         <p className="text-sm leading-relaxed text-[var(--app-text-secondary)]">{t('account.warningText')}</p>
         <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-subtle)] p-3">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--app-text-muted)] rtl:tracking-normal">{t('account.reasonLabel')}</p>
-          <p className="mt-1 whitespace-pre-line text-sm">{warning.reason}</p>
+          <p className="mt-1 whitespace-pre-line text-sm">
+            {warning.automatic && warning.report_reason
+              ? t('account.autoWarningReason', { reason: t(`report.reasons.${warning.report_reason}`) })
+              : warning.reason}
+          </p>
         </div>
         <button
           type="button"

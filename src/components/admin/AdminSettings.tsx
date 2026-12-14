@@ -1,0 +1,753 @@
+'use client'
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, CheckCircle2, Clock3, Code2, Loader2, Lock, Pencil, Plus, ShieldCheck } from 'lucide-react'
+import type { PostgrestError } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase/client'
+import { adminErrorMessage, formatDateTime, formatUsd, formatUsdRate } from '@/lib/admin/format'
+import { CONFIG_GROUPS, HARDCODED_PRICES, configMeta, parseNumberInput } from '@/lib/admin/settings'
+import type { AdminCountryCurrency, AdminGift, AdminSettingChange, AdminSettings as Settings, AdminTokenPack, Json, PricingSafety } from '@/types/database'
+import { BTN_GHOST, Badge, CARD, ConfirmDialog, ErrorBox, INPUT, PageHeader, Toast } from './ui'
+
+type Client = ReturnType<typeof createClient>
+type RpcName = 'admin_set_config' | 'admin_save_token_pack' | 'admin_save_gift' | 'admin_save_country_currency'
+type Call = { fn: RpcName; args: Record<string, unknown> }
+type ConfigRow = Settings['config'][number]
+
+type Editor =
+  | { kind: 'config'; row: ConfigRow }
+  | { kind: 'pack'; pack: AdminTokenPack | null }
+  | { kind: 'gift'; gift: AdminGift | null }
+  | { kind: 'currency'; currency: AdminCountryCurrency | null }
+
+/** Clés de app_config qui entrent dans le contrôle anti-perte. */
+const SAFETY_KEYS = new Set(['female_share_percentage', 'gift_female_share_percent', 'withdrawal_rate_usd'])
+
+/** Appel d'une fonction de réglage par son nom (même client, donc même session). */
+function callRpc(supabase: Client, fn: RpcName, args: Record<string, unknown>) {
+  const client = supabase as unknown as {
+    rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: AdminSettingChange | null; error: PostgrestError | null }>
+  }
+  return client.rpc(fn, args)
+}
+
+/** Aperçu (p_dry_run) recalculé après chaque saisie : ancienne → nouvelle valeur et contrôle anti-perte. */
+function useDryRun(supabase: Client, call: Call | null) {
+  const key = call ? JSON.stringify(call) : ''
+  const [result, setResult] = useState<{ key: string; preview: AdminSettingChange | null; error: string | null } | null>(null)
+
+  useEffect(() => {
+    if (!key) return
+    const { fn, args } = JSON.parse(key) as Call
+    let cancelled = false
+    const timer = setTimeout(() => {
+      callRpc(supabase, fn, { ...args, p_reason: null, p_dry_run: true }).then(({ data, error }) => {
+        if (!cancelled) setResult({ key, preview: error ? null : data, error: error ? adminErrorMessage(error) : null })
+      })
+    }, 300)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [supabase, key])
+
+  const current = result && result.key === key ? result : null
+  return { preview: current?.preview ?? null, error: current?.error ?? null, checking: key !== '' && current === null }
+}
+
+const showValue = (v: unknown) =>
+  v === null || v === undefined ? '—' : typeof v === 'boolean' ? (v ? 'oui' : 'non') : typeof v === 'object' ? JSON.stringify(v) : String(v)
+
+/** Bloc « contrôle anti-perte » (bannière du haut et aperçu d'une modification). */
+function SafetyBox({ safety, compact = false }: { safety: PricingSafety | undefined; compact?: boolean }) {
+  if (!safety) return null
+  if (!safety.evaluable) {
+    return (
+      <p className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-white/60" data-testid="safety-box" data-safe="unknown">
+        Contrôle anti-perte impossible : il manque le taux de retrait (withdrawal_rate_usd) ou un pack actif en dollars.
+      </p>
+    )
+  }
+  const pct = Math.max(Number(safety.call_pct ?? 0), Number(safety.gift_pct ?? 0))
+  const detail = (
+    <span className="block text-white/65">
+      Un token coûte au minimum {formatUsdRate(safety.min_price_per_token)} à un homme (pack le moins cher par token). La femme en reçoit au plus{' '}
+      {formatUsdRate(safety.woman_usd_per_token)} ({pct} % × {formatUsdRate(safety.rate_usd)}).
+    </span>
+  )
+  if (!safety.safe) {
+    return (
+      <div className="flex items-start gap-2 rounded-2xl border border-red-500/50 bg-red-500/[0.12] px-3 py-2.5 text-xs" role="alert" data-testid="safety-box" data-safe="false">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" />
+        <div className="space-y-0.5">
+          <p className="font-extrabold text-red-200">Refusé : la plateforme perdrait de l’argent sur chaque token.</p>
+          {detail}
+          <span className="block text-red-200/90">Perte par token : {formatUsdRate(Math.abs(Number(safety.margin_usd_per_token ?? 0)))}.</span>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="flex items-start gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.08] px-3 py-2.5 text-xs" data-testid="safety-box" data-safe="true">
+      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+      <div className="space-y-0.5">
+        <p className="font-bold text-emerald-200">
+          Sans perte : marge d’au moins {formatUsdRate(safety.margin_usd_per_token)} par token ({safety.margin_pct} %).
+        </p>
+        {!compact && detail}
+      </div>
+    </div>
+  )
+}
+
+/** Tableau « champ : ancien → nouveau » d'un aperçu. */
+function ChangePreview({ preview, labels }: { preview: AdminSettingChange; labels?: Record<string, string> }) {
+  const before = preview.before as Record<string, unknown> | null
+  const after = preview.after as Record<string, unknown>
+  const isObject = after !== null && typeof after === 'object' && !Array.isArray(after) && labels
+  if (!isObject) {
+    return (
+      <div className="rounded-2xl border border-white/[0.08] bg-black/25 px-3 py-2.5 text-sm" data-testid="change-preview">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-white/40">Modification</p>
+        <p className="mt-1 font-mono tabular-nums">
+          <span className="text-white/55 line-through decoration-white/30">{showValue(preview.before)}</span>
+          <span className="px-2 text-white/40">→</span>
+          <span className="font-bold text-white">{showValue(preview.after)}</span>
+        </p>
+        {preview.platform_after !== undefined && (
+          <p className="mt-1 text-xs text-white/55">
+            Part de la plateforme (calculée) : {showValue(preview.platform_before)} → <span className="font-bold text-white">{showValue(preview.platform_after)}</span>
+          </p>
+        )}
+      </div>
+    )
+  }
+  return (
+    <div className="rounded-2xl border border-white/[0.08] bg-black/25 px-3 py-2.5 text-xs" data-testid="change-preview">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-white/40">{before ? 'Modification' : 'Création'}</p>
+      <dl className="mt-1.5 space-y-1">
+        {Object.keys(after).map((k) => {
+          const changed = !before || showValue(before[k]) !== showValue(after[k])
+          return (
+            <div key={k} className={`flex justify-between gap-3 ${changed ? '' : 'text-white/40'}`}>
+              <dt>{labels[k] ?? k}</dt>
+              <dd className="font-mono tabular-nums">
+                {before && changed && (
+                  <>
+                    <span className="text-white/50 line-through decoration-white/30">{showValue(before[k])}</span>
+                    <span className="px-1.5 text-white/40">→</span>
+                  </>
+                )}
+                <span className={changed ? 'font-bold text-white' : ''}>{showValue(after[k])}</span>
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+    </div>
+  )
+}
+
+/** Fenêtre de modification : formulaire, aperçu ancien → nouveau, contrôle anti-perte, motif obligatoire. */
+function ChangeDialog({
+  title,
+  call,
+  invalid,
+  labels,
+  withSafety,
+  children,
+  onDone,
+  onClose,
+}: {
+  title: string
+  /** null tant que le formulaire est incomplet */
+  call: Call | null
+  invalid?: string | null
+  labels?: Record<string, string>
+  withSafety: boolean
+  children: React.ReactNode
+  onDone: (message: string) => void
+  onClose: () => void
+}) {
+  const supabase = useMemo(() => createClient(), [])
+  const { preview, error, checking } = useDryRun(supabase, invalid ? null : call)
+  const unsafe = withSafety && preview?.safety?.evaluable === true && preview.safety.safe === false
+  const unchanged = preview?.changed === false
+  const valid = !invalid && call !== null && !checking && !error && preview !== null && !unchanged && !unsafe
+
+  return (
+    <ConfirmDialog
+      title={title}
+      confirmLabel="Enregistrer"
+      reason="required"
+      reasonPlaceholder="Motif de la modification (enregistré dans le Journal)"
+      valid={valid}
+      onConfirm={async (reason) => {
+        if (!call) return
+        const { error: rpcError } = await callRpc(supabase, call.fn, { ...call.args, p_reason: reason, p_dry_run: false })
+        if (rpcError) throw rpcError
+        onDone('Modification enregistrée et inscrite au Journal.')
+      }}
+      onClose={onClose}
+    >
+      <div className="space-y-3">
+        {children}
+        {invalid ? (
+          <p className="text-xs font-semibold text-amber-200" data-testid="change-invalid">{invalid}</p>
+        ) : checking ? (
+          <p className="flex items-center gap-2 text-xs text-white/50">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Vérification…
+          </p>
+        ) : error ? (
+          <p className="rounded-2xl border border-red-500/40 bg-red-500/[0.1] px-3 py-2 text-xs font-semibold text-red-200" role="alert" data-testid="change-error">
+            {error}
+          </p>
+        ) : (
+          preview && (
+            <>
+              {unchanged ? (
+                <p className="text-xs text-white/55" data-testid="change-unchanged">Aucun changement par rapport à la valeur actuelle.</p>
+              ) : (
+                <ChangePreview preview={preview} labels={labels} />
+              )}
+              {withSafety && <SafetyBox safety={preview.safety} compact={!unsafe} />}
+            </>
+          )
+        )}
+      </div>
+    </ConfirmDialog>
+  )
+}
+
+const LABEL = 'block space-y-1 text-[11px] font-bold text-white/60'
+const CHECK = 'flex items-center gap-2 text-xs font-semibold text-white/75'
+
+/** Modifier une valeur de app_config (même type de valeur). */
+function ConfigEditor({ row, onDone, onClose }: { row: ConfigRow; onDone: (m: string) => void; onClose: () => void }) {
+  const meta = configMeta(row.key)
+  const type = row.value === null ? 'null' : Array.isArray(row.value) ? 'array' : typeof row.value
+  const [text, setText] = useState(type === 'object' || type === 'array' ? JSON.stringify(row.value, null, 2) : type === 'boolean' ? String(row.value) : showValue(row.value))
+
+  let value: Json | undefined
+  let invalid: string | null = null
+  if (type === 'number') {
+    const n = parseNumberInput(text)
+    if (Number.isNaN(n)) invalid = 'Saisissez un nombre (ex. 40 ou 0.0038).'
+    else value = n
+  } else if (type === 'boolean') value = text === 'true'
+  else if (type === 'object' || type === 'array') {
+    try {
+      value = JSON.parse(text) as Json
+    } catch {
+      invalid = 'JSON invalide.'
+    }
+  } else value = text
+
+  return (
+    <ChangeDialog
+      title={`Modifier : ${meta.label}`}
+      call={value === undefined ? null : { fn: 'admin_set_config', args: { p_key: row.key, p_value: value } }}
+      invalid={invalid}
+      withSafety={SAFETY_KEYS.has(row.key)}
+      onDone={onDone}
+      onClose={onClose}
+    >
+      <p className="font-mono text-[11px] text-white/40">app_config · {row.key}</p>
+      {meta.hint && <p className="text-xs text-white/55">{meta.hint}</p>}
+      <label className={LABEL}>
+        <span>Nouvelle valeur{meta.unit ? ` (${meta.unit})` : ''}</span>
+        {type === 'boolean' ? (
+          <select value={text} onChange={(e) => setText(e.target.value)} className={INPUT} data-testid="setting-input">
+            <option value="true" className="bg-[#120E1D]">oui</option>
+            <option value="false" className="bg-[#120E1D]">non</option>
+          </select>
+        ) : type === 'object' || type === 'array' ? (
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} className={`${INPUT} font-mono text-xs`} data-testid="setting-input" />
+        ) : (
+          <input value={text} onChange={(e) => setText(e.target.value)} inputMode={type === 'number' ? 'decimal' : undefined} className={INPUT} data-testid="setting-input" autoFocus />
+        )}
+      </label>
+    </ChangeDialog>
+  )
+}
+
+const PACK_LABELS = { tokens: 'Tokens', price: 'Prix ($)', is_popular: 'Populaire', display_order: 'Ordre', is_active: 'Actif' }
+
+function PackEditor({ pack, onDone, onClose }: { pack: AdminTokenPack | null; onDone: (m: string) => void; onClose: () => void }) {
+  const [tokens, setTokens] = useState(pack ? String(pack.tokens) : '')
+  const [price, setPrice] = useState(pack ? String(pack.price) : '')
+  const [popular, setPopular] = useState(pack?.is_popular ?? false)
+  const [order, setOrder] = useState(String(pack?.display_order ?? 0))
+  const [active, setActive] = useState(pack?.is_active ?? true)
+
+  const t = parseNumberInput(tokens)
+  const p = parseNumberInput(price)
+  const o = parseNumberInput(order)
+  const invalid =
+    !Number.isInteger(t) || t < 1 ? 'Nombre de tokens : entier d’au moins 1.' : !(p > 0) ? 'Prix en dollars supérieur à 0.' : !Number.isInteger(o) ? 'Ordre : nombre entier.' : null
+
+  return (
+    <ChangeDialog
+      title={pack ? `Modifier le pack de ${pack.tokens} tokens` : 'Ajouter un pack'}
+      call={{ fn: 'admin_save_token_pack', args: { p_id: pack?.id ?? null, p_tokens: t, p_price: p, p_is_popular: popular, p_display_order: o, p_is_active: active } }}
+      invalid={invalid}
+      labels={PACK_LABELS}
+      withSafety
+      onDone={onDone}
+      onClose={onClose}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <label className={LABEL}>
+          <span>Tokens</span>
+          <input value={tokens} onChange={(e) => setTokens(e.target.value)} inputMode="numeric" className={INPUT} data-testid="pack-tokens" />
+        </label>
+        <label className={LABEL}>
+          <span>Prix en dollars</span>
+          <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" className={INPUT} data-testid="pack-price" />
+        </label>
+        <label className={LABEL}>
+          <span>Ordre d’affichage</span>
+          <input value={order} onChange={(e) => setOrder(e.target.value)} inputMode="numeric" className={INPUT} />
+        </label>
+        <div className="space-y-2 pt-5">
+          <label className={CHECK}>
+            <input type="checkbox" checked={popular} onChange={(e) => setPopular(e.target.checked)} />
+            Populaire
+          </label>
+          <label className={CHECK}>
+            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} data-testid="pack-active" />
+            Actif (en vente)
+          </label>
+        </div>
+      </div>
+      {t > 0 && p > 0 && <p className="text-[11px] text-white/45">Soit {formatUsdRate(p / t)} par token.</p>}
+    </ChangeDialog>
+  )
+}
+
+const GIFT_LABELS = { name: 'Nom', emoji: 'Emoji', price: 'Prix (tokens)', sort_order: 'Ordre', is_active: 'Actif' }
+
+function GiftEditor({ gift, onDone, onClose }: { gift: AdminGift | null; onDone: (m: string) => void; onClose: () => void }) {
+  const [name, setName] = useState(gift?.name ?? '')
+  const [emoji, setEmoji] = useState(gift?.emoji ?? '')
+  const [price, setPrice] = useState(gift ? String(gift.price) : '')
+  const [order, setOrder] = useState(String(gift?.sort_order ?? 0))
+  const [active, setActive] = useState(gift?.is_active ?? true)
+
+  const p = parseNumberInput(price)
+  const o = parseNumberInput(order)
+  const invalid = !name.trim()
+    ? 'Le nom est obligatoire.'
+    : !emoji.trim()
+      ? 'L’emoji est obligatoire.'
+      : !Number.isInteger(p) || p < 1
+        ? 'Prix : nombre entier de tokens, au moins 1.'
+        : !Number.isInteger(o)
+          ? 'Ordre : nombre entier.'
+          : null
+
+  return (
+    <ChangeDialog
+      title={gift ? `Modifier le cadeau ${gift.emoji} ${gift.name}` : 'Ajouter un cadeau'}
+      call={{ fn: 'admin_save_gift', args: { p_id: gift?.id ?? null, p_name: name, p_emoji: emoji, p_price: p, p_sort_order: o, p_is_active: active } }}
+      invalid={invalid}
+      labels={GIFT_LABELS}
+      withSafety={false}
+      onDone={onDone}
+      onClose={onClose}
+    >
+      <div className="grid grid-cols-[1fr_5rem] gap-3">
+        <label className={LABEL}>
+          <span>Nom</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className={INPUT} />
+        </label>
+        <label className={LABEL}>
+          <span>Emoji</span>
+          <input value={emoji} onChange={(e) => setEmoji(e.target.value)} maxLength={16} className={`${INPUT} text-center`} />
+        </label>
+        <label className={LABEL}>
+          <span>Prix en tokens</span>
+          <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="numeric" className={INPUT} data-testid="gift-price" />
+        </label>
+        <label className={LABEL}>
+          <span>Ordre</span>
+          <input value={order} onChange={(e) => setOrder(e.target.value)} inputMode="numeric" className={INPUT} />
+        </label>
+      </div>
+      <label className={CHECK}>
+        <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+        Actif (proposé aux hommes)
+      </label>
+    </ChangeDialog>
+  )
+}
+
+const CURRENCY_LABELS = { country_name: 'Pays', currency_code: 'Monnaie', currency_symbol: 'Symbole', usd_rate: 'Pour 1 $', rounding_step: 'Arrondi' }
+
+function CurrencyEditor({ currency, onDone, onClose }: { currency: AdminCountryCurrency | null; onDone: (m: string) => void; onClose: () => void }) {
+  const [code, setCode] = useState(currency?.country_code ?? '')
+  const [name, setName] = useState(currency?.country_name ?? '')
+  const [currencyCode, setCurrencyCode] = useState(currency?.currency_code ?? '')
+  const [symbol, setSymbol] = useState(currency?.currency_symbol ?? '')
+  const [rate, setRate] = useState(currency ? String(currency.usd_rate) : '')
+  const [rounding, setRounding] = useState(String(currency?.rounding_step ?? 0))
+
+  const r = parseNumberInput(rate)
+  const step = parseNumberInput(rounding)
+  const invalid = !/^[A-Za-z]{2}$/.test(code.trim())
+    ? 'Code pays : 2 lettres (ex. CI).'
+    : !name.trim()
+      ? 'Le nom du pays est obligatoire.'
+      : !/^[A-Za-z]{3}$/.test(currencyCode.trim())
+        ? 'Code de monnaie : 3 lettres (ex. XOF).'
+        : !symbol.trim()
+          ? 'Le symbole est obligatoire.'
+          : !(r > 0)
+            ? 'Taux : nombre d’unités locales pour 1 dollar, supérieur à 0.'
+            : !(step >= 0)
+              ? 'Arrondi : 0 ou plus.'
+              : null
+
+  return (
+    <ChangeDialog
+      title={currency ? `Modifier la monnaie : ${currency.country_name}` : 'Ajouter un pays'}
+      call={{
+        fn: 'admin_save_country_currency',
+        args: { p_country_code: code, p_country_name: name, p_currency_code: currencyCode, p_currency_symbol: symbol, p_usd_rate: r, p_rounding_step: step },
+      }}
+      invalid={invalid}
+      labels={CURRENCY_LABELS}
+      withSafety={false}
+      onDone={onDone}
+      onClose={onClose}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <label className={LABEL}>
+          <span>Code pays</span>
+          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={2} disabled={currency !== null} className={`${INPUT} uppercase disabled:opacity-60`} />
+        </label>
+        <label className={LABEL}>
+          <span>Nom du pays</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
+        </label>
+        <label className={LABEL}>
+          <span>Monnaie</span>
+          <input value={currencyCode} onChange={(e) => setCurrencyCode(e.target.value.toUpperCase())} maxLength={3} className={`${INPUT} uppercase`} />
+        </label>
+        <label className={LABEL}>
+          <span>Symbole</span>
+          <input value={symbol} onChange={(e) => setSymbol(e.target.value)} maxLength={8} className={INPUT} />
+        </label>
+        <label className={LABEL}>
+          <span>Unités pour 1 dollar</span>
+          <input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" className={INPUT} data-testid="currency-rate" />
+        </label>
+        <label className={LABEL}>
+          <span>Arrondi (0 = aucun)</span>
+          <input value={rounding} onChange={(e) => setRounding(e.target.value)} inputMode="decimal" className={INPUT} />
+        </label>
+      </div>
+    </ChangeDialog>
+  )
+}
+
+function Section({ title, description, action, children, testId }: { title: string; description?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; testId?: string }) {
+  return (
+    <section className={`${CARD} p-4 sm:p-5`} data-testid={testId}>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-bold">{title}</h2>
+          {description && <p className="mt-0.5 text-[11px] text-white/45">{description}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+const EditButton = ({ onClick, testId, label = 'Modifier' }: { onClick: () => void; testId?: string; label?: string }) => (
+  <button type="button" onClick={onClick} className={`${BTN_GHOST} px-2.5 py-1.5 text-xs`} data-testid={testId}>
+    {label === 'Modifier' ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+    {label}
+  </button>
+)
+
+const TH = 'py-1.5 pe-3 text-[10px] font-bold uppercase tracking-wider text-white/40'
+const TD = 'py-2 pe-3 tabular-nums'
+
+/** Réglages : app_config, packs, cadeaux et monnaies, modifiables sans toucher au code (rôle admin uniquement). */
+export function AdminSettings() {
+  const supabase = useMemo(() => createClient(), [])
+  const [settings, setSettings] = useState<Settings | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [forbidden, setForbidden] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+
+  const load = useCallback(
+    () =>
+      supabase.rpc('admin_get_settings').then(({ data, error: rpcError }) => {
+        if (rpcError) {
+          if (rpcError.message?.includes('KAREA_ADMIN_ONLY')) setForbidden(true)
+          else setError(adminErrorMessage(rpcError))
+        } else {
+          setSettings(data)
+          setError(null)
+        }
+        setIsLoading(false)
+      }),
+    [supabase]
+  )
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const done = (message: string) => {
+    setEditor(null)
+    setToast(message)
+    setTimeout(() => setToast((t) => (t === message ? null : t)), 3500)
+    setIsLoading(true)
+    void load()
+  }
+
+  if (forbidden) {
+    return (
+      <div data-testid="admin-settings-forbidden">
+        <PageHeader title="Réglages" />
+        <div className={`${CARD} flex flex-col items-center px-6 py-14 text-center`}>
+          <Lock className="h-8 w-8 text-white/40" />
+          <p className="mt-3 text-sm font-bold">Réservé au rôle administrateur</p>
+          <p className="mt-1 max-w-sm text-xs text-white/50">Les prix, les pourcentages et le taux de retrait ne peuvent être vus et modifiés que par un administrateur, jamais par un modérateur.</p>
+        </div>
+      </div>
+    )
+  }
+
+  const byGroup = CONFIG_GROUPS.map((g) => ({ ...g, rows: (settings?.config ?? []).filter((c) => configMeta(c.key).group === g.key) })).filter((g) => g.rows.length > 0)
+  const closeEditor = () => setEditor(null)
+
+  return (
+    <div className="space-y-5" data-testid="admin-settings">
+      <PageHeader title="Réglages" subtitle="Valeurs lues par l’application dans app_config, token_packs, gifts et country_currencies. Chaque modification demande un motif et va au Journal." />
+
+      <ErrorBox message={error} />
+
+      {!settings && isLoading && (
+        <div className="flex justify-center py-16">
+          <Loader2 className="h-7 w-7 animate-spin text-white/40" />
+        </div>
+      )}
+
+      {settings && (
+        <div className={`space-y-5 ${isLoading ? 'opacity-60' : ''}`}>
+          {/* Contrôle anti-perte et suppression des messages */}
+          <div className="grid gap-3 lg:grid-cols-2">
+            <Section title="Contrôle anti-perte" description="Vérifié à chaque modification d’une part, du taux de retrait ou d’un pack." testId="settings-safety">
+              <SafetyBox safety={settings.safety} />
+            </Section>
+            <Section title="Suppression automatique des messages" testId="settings-purge">
+              {settings.message_purge.scheduled ? (
+                <p className="flex items-start gap-2 text-xs text-emerald-200">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                  Planifiée chaque nuit : messages de plus de {settings.message_purge.retention_days ?? '?'} jours supprimés, sauf les conversations signalées non traitées.
+                </p>
+              ) : (
+                <p className="flex items-start gap-2 text-xs text-amber-200" role="alert">
+                  <Clock3 className="mt-0.5 h-4 w-4 shrink-0" />
+                  Non planifiée : activez l’extension pg_cron (Supabase › Database › Extensions) puis ré-exécutez le SQL de l’étape 3.
+                </p>
+              )}
+            </Section>
+          </div>
+
+          {/* app_config */}
+          {byGroup.map((g) => (
+            <Section key={g.key} title={g.title} description={g.description} testId={`settings-group-${g.key}`}>
+              <ul className="divide-y divide-white/[0.05]">
+                {g.rows.map((row) => {
+                  const meta = configMeta(row.key)
+                  const hint = meta.hint ?? row.description
+                  return (
+                    <li key={row.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5" data-testid={`setting-${row.key}`}>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                          {meta.label}
+                          {meta.unused && <Badge tone="neutral">pas encore utilisé</Badge>}
+                        </p>
+                        <p className="font-mono text-[10px] text-white/35">{row.key}</p>
+                        {hint && <p className="text-[11px] text-white/45">{hint}</p>}
+                      </div>
+                      <p className="font-mono text-sm font-bold tabular-nums" data-testid="setting-value">
+                        {showValue(row.value)}
+                        {meta.unit && <span className="ms-1 font-sans text-[11px] font-normal text-white/45">{meta.unit}</span>}
+                      </p>
+                      {meta.derived ? (
+                        <span className="text-[11px] text-white/40">calculée</span>
+                      ) : (
+                        <EditButton onClick={() => setEditor({ kind: 'config', row })} testId={`edit-${row.key}`} />
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </Section>
+          ))}
+
+          {/* Packs */}
+          <Section
+            title="Packs de tokens"
+            description="Prix en dollars US (convertis dans la monnaie locale avec le tableau des pays). Un pack ne se supprime pas : désactivez-le."
+            action={<EditButton label="Ajouter" onClick={() => setEditor({ kind: 'pack', pack: null })} testId="add-pack" />}
+            testId="settings-packs"
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left text-xs">
+                <thead>
+                  <tr>
+                    <th className={TH}>Tokens</th>
+                    <th className={`${TH} text-end`}>Prix</th>
+                    <th className={`${TH} text-end`}>Par token</th>
+                    <th className={TH}>État</th>
+                    <th className={TH} />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.05]">
+                  {settings.packs.map((p) => (
+                    <tr key={p.id} className={p.is_active ? '' : 'text-white/40'} data-testid="pack-row">
+                      <td className={`${TD} font-bold`}>{p.tokens.toLocaleString('fr-FR')}</td>
+                      <td className={`${TD} text-end`}>{p.currency === 'USD' ? formatUsd(p.price) : `${p.price} ${p.currency}`}</td>
+                      <td className={`${TD} text-end text-white/60`}>{p.tokens > 0 ? formatUsdRate(Number(p.price) / p.tokens) : '—'}</td>
+                      <td className={`${TD} space-x-1`}>
+                        {p.is_active ? <Badge tone="green">actif</Badge> : <Badge tone="neutral">désactivé</Badge>}
+                        {p.is_popular && <Badge tone="pink">populaire</Badge>}
+                      </td>
+                      <td className="py-2 text-end">
+                        <EditButton onClick={() => setEditor({ kind: 'pack', pack: p })} testId={`edit-pack-${p.tokens}`} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Section>
+
+          {/* Cadeaux */}
+          <Section
+            title="Cadeaux"
+            description="Prix en tokens. Un cadeau ne se supprime pas : désactivez-le."
+            action={<EditButton label="Ajouter" onClick={() => setEditor({ kind: 'gift', gift: null })} testId="add-gift" />}
+            testId="settings-gifts"
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[420px] text-left text-xs">
+                <thead>
+                  <tr>
+                    <th className={TH}>Cadeau</th>
+                    <th className={`${TH} text-end`}>Prix</th>
+                    <th className={TH}>État</th>
+                    <th className={TH} />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.05]">
+                  {settings.gifts.map((g) => (
+                    <tr key={g.id} className={g.is_active ? '' : 'text-white/40'} data-testid="gift-row">
+                      <td className={`${TD} font-semibold`}>
+                        <span className="me-1.5">{g.emoji}</span>
+                        {g.name}
+                      </td>
+                      <td className={`${TD} text-end`}>{Number(g.price).toLocaleString('fr-FR')} tokens</td>
+                      <td className={TD}>{g.is_active ? <Badge tone="green">actif</Badge> : <Badge tone="neutral">désactivé</Badge>}</td>
+                      <td className="py-2 text-end">
+                        <EditButton onClick={() => setEditor({ kind: 'gift', gift: g })} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Section>
+
+          {/* Monnaies */}
+          <Section
+            title="Monnaies par pays"
+            description="Nombre d’unités locales pour 1 dollar : sert à afficher les prix des packs et les retraits dans la monnaie du pays."
+            action={<EditButton label="Ajouter" onClick={() => setEditor({ kind: 'currency', currency: null })} testId="add-currency" />}
+            testId="settings-currencies"
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left text-xs">
+                <thead>
+                  <tr>
+                    <th className={TH}>Pays</th>
+                    <th className={TH}>Monnaie</th>
+                    <th className={`${TH} text-end`}>Pour 1 $</th>
+                    <th className={`${TH} text-end`}>Arrondi</th>
+                    <th className={TH} />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.05]">
+                  {settings.currencies.map((c) => (
+                    <tr key={c.country_code} data-testid="currency-row">
+                      <td className={`${TD} font-semibold`}>
+                        <span className="me-1.5 font-mono text-white/40">{c.country_code}</span>
+                        {c.country_name}
+                      </td>
+                      <td className={TD}>
+                        {c.currency_code} <span className="text-white/45">({c.currency_symbol})</span>
+                      </td>
+                      <td className={`${TD} text-end`}>{Number(c.usd_rate).toLocaleString('fr-FR')}</td>
+                      <td className={`${TD} text-end text-white/60`}>{Number(c.rounding_step) > 0 ? Number(c.rounding_step).toLocaleString('fr-FR') : '—'}</td>
+                      <td className="py-2 text-end">
+                        <EditButton onClick={() => setEditor({ kind: 'currency', currency: c })} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Section>
+
+          {/* Tarifs encore dans le code */}
+          <Section
+            title="Tarifs fixés dans le code (lecture seule)"
+            description="Ces valeurs ne sont pas encore dans la base : elles deviendront modifiables lors d’une étape « facturation » à part."
+            testId="settings-hardcoded"
+          >
+            <ul className="divide-y divide-white/[0.05]">
+              {HARDCODED_PRICES.map((h) => (
+                <li key={h.label} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">{h.label}</p>
+                    <p className="text-[11px] text-white/45">{h.where}</p>
+                  </div>
+                  <p className="font-mono text-sm font-bold">{h.value}</p>
+                  <Badge tone="neutral">
+                    <Code2 className="h-3 w-3" />
+                    fixé dans le code
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </Section>
+
+          {settings.config.some((c) => c.updated_at) && (
+            <p className="text-[11px] text-white/35">
+              Dernière modification de app_config : {formatDateTime(settings.config.map((c) => c.updated_at ?? '').sort().at(-1) ?? null)}.
+            </p>
+          )}
+        </div>
+      )}
+
+      {editor?.kind === 'config' && <ConfigEditor row={editor.row} onDone={done} onClose={closeEditor} />}
+      {editor?.kind === 'pack' && <PackEditor pack={editor.pack} onDone={done} onClose={closeEditor} />}
+      {editor?.kind === 'gift' && <GiftEditor gift={editor.gift} onDone={done} onClose={closeEditor} />}
+      {editor?.kind === 'currency' && <CurrencyEditor currency={editor.currency} onDone={done} onClose={closeEditor} />}
+
+      <Toast message={toast} />
+    </div>
+  )
+}

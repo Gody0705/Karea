@@ -4,18 +4,88 @@ import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { LOG_ACTION_LABELS, adminErrorMessage, countryName, formatDateTime, formatNumber } from '@/lib/admin/format'
-import type { AdminLogRow } from '@/types/database'
+import {
+  LOG_ACTION_LABELS,
+  REPORT_DECISION_LABELS,
+  REPORT_REASON_LABELS,
+  adminErrorMessage,
+  countryName,
+  formatDateTime,
+  formatNumber,
+} from '@/lib/admin/format'
+import type { AdminLogRow, AdminReportAction, ReportReason } from '@/types/database'
 import { Badge, CARD, EmptyState, ErrorBox, INPUT, PageHeader, Pagination } from './ui'
 
 const PAGE_SIZE = 50
-const DANGER = new Set(['ban_user', 'delete_user', 'remove_photo', 'remove_profile_photo'])
-const WARNING = new Set(['warn_user', 'suspend_user', 'reject_verification', 'adjust_credits'])
+const DANGER = new Set(['ban_user', 'delete_user', 'remove_photo', 'remove_profile_photo', 'purge_messages'])
+const WARNING = new Set([
+  'warn_user',
+  'suspend_user',
+  'reject_verification',
+  'adjust_credits',
+  'auto_warning',
+  'update_setting',
+  'save_token_pack',
+  'save_gift',
+  'save_currency',
+])
+
+/** Noms lisibles des champs modifiés dans les Réglages (packs, cadeaux, monnaies). */
+const FIELD_LABELS: Record<string, string> = {
+  tokens: 'tokens',
+  price: 'prix',
+  is_popular: 'populaire',
+  display_order: 'ordre',
+  sort_order: 'ordre',
+  is_active: 'actif',
+  name: 'nom',
+  emoji: 'emoji',
+  country_name: 'pays',
+  currency_code: 'monnaie',
+  currency_symbol: 'symbole',
+  usd_rate: 'taux pour 1 $',
+  rounding_step: 'arrondi',
+}
+
+const show = (v: unknown) => (v === null || v === undefined ? '—' : typeof v === 'boolean' ? (v ? 'oui' : 'non') : typeof v === 'object' ? JSON.stringify(v) : String(v))
+
+/** « prix 4.99 → 5.99, actif oui → non » ou la liste des valeurs pour une création. */
+function diff(before: unknown, after: unknown): string | null {
+  const a = (after ?? {}) as Record<string, unknown>
+  if (!before) {
+    return Object.entries(a)
+      .map(([k, v]) => `${FIELD_LABELS[k] ?? k} ${show(v)}`)
+      .join(', ')
+  }
+  const b = before as Record<string, unknown>
+  const parts = Object.keys(a)
+    .filter((k) => show(b[k]) !== show(a[k]))
+    .map((k) => `${FIELD_LABELS[k] ?? k} ${show(b[k])} → ${show(a[k])}`)
+  return parts.join(', ') || null
+}
 
 /** Résumé lisible des détails techniques d'une action. */
 function summary(log: AdminLogRow): string | null {
   const d = log.details as Record<string, unknown>
   switch (log.action) {
+    case 'auto_warning':
+    case 'take_report':
+      return d.report_reason ? `signalement : ${REPORT_REASON_LABELS[d.report_reason as ReportReason] ?? String(d.report_reason)}` : null
+    case 'view_report_conversation':
+      return `${formatNumber(Number(d.messages ?? 0))} message(s) lus`
+    case 'purge_messages':
+      return `${formatNumber(Number(d.messages ?? 0))} message(s) de plus de ${d.days ?? '?'} jours supprimés (conversations signalées conservées)`
+    case 'update_setting': {
+      const text = `${String(d.key)} : ${show(d.before)} → ${show(d.after)}`
+      return d.platform_after !== undefined ? `${text} (part plateforme ${show(d.platform_before)} → ${show(d.platform_after)})` : text
+    }
+    case 'save_token_pack':
+    case 'save_gift':
+    case 'save_currency': {
+      const what = log.action === 'save_token_pack' ? 'Pack' : log.action === 'save_gift' ? 'Cadeau' : `Monnaie ${String(d.key ?? '')}`
+      const change = diff(d.before, d.after)
+      return `${what} ${d.created ? 'créé' : 'modifié'}${change ? ` : ${change}` : ''}`
+    }
     case 'suspend_user':
       return d.days ? `${d.days === 1 ? '24 heures' : `${d.days} jours`}` : null
     case 'adjust_credits': {
@@ -31,8 +101,11 @@ function summary(log: AdminLogRow): string | null {
       return parts.join(', ') || null
     }
     case 'resolve_report':
-    case 'dismiss_report':
-      return d.action ? `action : ${String(d.action)}` : null
+    case 'dismiss_report': {
+      if (!d.action) return null
+      const decision = REPORT_DECISION_LABELS[d.action as AdminReportAction] ?? String(d.action)
+      return `${decision}${d.auto_warning_cancelled ? ' · avertissement automatique annulé' : ''}`
+    }
     case 'delete_user':
       return `${d.photos ?? 0} photo(s), ${d.avatars ?? 0} photo(s) importée(s), ${d.selfies ?? 0} selfie(s) supprimés`
     default:

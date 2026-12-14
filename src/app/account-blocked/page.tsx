@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { Ban, Clock, Mail } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { getAccountStatusForDevice } from '@/lib/account'
+import { DEVICE_COOKIE } from '@/lib/device'
 import { getServerI18n } from '@/lib/i18n/server'
 import { BlockedSignOutButton } from './BlockedSignOutButton'
 
@@ -20,8 +23,11 @@ export default async function AccountBlockedPage() {
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: account } = await supabase.rpc('get_my_account_status')
+  const cookieStore = await cookies()
+  const account = await getAccountStatusForDevice(supabase, cookieStore.get(DEVICE_COOKIE)?.value)
   if (!account || account.status === 'active') redirect('/discover')
+  // Appareil bloqué lors du bannissement d'un autre compte : message dédié, sans motif
+  const deviceBlocked = account.device_blocked === true
 
   const { t, locale, dir } = await getServerI18n()
   const isBanned = account.status === 'banned'
@@ -44,16 +50,18 @@ export default async function AccountBlockedPage() {
           >
             {isBanned ? <Ban className="h-8 w-8" /> : <Clock className="h-8 w-8" />}
           </span>
-          <h1 className="text-2xl font-extrabold">{isBanned ? t('account.bannedTitle') : t('account.suspendedTitle')}</h1>
+          <h1 className="text-2xl font-extrabold">{deviceBlocked ? t('account.deviceBlockedTitle') : isBanned ? t('account.bannedTitle') : t('account.suspendedTitle')}</h1>
           <p className="text-sm leading-relaxed text-white/70">
-            {isBanned ? t('account.bannedText') : t('account.suspendedText', { date: until ?? '—' })}
+            {deviceBlocked ? t('account.deviceBlockedText') : isBanned ? t('account.bannedText') : t('account.suspendedText', { date: until ?? '—' })}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-white/45 rtl:tracking-normal">{t('account.reasonLabel')}</p>
-          <p className="mt-1.5 whitespace-pre-line text-sm text-white/90">{account.reason || t('account.noReason')}</p>
-        </div>
+        {!deviceBlocked && (
+          <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-white/45 rtl:tracking-normal">{t('account.reasonLabel')}</p>
+            <p className="mt-1.5 whitespace-pre-line text-sm text-white/90">{account.reason || t('account.noReason')}</p>
+          </div>
+        )}
 
         <p className="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs text-white/55">
           <Mail className="h-3.5 w-3.5" />

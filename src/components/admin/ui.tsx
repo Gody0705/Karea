@@ -4,7 +4,15 @@ import React, { useState } from 'react'
 import Image from 'next/image'
 import { AlertTriangle, ChevronLeft, ChevronRight, Clock3, Loader2, X } from 'lucide-react'
 import { BRAND_GRADIENT } from '@/components/brand/styles'
-import { ACCOUNT_STATUS_LABELS, VERIFICATION_LABELS, adminErrorMessage } from '@/lib/admin/format'
+import {
+  ACCOUNT_STATUS_LABELS,
+  SUSPENSION_DURATIONS,
+  SUSPENSION_MAX_DAYS,
+  VERIFICATION_LABELS,
+  adminErrorMessage,
+  countryFlagUrl,
+  countryName,
+} from '@/lib/admin/format'
 import { isProfileConnected, isProfileOccupied } from '@/lib/presence'
 import type { AccountStatus, Profile, VerificationStatus } from '@/types/database'
 
@@ -66,15 +74,48 @@ export function VerificationBadge({ status }: { status: VerificationStatus | nul
   return <Badge tone={tone}>{VERIFICATION_LABELS[status]}</Badge>
 }
 
-/** En ligne / occupé / hors ligne d'après le battement de présence (last_seen_at) */
+/** En appel / occupé / en ligne / hors ligne d'après le battement de présence (last_seen_at) */
 export function PresenceBadge({ profile }: { profile: Pick<Profile, 'id' | 'status' | 'in_call' | 'last_seen_at'> }) {
   const busy = isProfileOccupied(profile)
   const online = isProfileConnected(profile)
+  const inCall = busy && (profile.in_call || profile.status === 'in_call')
   const dot = busy ? 'bg-pink-400' : online ? 'bg-emerald-400' : 'bg-white/30'
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-white/70">
       <span className={`h-2 w-2 rounded-full ${dot}`} />
-      {busy ? 'Occupé' : online ? 'En ligne' : 'Hors ligne'}
+      {inCall ? 'En appel' : busy ? 'Occupé' : online ? 'En ligne' : 'Hors ligne'}
+    </span>
+  )
+}
+
+/** Badge de genre bien visible : rose pour une femme, bleu pour un homme. */
+export function GenderBadge({ gender, size = 'sm' }: { gender: 'male' | 'female' | null | undefined; size?: 'sm' | 'md' }) {
+  if (gender !== 'male' && gender !== 'female') return null
+  const isFemale = gender === 'female'
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full font-extrabold text-white shadow-sm ${
+        isFemale ? 'bg-[#EC4899] shadow-pink-500/30' : 'bg-[#2563EB] shadow-blue-500/30'
+      } ${size === 'md' ? 'px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-[10px]'}`}
+      data-testid="gender-badge"
+      data-gender={gender}
+    >
+      <span aria-hidden="true">{isFemale ? '♀' : '♂'}</span>
+      {isFemale ? 'Femme' : 'Homme'}
+    </span>
+  )
+}
+
+/** Drapeau + nom du pays. */
+export function CountryLabel({ code, className = '' }: { code: string | null | undefined; className?: string }) {
+  const flag = countryFlagUrl(code)
+  return (
+    <span className={`inline-flex min-w-0 items-center gap-1.5 ${className}`}>
+      {flag && (
+        // eslint-disable-next-line @next/next/no-img-element -- petite image de drapeau (CDN public)
+        <img src={flag} alt="" width={18} height={13} loading="lazy" className="h-[13px] w-[18px] shrink-0 rounded-[2px] object-cover ring-1 ring-white/15" />
+      )}
+      <span className="truncate">{countryName(code)}</span>
     </span>
   )
 }
@@ -100,7 +141,7 @@ export function StatTile({ label, value, hint, accent = false }: { label: string
   )
 }
 
-export function ComingSoonTile({ label, table }: { label: string; table: string }) {
+export function ComingSoonTile({ label, table, note }: { label: string; table: string; note?: string }) {
   return (
     <div className={`${CARD} border-dashed p-4`} data-testid="coming-soon">
       <p className="text-[11px] font-bold uppercase tracking-wider text-white/45">{label}</p>
@@ -108,7 +149,76 @@ export function ComingSoonTile({ label, table }: { label: string; table: string 
         <Clock3 className="h-4 w-4" />
         Bientôt disponible
       </p>
-      <p className="mt-1 text-[11px] text-white/35">Table manquante : {table}</p>
+      <p className="mt-1 text-[11px] text-white/35">{note ?? `Table manquante : ${table}`}</p>
+    </div>
+  )
+}
+
+
+/** Rubrique du menu pas encore construite. */
+export function ComingSoonPage({ title, description }: { title: string; description: string }) {
+  return (
+    <div data-testid="admin-coming-soon-page">
+      <PageHeader title={title} />
+      <div className={`${CARD} flex flex-col items-center border-dashed px-6 py-14 text-center`}>
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.05]">
+          <Clock3 className="h-6 w-6 text-[#FD9A86]" />
+        </span>
+        <p className="mt-4 text-lg font-extrabold">Bientôt</p>
+        <p className="mt-1 max-w-sm text-sm text-white/55">{description}</p>
+      </div>
+    </div>
+  )
+}
+
+export const isValidSuspensionDays = (days: number) => Number.isInteger(days) && days >= 1 && days <= SUSPENSION_MAX_DAYS
+
+/** Durée de suspension : raccourcis + durée libre (1 à 365 jours). */
+export function DurationPicker({ days, onChange }: { days: number; onChange: (days: number) => void }) {
+  const [custom, setCustom] = useState(SUSPENSION_DURATIONS.some((d) => d.days === days) ? '' : String(days))
+  return (
+    <div className="space-y-2.5">
+      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Durée de la suspension">
+        {SUSPENSION_DURATIONS.map((d) => {
+          const selected = !custom && days === d.days
+          return (
+            <button
+              key={d.days}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => {
+                setCustom('')
+                onChange(d.days)
+              }}
+              className={`rounded-xl border py-2.5 text-xs font-bold cursor-pointer ${selected ? 'border-amber-400 bg-amber-500/15 text-amber-200' : 'border-white/10 bg-white/[0.04] text-white/70'}`}
+            >
+              {d.label}
+            </button>
+          )
+        })}
+      </div>
+      <label className="flex flex-wrap items-center gap-2 text-xs text-white/60">
+        Autre durée :
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={SUSPENSION_MAX_DAYS}
+          step={1}
+          value={custom}
+          onChange={(e) => {
+            setCustom(e.target.value)
+            const value = Number.parseInt(e.target.value, 10)
+            onChange(Number.isFinite(value) ? value : 0)
+          }}
+          placeholder="ex. 10"
+          className={`${INPUT} w-24 py-1.5`}
+          data-testid="admin-suspend-days"
+        />
+        jours (1 à {SUSPENSION_MAX_DAYS})
+      </label>
+      {custom && !isValidSuspensionDays(days) && <p className="text-[11px] text-red-300">Choisissez une durée entre 1 et {SUSPENSION_MAX_DAYS} jours.</p>}
     </div>
   )
 }
@@ -214,7 +324,7 @@ export function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-md space-y-4 rounded-t-3xl border border-white/10 bg-[#120E1D] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white shadow-2xl sm:rounded-3xl"
+        className="max-h-[92vh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-3xl border border-white/10 bg-[#120E1D] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
         data-testid="admin-confirm"
       >

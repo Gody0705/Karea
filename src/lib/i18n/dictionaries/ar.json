@@ -82,7 +82,8 @@
     "passwordLabel": "كلمة المرور",
     "googleDefault": "المتابعة باستخدام Google",
     "googleLoading": "جارٍ الاتصال...",
-    "googleError": "حدث خطأ أثناء تسجيل الدخول باستخدام Google."
+    "googleError": "حدث خطأ أثناء تسجيل الدخول باستخدام Google.",
+    "deviceBlocked": "قام فريق Karea بحظر هذا الجهاز: لا يمكنك إنشاء حساب أو تسجيل الدخول منه."
   },
   "register": {
     "title": "أنشئ حسابك على Karea",
@@ -361,6 +362,9 @@
     "warningTitle": "تحذير من فريق Karea",
     "warningText": "تم الإبلاغ عن سلوكك. يرجى احترام قواعد المجتمع، وإلا فقد يتم إيقاف حسابك.",
     "warningAck": "فهمت",
-    "restrictedError": "هذا الحساب غير متاح حاليًا."
+    "autoWarningReason": "تم استلام بلاغ: {{reason}}",
+    "restrictedError": "هذا الحساب غير متاح حاليًا.",
+    "deviceBlockedTitle": "تم حظر الجهاز",
+    "deviceBlockedText": "قام فريق Karea بحظر هذا الجهاز بعد حظر حساب. لا يمكنك استخدام التطبيق من هذا الجهاز."
   }
 }

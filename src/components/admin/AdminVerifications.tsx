@@ -16,7 +16,7 @@ type Supabase = ReturnType<typeof createClient>
 type Tab = 'pending' | 'verified' | 'rejected'
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: 'pending', label: 'En attente' },
+  { key: 'pending', label: 'En cours' },
   { key: 'verified', label: 'Validées' },
   { key: 'rejected', label: 'Refusées' },
 ]
@@ -78,7 +78,9 @@ export function AdminVerifications() {
 
   const handleReviewed = (userId: string, approved: boolean) => {
     setItems((prev) => prev.filter((item) => item.user_id !== userId))
-    const message = approved ? 'Profil validé : le badge « Profil vérifié » est actif.' : 'Vérification refusée : la membre verra le motif.'
+    const message = approved
+      ? 'Profil validé : badge vérifié, elle peut maintenant recevoir des appels et gagner.'
+      : 'Vérification refusée : elle verra le motif et pourra renvoyer un selfie.'
     setToast(message)
     setTimeout(() => setToast((t) => (t === message ? null : t)), 3500)
   }
@@ -87,7 +89,7 @@ export function AdminVerifications() {
     <div data-testid="admin-verifications">
       <PageHeader
         title="Vérifications"
-        subtitle="Profils femmes : comparez les photos de profil et le selfie avant de valider."
+        subtitle="Profils femmes uniquement, les plus anciens en premier : comparez la photo de profil et le selfie avant de valider."
         actions={
           <button
             type="button"
@@ -132,7 +134,7 @@ export function AdminVerifications() {
       ) : items.length === 0 && !loadError ? (
         <EmptyState>
           <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-emerald-400/70" />
-          {tab === 'pending' ? 'Aucune vérification en attente.' : tab === 'verified' ? 'Aucun profil validé pour l’instant.' : 'Aucune vérification refusée.'}
+          {tab === 'pending' ? 'Aucune vérification en cours.' : tab === 'verified' ? 'Aucun profil validé pour l’instant.' : 'Aucune vérification refusée.'}
         </EmptyState>
       ) : (
         <div className="space-y-5">
@@ -211,14 +213,12 @@ function ReviewCard({
   const location = [item.city, item.country ? countryName(item.country) : null].filter(Boolean).join(', ')
   // La photo de profil fait en général partie de la galerie : on ne l'affiche qu'une fois, en premier
   const profilePhoto = photos.find((p) => isProfilePhoto(p, item.avatar_url))
-  const allPhotos = [
-    ...(profilePhoto
-      ? [{ key: profilePhoto.id, thumb: profilePhoto.thumbUrl, full: profilePhoto.fullUrl }]
-      : item.avatar_url
-        ? [{ key: 'avatar', thumb: item.avatar_url, full: item.avatar_url }]
-        : []),
-    ...photos.filter((p) => p !== profilePhoto).map((p) => ({ key: p.id, thumb: p.thumbUrl, full: p.fullUrl })),
-  ]
+  const mainPhoto = profilePhoto
+    ? { thumb: profilePhoto.fullUrl, full: profilePhoto.fullUrl }
+    : item.avatar_url
+      ? { thumb: item.avatar_url, full: item.avatar_url }
+      : null
+  const otherPhotos = photos.filter((p) => p !== profilePhoto).map((p) => ({ key: p.id, thumb: p.thumbUrl, full: p.fullUrl }))
 
   return (
     <article className={`${CARD} p-4 sm:p-5`} data-testid="admin-verification">
@@ -236,6 +236,7 @@ function ReviewCard({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-white/40">
+          {item.status === 'pending' && <Badge tone="amber">Vérification en cours</Badge>}
           {item.status === 'verified' && <Badge tone="sky">Validée{item.reviewed_at ? ` le ${formatDateTime(item.reviewed_at)}` : ''}</Badge>}
           {item.status === 'rejected' && <Badge tone="red">Refusée{item.reviewed_at ? ` le ${formatDateTime(item.reviewed_at)}` : ''}</Badge>}
           <span>Envoyé le {formatDateTime(item.submitted_at)}</span>
@@ -246,20 +247,16 @@ function ReviewCard({
         <p className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">Motif du refus : {item.rejection_reason}</p>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4" data-testid="admin-verification-compare">
         <section>
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-white/50">Photos du profil</h3>
-          {allPhotos.length === 0 ? (
-            <div className="flex aspect-[3/4] items-center justify-center rounded-2xl border border-dashed border-white/15 text-sm text-white/40">Aucune photo</div>
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-white/50">Photo de profil</h3>
+          {mainPhoto ? (
+            <a href={mainPhoto.full} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-2xl bg-white/5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- photo publique Storage */}
+              <img src={mainPhoto.thumb} alt="Photo de profil" className="aspect-[3/4] w-full object-cover" />
+            </a>
           ) : (
-            <div className="grid grid-cols-3 gap-2">
-              {allPhotos.map((photo) => (
-                <a key={photo.key} href={photo.full} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl bg-white/5">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- photo publique Storage */}
-                  <img src={photo.thumb} alt="" className="aspect-[3/4] w-full object-cover transition hover:scale-105" />
-                </a>
-              ))}
-            </div>
+            <div className="flex aspect-[3/4] items-center justify-center rounded-2xl border border-dashed border-white/15 text-sm text-white/40">Aucune photo</div>
           )}
         </section>
 
@@ -282,6 +279,20 @@ function ReviewCard({
           </div>
         </section>
       </div>
+
+      {otherPhotos.length > 0 && (
+        <section className="mt-3">
+          <h3 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-white/40">Autres photos ({otherPhotos.length})</h3>
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
+            {otherPhotos.map((photo) => (
+              <a key={photo.key} href={photo.full} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg bg-white/5">
+                {/* eslint-disable-next-line @next/next/no-img-element -- photo publique Storage */}
+                <img src={photo.thumb} alt="" loading="lazy" className="aspect-[3/4] w-full object-cover transition hover:scale-105" />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       <ErrorBox message={error} />
 

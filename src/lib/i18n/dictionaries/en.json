@@ -82,7 +82,8 @@
     "passwordLabel": "Password",
     "googleDefault": "Continue with Google",
     "googleLoading": "Signing in...",
-    "googleError": "Something went wrong while signing in with Google."
+    "googleError": "Something went wrong while signing in with Google.",
+    "deviceBlocked": "This device has been blocked by the Karea team: you can’t create an account or sign in from it."
   },
   "register": {
     "title": "Create your Karea account",
@@ -361,6 +362,9 @@
     "warningTitle": "Warning from the Karea team",
     "warningText": "Your behavior has been reported. Please follow the community rules, otherwise your account may be suspended.",
     "warningAck": "I understand",
-    "restrictedError": "This account is not available right now."
+    "autoWarningReason": "Report received: {{reason}}",
+    "restrictedError": "This account is not available right now.",
+    "deviceBlockedTitle": "Device blocked",
+    "deviceBlockedText": "This device has been blocked by the Karea team following a ban. You can’t use the app from this device."
   }
 }

@@ -1,5 +1,5 @@
 /** Libellés et formats du tableau de bord d'administration (en français). */
-import type { AccountStatus, AdminReportAction, ReportReason, VerificationStatus } from '@/types/database'
+import type { AccountStatus, AdminReportAction, ReportReason, ReportStage, VerificationStatus } from '@/types/database'
 
 const numberFormat = new Intl.NumberFormat('fr-FR')
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -8,6 +8,16 @@ const dateTimeFormat = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month:
 export const formatNumber = (value: number | string | null | undefined) => numberFormat.format(Math.round(Number(value ?? 0)))
 export const formatDate = (value: string | null | undefined) => (value ? dateFormat.format(new Date(value)) : '—')
 export const formatDateTime = (value: string | null | undefined) => (value ? dateTimeFormat.format(new Date(value)) : '—')
+
+const timeFormat = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+export const formatTime = (value: string | null | undefined) => (value ? timeFormat.format(new Date(value)) : '—')
+
+// Montants en dollars US (dette, marge, argent disponible)
+const usdFormat = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const usdRateFormat = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 6 })
+export const formatUsd = (value: number | string | null | undefined) => (value === null || value === undefined ? '—' : usdFormat.format(Number(value)))
+/** Prix ou taux unitaire (ex. 0,0038 $ par token) : garde les décimales utiles. */
+export const formatUsdRate = (value: number | string | null | undefined) => (value === null || value === undefined ? '—' : usdRateFormat.format(Number(value)))
 
 export function formatDuration(seconds: number | null | undefined): string {
   const total = Math.max(0, Math.round(Number(seconds ?? 0)))
@@ -32,8 +42,8 @@ export function countryName(code: string | null | undefined): string {
 }
 
 export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
-  nudity: 'Nudité ou contenu sexuel',
-  harassment: 'Harcèlement ou insultes',
+  nudity: 'Nudité non désirée',
+  harassment: 'Insultes ou harcèlement',
   fake_profile: 'Faux profil',
   minor: 'Mineur',
   scam: 'Arnaque',
@@ -48,7 +58,7 @@ export const ACCOUNT_STATUS_LABELS: Record<AccountStatus, string> = {
 
 export const VERIFICATION_LABELS: Record<VerificationStatus, string> = {
   verified: 'Vérifiée',
-  pending: 'En attente',
+  pending: 'Vérification en cours',
   rejected: 'Refusée',
   not_submitted: 'Non soumise',
 }
@@ -59,6 +69,23 @@ export const REPORT_ACTION_LABELS: Record<AdminReportAction, string> = {
   warn: 'Averti',
   suspend: 'Suspendu',
   ban: 'Banni',
+}
+
+/** Décision prise sur un signalement traité */
+export const REPORT_DECISION_LABELS: Record<AdminReportAction, string> = {
+  dismiss: 'Signalement rejeté',
+  resolve: 'Classé sans sanction',
+  warn: 'Avertissement donné',
+  suspend: 'Compte suspendu',
+  ban: 'Compte banni',
+}
+
+/** Statuts d'un signalement */
+export const REPORT_STAGE_LABELS: Record<ReportStage, string> = {
+  new: 'Nouveau',
+  in_progress: 'En cours',
+  resolved: 'Traité',
+  dismissed: 'Rejeté',
 }
 
 export const LOG_ACTION_LABELS: Record<string, string> = {
@@ -76,13 +103,36 @@ export const LOG_ACTION_LABELS: Record<string, string> = {
   reject_verification: 'Vérification refusée',
   resolve_report: 'Signalement traité',
   dismiss_report: 'Signalement rejeté',
+  take_report: 'Signalement pris en charge',
+  auto_warning: 'Avertissement automatique',
+  view_report_conversation: 'Conversation signalée consultée',
+  purge_messages: 'Anciens messages supprimés',
+  set_cash_balance: 'Argent disponible mis à jour',
+  update_setting: 'Réglage modifié',
+  save_token_pack: 'Pack de tokens modifié',
+  save_gift: 'Cadeau modifié',
+  save_currency: 'Monnaie modifiée',
 }
 
+/** Durées proposées en raccourci ; toute durée de 1 à 365 jours est acceptée par la base. */
 export const SUSPENSION_DURATIONS = [
   { days: 1, label: '24 heures' },
+  { days: 3, label: '3 jours' },
   { days: 7, label: '7 jours' },
+  { days: 14, label: '14 jours' },
   { days: 30, label: '30 jours' },
+  { days: 90, label: '90 jours' },
 ] as const
+export const SUSPENSION_MAX_DAYS = 365
+
+/** Libellé d'une durée de suspension (« 1 jour », « 12 jours »). */
+export const formatDays = (days: number) => (days === 1 ? '1 jour' : `${days} jours`)
+
+/** Drapeau d'un pays (image : les drapeaux emoji ne s'affichent pas sous Windows). */
+export function countryFlagUrl(code: string | null | undefined): string | null {
+  const upper = (code ?? '').trim().toUpperCase()
+  return /^[A-Z]{2}$/.test(upper) ? `https://flagcdn.com/${upper.toLowerCase()}.svg` : null
+}
 
 /** Pays proposés dans le formulaire de modification (codes ISO) */
 export const COUNTRY_CODES = [
@@ -94,11 +144,18 @@ export const COUNTRY_CODES = [
 /** Messages d'erreur des fonctions d'administration. */
 export function adminErrorMessage(error: unknown): string {
   const message = String((error as { message?: string })?.message ?? error ?? '')
+  // Valeur de réglage refusée : la base explique pourquoi (champ « details » de l'erreur)
+  const details = (error as { details?: string | null })?.details
+  if (message.includes('KAREA_INVALID_SETTING') && details) return details
   const known: [string, string][] = [
     ['KAREA_ADMIN_ONLY', 'Action réservée aux administrateurs.'],
     ['KAREA_REASON_REQUIRED', 'Un motif est obligatoire pour cette action.'],
     ['KAREA_TARGET_IS_ADMIN', 'Impossible d’agir sur un compte administrateur (ou sur votre propre compte).'],
-    ['KAREA_INVALID_DURATION', 'Durée de suspension invalide.'],
+    ['KAREA_INVALID_DURATION', 'Durée de suspension invalide (1 à 365 jours).'],
+    ['KAREA_INVALID_PHONE', 'Numéro de téléphone invalide (6 à 15 chiffres, indicatif compris).'],
+    ['KAREA_INVALID_ACTION', 'Action non reconnue.'],
+    ['KAREA_LOG_IMMUTABLE', 'Le journal ne peut pas être modifié.'],
+    ['KAREA_LOG_RETENTION', 'Le journal est conservé 5 ans : impossible de l’effacer.'],
     ['KAREA_USER_NOT_FOUND', 'Ce compte n’existe plus.'],
     ['KAREA_INVALID_NAME', 'Pseudo invalide (1 à 40 caractères).'],
     ['KAREA_INVALID_COUNTRY', 'Pays invalide.'],
@@ -107,9 +164,19 @@ export function adminErrorMessage(error: unknown): string {
     ['KAREA_REPORT_ALREADY_HANDLED', 'Ce signalement a déjà été traité.'],
     ['KAREA_REPORT_NOT_FOUND', 'Signalement introuvable.'],
     ['KAREA_NOT_PENDING', 'Cette vérification n’est plus en attente.'],
+    ['KAREA_UNSAFE_PRICING', 'Refusé : avec cette valeur, la plateforme perdrait de l’argent sur chaque token (la femme recevrait plus que ce que paie l’homme).'],
+    ['KAREA_SETTING_DERIVED', 'La part de la plateforme se calcule toute seule : modifiez la part des femmes.'],
+    ['KAREA_SETTING_NOT_FOUND', 'Ce réglage n’existe plus.'],
+    ['KAREA_NO_CHANGE', 'Aucun changement à enregistrer.'],
+    ['KAREA_PACK_DUPLICATE', 'Un pack avec ce nombre de tokens existe déjà.'],
+    ['KAREA_LAST_ACTIVE_PACK', 'Impossible de désactiver le dernier pack actif.'],
+    ['KAREA_INVALID_SETTING', 'Valeur invalide.'],
     ['PHOTO_NOT_FOUND', 'Cette photo n’existe plus.'],
     ['INVALID_AVATAR_URL', 'Cette photo ne peut pas devenir la photo de profil.'],
-    ['Could not find the function', 'Le tableau de bord n’est pas encore installé : appliquez la migration 20261128120000 sur Supabase.'],
+    [
+      'Could not find the function',
+      'Fonction introuvable sur Supabase : exécutez la migration 20261128120000 puis les fichiers supabase/sql/admin_etape1_vue_ensemble.sql, admin_etape2_utilisateurs.sql et admin_etape3_signalements_finances_reglages.sql.',
+    ],
   ]
   return known.find(([code]) => message.includes(code))?.[1] ?? (message || 'Une erreur est survenue.')
 }

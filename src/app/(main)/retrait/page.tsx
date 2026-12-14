@@ -15,6 +15,7 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import type { Profile } from '@/types/database'
+import { formatUsdAsLocal, loadLocalCurrency, loadWithdrawalRateUsd, type LocalCurrency } from '@/lib/currency'
 
 export default function RetraitPage() {
   const router = useRouter()
@@ -27,6 +28,8 @@ export default function RetraitPage() {
   const [bankInfo, setBankInfo] = useState('')
   const [amountTokens, setAmountTokens] = useState('')
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  // Taux de retrait (app_config, en dollars par token) et monnaie locale de la membre
+  const [payout, setPayout] = useState<{ rateUsd: number | null; currency: LocalCurrency | null }>({ rateUsd: null, currency: null })
 
   useEffect(() => {
     let isMounted = true
@@ -59,8 +62,11 @@ export default function RetraitPage() {
           return
         }
 
+        const [rateUsd, currency] = await Promise.all([loadWithdrawalRateUsd(supabase), loadLocalCurrency(supabase, p.country)])
+
         if (isMounted) {
           setProfile(p)
+          setPayout({ rateUsd, currency })
           setAmountTokens(String(Math.floor(Number(p.earned_tokens || 0))))
           setIsLoading(false)
         }
@@ -102,8 +108,8 @@ export default function RetraitPage() {
   }
 
   const earnedTokens = Math.floor(Number(profile?.earned_tokens || 0))
-  // Taux indicatif de conversion : 1 token = 20 FCFA ou 0.033 USD
-  const estimatedFCFA = Math.round(earnedTokens * 20)
+  // Équivalent estimé : tokens × taux de retrait (app_config), converti dans la monnaie locale
+  const estimatedAmount = payout.rateUsd !== null ? formatUsdAsLocal(earnedTokens * payout.rateUsd, payout.currency) : null
 
   return (
     <main className="min-h-screen w-full max-w-md mx-auto bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col relative pb-10 transition-colors duration-200">
@@ -160,7 +166,7 @@ export default function RetraitPage() {
           </div>
           <p className="text-xs text-[var(--app-text-secondary)] font-medium pt-1">
             Équivalent estimé :{' '}
-            <span className="font-bold text-[var(--app-text-primary)]">{estimatedFCFA.toLocaleString('fr-FR')} FCFA</span>
+            <span className="font-bold text-[var(--app-text-primary)]">{estimatedAmount ?? '—'}</span>
           </p>
         </div>
 

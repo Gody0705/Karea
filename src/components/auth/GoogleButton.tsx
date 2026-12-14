@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { Loader2 } from 'lucide-react'
+import { isThisDeviceBanned } from '@/lib/device'
 
 interface GoogleButtonProps {
   text?: string
@@ -19,6 +20,13 @@ export const GoogleButton: React.FC<GoogleButtonProps> = ({ text }) => {
     try {
       setIsLoading(true)
       setErrorMessage(null)
+
+      // Appareil bloqué lors d'un bannissement : ni connexion ni inscription depuis ce navigateur
+      if (await isThisDeviceBanned(supabase)) {
+        setErrorMessage(t('auth.deviceBlocked'))
+        setIsLoading(false)
+        return
+      }
 
       const redirectOrigin =
         typeof window !== 'undefined' ? window.location.origin : process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'

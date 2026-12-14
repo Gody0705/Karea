@@ -82,7 +82,8 @@
     "passwordLabel": "Nenosiri",
     "googleDefault": "Endelea na Google",
     "googleLoading": "Inaunganisha...",
-    "googleError": "Hitilafu imetokea wakati wa kuingia na Google."
+    "googleError": "Hitilafu imetokea wakati wa kuingia na Google.",
+    "deviceBlocked": "Kifaa hiki kimezuiwa na timu ya Karea: huwezi kufungua akaunti wala kuingia ukitumia kifaa hiki."
   },
   "register": {
     "title": "Fungua akaunti yako ya Karea",
@@ -361,6 +362,9 @@
     "warningTitle": "Onyo kutoka kwa timu ya Karea",
     "warningText": "Tabia yako imeripotiwa. Tafadhali heshimu sheria za jumuiya, la sivyo akaunti yako inaweza kusimamishwa.",
     "warningAck": "Nimeelewa",
-    "restrictedError": "Akaunti hii haipatikani kwa sasa."
+    "autoWarningReason": "Ripoti imepokelewa: {{reason}}",
+    "restrictedError": "Akaunti hii haipatikani kwa sasa.",
+    "deviceBlockedTitle": "Kifaa kimezuiwa",
+    "deviceBlockedText": "Kifaa hiki kimezuiwa na timu ya Karea baada ya akaunti kufungiwa. Huwezi kutumia programu kwenye kifaa hiki."
   }
 }

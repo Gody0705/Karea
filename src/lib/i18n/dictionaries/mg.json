@@ -82,7 +82,8 @@
     "passwordLabel": "Tenimiafina",
     "googleDefault": "Hanohy amin'ny Google",
     "googleLoading": "Mifandray...",
-    "googleError": "Nisy olana nitranga nandritra ny fidirana tamin'ny Google."
+    "googleError": "Nisy olana nitranga nandritra ny fidirana tamin'ny Google.",
+    "deviceBlocked": "Nosakanan’ny ekipan’i Karea ity fitaovana ity: tsy afaka manokatra kaonty na miditra amin’ity fitaovana ity ianao."
   },
   "register": {
     "title": "Mamorona ny kaontinao Karea",
@@ -361,6 +362,9 @@
     "warningTitle": "Fampitandremana avy amin’ny ekipa Karea",
     "warningText": "Voatatitra ny fihetsikao. Azafady, hajao ny fitsipiky ny fiarahamonina, raha tsy izany dia mety hampiatoina ny kaontinao.",
     "warningAck": "Azoko",
-    "restrictedError": "Tsy azo ampiasaina amin’izao fotoana izao ity kaonty ity."
+    "autoWarningReason": "Nisy fitarainana voaray: {{reason}}",
+    "restrictedError": "Tsy azo ampiasaina amin’izao fotoana izao ity kaonty ity.",
+    "deviceBlockedTitle": "Fitaovana voasakana",
+    "deviceBlockedText": "Nosakanan’ny ekipan’i Karea ity fitaovana ity taorian’ny fandroahana. Tsy afaka mampiasa ny fampiharana amin’ity fitaovana ity ianao."
   }
 }

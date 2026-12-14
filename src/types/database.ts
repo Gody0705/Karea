@@ -464,6 +464,11 @@ export interface Database {
           handled_by: string | null
           handled_at: string | null
           created_at: string
+          /** Étape 3 : conversation entre les deux personnes, prise en charge, motif de la décision (admins uniquement) */
+          conversation_id?: string | null
+          taken_by?: string | null
+          taken_at?: string | null
+          resolution_reason?: string | null
         }
         // Création par le membre (RLS) ; statut et traitement forcés côté serveur
         Insert: {
@@ -689,8 +694,21 @@ export interface Database {
       }
       // ---- Statut du compte (membre) ----
       get_my_account_status: {
-        Args: Record<PropertyKey, never>
+        /** Avec l'identifiant de l'appareil (cookie), un appareil bloqué donne « banned » */
+        Args: Record<PropertyKey, never> | { p_device_id: string }
         Returns: MyAccountStatus
+      }
+      register_device: {
+        Args: { p_device_id: string; p_user_agent?: string | null }
+        Returns: { registered: boolean; banned: boolean }
+      }
+      is_device_banned: {
+        Args: { p_device_id: string }
+        Returns: boolean
+      }
+      is_phone_banned: {
+        Args: { p_phone: string }
+        Returns: boolean
       }
       acknowledge_account_warning: {
         Args: { p_id: string }
@@ -700,6 +718,10 @@ export interface Database {
       admin_dashboard_stats: {
         Args: Record<PropertyKey, never>
         Returns: AdminDashboardStats
+      }
+      admin_set_cash_balance: {
+        Args: { p_amount_usd: number; p_note?: string | null }
+        Returns: AdminCashBalance
       }
       admin_list_users: {
         Args: {
@@ -711,6 +733,8 @@ export interface Database {
           p_sort?: string | null
           p_limit?: number
           p_offset?: number
+          /** 'open' : signalement ouvert ; 'any' : déjà signalé au moins une fois */
+          p_reported?: 'open' | 'any' | null
         }
         Returns: AdminUserRow[]
       }
@@ -719,8 +743,19 @@ export interface Database {
         Returns: AdminUserDetail | null
       }
       admin_set_account_status: {
-        Args: { p_user_id: string; p_action: AdminAccountAction; p_reason: string | null; p_days?: number | null; p_report_id?: string | null }
-        Returns: { status: AccountStatus | null; until: string | null }
+        Args: {
+          p_user_id: string
+          p_action: AdminAccountAction
+          p_reason: string
+          /** Suspension : 1 à 365 jours */
+          p_days?: number | null
+          p_report_id?: string | null
+          /** Bannissement : numéro de téléphone à bloquer (facultatif) */
+          p_phone?: string | null
+          /** Bannissement : bloquer aussi les appareils du compte (oui par défaut) */
+          p_ban_devices?: boolean
+        }
+        Returns: { status?: AccountStatus | null; until?: string | null; devices_banned?: number; phone_banned?: boolean; identifiers_lifted?: number }
       }
       admin_update_profile: {
         Args: { p_user_id: string; p_first_name: string; p_country: string | null; p_reason?: string | null }
@@ -747,12 +782,72 @@ export interface Database {
         Returns: AdminVerificationRow[]
       }
       admin_list_reports: {
-        Args: { p_status?: 'open' | 'resolved' | 'dismissed' | 'all'; p_limit?: number; p_offset?: number }
+        Args: { p_status?: AdminReportFilter; p_limit?: number; p_offset?: number }
         Returns: AdminReportRow[]
       }
+      admin_take_report: {
+        Args: { p_report_id: string }
+        Returns: { stage: 'in_progress'; taken_at: string }
+      }
       admin_handle_report: {
-        Args: { p_report_id: string; p_action: AdminReportAction; p_reason?: string | null; p_days?: number | null }
-        Returns: { report_status: 'resolved' | 'dismissed'; status?: AccountStatus | null; until?: string | null }
+        /** Motif obligatoire pour toute décision (étape 3) */
+        Args: { p_report_id: string; p_action: AdminReportAction; p_reason: string; p_days?: number | null }
+        Returns: { report_status: 'resolved' | 'dismissed'; status?: AccountStatus | null; until?: string | null; auto_warning_cancelled?: boolean }
+      }
+      admin_get_report_conversation: {
+        Args: { p_report_id: string }
+        Returns: AdminReportConversation
+      }
+      admin_finance_stats: {
+        Args: { p_days?: 7 | 30 }
+        Returns: AdminFinanceStats
+      }
+      admin_get_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: AdminSettings
+      }
+      admin_set_config: {
+        Args: { p_key: string; p_value: Json; p_reason?: string | null; p_dry_run?: boolean }
+        Returns: AdminSettingChange
+      }
+      admin_save_token_pack: {
+        Args: {
+          p_id: string | null
+          p_tokens: number
+          p_price: number
+          p_is_popular: boolean
+          p_display_order: number
+          p_is_active: boolean
+          p_reason?: string | null
+          p_dry_run?: boolean
+        }
+        Returns: AdminSettingChange
+      }
+      admin_save_gift: {
+        Args: {
+          p_id: string | null
+          p_name: string
+          p_emoji: string
+          p_price: number
+          p_sort_order: number
+          p_is_active: boolean
+          p_reason?: string | null
+          p_dry_run?: boolean
+        }
+        Returns: AdminSettingChange
+      }
+      admin_save_country_currency: {
+        Args: {
+          p_country_code: string
+          p_country_name: string
+          p_currency_code: string
+          p_currency_symbol: string
+          p_usd_rate: number
+          p_rounding_step: number
+          p_reason?: string | null
+          p_dry_run?: boolean
+        }
+        Returns: AdminSettingChange
       }
       admin_list_logs: {
         Args: { p_action?: string | null; p_target?: string | null; p_limit?: number; p_offset?: number }
@@ -816,7 +911,16 @@ export interface MyAccountStatus {
   status: AccountStatus
   until?: string | null
   reason?: string | null
-  warning?: { id: string; reason: string; created_at: string } | null
+  warning?: {
+    id: string
+    reason: string
+    created_at: string
+    /** Avertissement automatique après un signalement (étape 3) : motif du signalement, traduit dans l'appli */
+    automatic?: boolean
+    report_reason?: ReportReason | null
+  } | null
+  /** Accès refusé parce que cet appareil a été bloqué lors d'un bannissement */
+  device_blocked?: boolean
 }
 
 export interface AdminDashboardStats {
@@ -828,6 +932,9 @@ export interface AdminDashboardStats {
     today: number
     week: number
     month: number
+    /** 7 et 30 derniers jours glissants (SQL de l'étape 1) */
+    d7?: number
+    d30?: number
     online: number
     suspended: number
     banned: number
@@ -838,29 +945,77 @@ export interface AdminDashboardStats {
     today?: number
     week?: number
     month?: number
+    d7?: number
+    d30?: number
+    minutes_today?: number
+    minutes_d7?: number
+    minutes_d30?: number
     attempts_today?: number
     avg_duration_seconds?: number
     in_progress?: number
   }
   money: { available: boolean; revenue_month?: number; revenue_total?: number; spent_month?: number; earnings_month?: number }
+  /** Tokens dépensés par les hommes, gagnés par les femmes, cadeaux (SQL de l'étape 1) */
+  tokens?: {
+    available: boolean
+    spent_today?: number
+    spent_d7?: number
+    spent_d30?: number
+    earned_today?: number
+    earned_d7?: number
+    earned_d30?: number
+    gifts_today?: number
+    gifts_d7?: number
+    gifts_d30?: number
+    gift_tokens_d30?: number
+  }
   purchases: { available: boolean; count_month?: number; tokens_month?: number }
   withdrawals: { available: boolean; pending_count?: number; pending_amount?: number }
+  /** Dette envers les femmes : leurs tokens × withdrawal_rate_usd (null si le taux manque) */
+  debt?: { female_tokens: number; rate_usd: number | null; amount_usd: number | null }
+  /** Marge estimée en dollars, en fourchette selon le prix d'un token dans les packs */
+  margin?: {
+    available: boolean
+    price_per_token_min: number | null
+    price_per_token_max: number | null
+    rate_usd: number | null
+    d30: AdminMarginWindow
+    total: AdminMarginWindow
+  }
+  /** Dernier montant saisi à la main pour l'argent disponible */
+  cash?: AdminCashBalance | null
   verifications: { pending: number; verified: number; rejected: number }
   reports: { open: number; open_minor: number; flagged_profiles: number }
   series: { day: string; signups: number; calls: number | null }[]
   missing_tables: string[]
 }
 
+export interface AdminMarginWindow {
+  spent_tokens: number
+  earned_tokens: number
+  min_usd: number | null
+  max_usd: number | null
+}
+
+export interface AdminCashBalance {
+  amount_usd: number
+  note: string | null
+  updated_at: string
+  updated_by: string | null
+}
+
 export interface AdminUserRow {
   id: string
   first_name: string | null
   email: string | null
+  phone: string | null
   gender: 'male' | 'female'
   country: string | null
   city: string | null
   avatar_url: string | null
   created_at: string
   last_seen_at: string | null
+  last_sign_in_at: string | null
   status: UserStatus
   in_call: boolean
   is_verified: boolean
@@ -870,20 +1025,49 @@ export interface AdminUserRow {
   token_balance: number
   earned_tokens: number
   open_reports: number
+  total_reports: number
+  warnings: number
+  uses_banned_device: boolean
   is_admin: boolean
   total_count: number
+}
+
+/** Totaux d'une fiche (en tokens) */
+export interface AdminUserSummary {
+  calls_count?: number
+  call_seconds?: number
+  spent_calls?: number
+  spent_gifts?: number
+  gifts_sent_count?: number
+  earned_calls?: number
+  earned_gifts?: number
+  gifts_received_count?: number
+  admin_credits?: number
+}
+
+export interface AdminUserDevice {
+  device_id: string
+  user_agent: string | null
+  first_seen_at: string
+  last_seen_at: string
+  banned: boolean
+  other_accounts: number
 }
 
 export interface AdminSanction {
   id: string
   user_id: string
-  kind: 'warning' | 'suspension' | 'ban' | 'reactivation'
+  /** warning_cancelled : avertissement automatique annulé (signalement rejeté) */
+  kind: 'warning' | 'warning_cancelled' | 'suspension' | 'ban' | 'reactivation'
   reason: string
   ends_at: string | null
   report_id: string | null
+  /** null : avertissement automatique (système) */
   created_by: string | null
   created_at: string
   acknowledged_at: string | null
+  cancelled_at?: string | null
+  cancel_reason?: string | null
 }
 
 export interface AdminUserDetail {
@@ -923,7 +1107,14 @@ export interface AdminUserDetail {
     partner_name: string | null
   }[]
   transactions: (Record<string, unknown> & { id: string; type: string; amount: number; created_at: string; is_payer: boolean; description?: string | null; payee_earnings?: number })[]
-  credit_adjustments: { created_at: string; reason: string | null; admin: string | null; details: { wallet: string; amount: number; before: number; after: number } }[]
+  credit_adjustments: { created_at: string; reason: string | null; admin: string | null; details: { wallet: string; amount: number; before: number; after: number; via?: string } }[]
+  // Étape 2 (supabase/sql/admin_etape2_utilisateurs.sql) : absents tant que le fichier n'est pas exécuté
+  phone?: string | null
+  warnings_count?: number
+  summary?: AdminUserSummary
+  gifts_received?: { id: string; created_at: string; sender_id: string; sender_name: string | null; amount: number; earnings: number; description: string | null }[]
+  devices?: AdminUserDevice[]
+  banned_phones?: { value: string; created_at: string }[]
   logs: { created_at: string; action: string; reason: string | null; admin: string | null; details: Record<string, unknown> }[]
 }
 
@@ -933,24 +1124,175 @@ export interface AdminVerificationRow extends PendingVerification {
   reviewed_at: string | null
 }
 
+/** Filtres de la liste : Nouveau, En cours, non traités (les deux), Traités, Rejetés, Tous */
+export type AdminReportFilter = 'new' | 'in_progress' | 'open' | 'resolved' | 'dismissed' | 'all'
+/** Statut affiché : Nouveau, En cours, Traité, Rejeté */
+export type ReportStage = 'new' | 'in_progress' | 'resolved' | 'dismissed'
+
 export interface AdminReportRow {
   id: string
   reason: ReportReason
   details: string | null
   status: Report['status']
+  /** Absent tant que le SQL de l'étape 3 n'est pas exécuté */
+  stage?: ReportStage
   resolution: string | null
+  resolution_reason?: string | null
   created_at: string
+  taken_at?: string | null
+  taken_by_label?: string | null
   handled_at: string | null
+  handled_by_label?: string | null
   call_session_id: string | null
+  call_type?: 'direct' | 'random' | null
+  call_started_at?: string | null
+  call_duration_seconds?: number | null
+  conversation_id?: string | null
+  conversation_messages?: number | null
+  /** Conversation gardée jusqu'au traitement (pas de suppression après 7 jours) */
+  conversation_held?: boolean
   reporter_id: string | null
   reporter_name: string | null
+  reporter_avatar?: string | null
+  reporter_gender?: 'male' | 'female' | null
   reported_id: string
   reported_name: string | null
   reported_avatar: string | null
   reported_gender: 'male' | 'female'
   reported_account_status: AccountStatus
   reported_open_reports: number
+  /** Personnes différentes ayant signalé ce membre (signalements rejetés exclus) */
+  reported_reporters?: number
+  review_threshold?: number
+  /** Dossier « À étudier » (seuil atteint) */
+  to_review?: boolean
+  /** Avertissement automatique lié : actif ou annulé */
+  auto_warning?: 'warning' | 'warning_cancelled' | null
   total_count: number
+}
+
+export interface AdminReportConversation {
+  available: boolean
+  conversation_id?: string
+  man?: { id: string; name: string | null }
+  woman?: { id: string; name: string | null }
+  messages?: {
+    id: string
+    sender_id: string
+    content: string
+    message_type: string
+    gift: { name: string; emoji: string; price: number } | null
+    created_at: string | null
+  }[]
+  messages_count?: number
+  held?: boolean
+  retention_days?: number | null
+}
+
+export interface AdminFinanceTotals {
+  spent_calls: number
+  spent_gifts: number
+  spent_unlocks: number
+  earned: number
+  admin_added: number
+  admin_removed: number
+  bonus: number
+}
+
+export interface AdminFinanceMarginPeriod {
+  spent_tokens: number
+  earned_tokens: number
+  min_usd: number | null
+  max_usd: number | null
+  /** Marge réelle : uniquement quand les achats seront enregistrés */
+  revenue_usd: number | null
+  real_usd: number | null
+}
+
+export interface AdminFinanceStats {
+  generated_at: string
+  days: 7 | 30
+  debt: { female_tokens: number; rate_usd: number | null; amount_usd: number | null }
+  margin: {
+    /** estimate : achats pas encore enregistrés ; real : calculée à partir des achats */
+    mode: 'estimate' | 'real'
+    available: boolean
+    price_per_token_min: number | null
+    price_per_token_max: number | null
+    rate_usd: number | null
+    period: AdminFinanceMarginPeriod
+    total: AdminFinanceMarginPeriod
+  }
+  cash: AdminCashBalance | null
+  cash_history: { id: string; amount_usd: number; note: string | null; created_at: string; created_by: string | null }[]
+  circulation: { men_balance: number; women_earned: number; women_balance: number; other_balance: number }
+  totals: AdminFinanceTotals
+  period: AdminFinanceTotals
+  series: { day: string; spent_calls: number; spent_gifts: number; spent_unlocks: number; earned: number; admin_added: number }[]
+}
+
+/** Contrôle anti-perte : ce que la femme reçoit par token doit rester inférieur au prix minimum d'un token */
+export interface PricingSafety {
+  evaluable: boolean
+  safe: boolean
+  call_pct: number | null
+  gift_pct: number | null
+  rate_usd: number | null
+  min_price_per_token: number | null
+  woman_usd_per_token?: number
+  margin_usd_per_token?: number
+  margin_pct?: number
+}
+
+export interface AdminTokenPack {
+  id: string
+  tokens: number
+  price: number
+  currency: string
+  is_popular: boolean
+  display_order: number
+  is_active: boolean
+}
+
+export interface AdminGift {
+  id: string
+  name: string
+  emoji: string
+  price: number
+  sort_order: number
+  is_active: boolean
+}
+
+export interface AdminCountryCurrency {
+  country_code: string
+  country_name: string
+  currency_code: string
+  currency_symbol: string
+  usd_rate: number
+  rounding_step: number
+  updated_at: string | null
+}
+
+export interface AdminSettings {
+  config: { key: string; value: Json; description: string | null; updated_at: string | null }[]
+  packs: AdminTokenPack[]
+  gifts: AdminGift[]
+  currencies: AdminCountryCurrency[]
+  safety: PricingSafety
+  message_purge: { scheduled: boolean; retention_days: number | null }
+}
+
+/** Aperçu (p_dry_run) ou résultat d'une modification de réglage */
+export interface AdminSettingChange {
+  key?: string
+  id?: string
+  country_code?: string
+  before: Json | null
+  after: Json
+  changed?: boolean
+  platform_before?: Json
+  platform_after?: Json
+  safety?: PricingSafety
 }
 
 export interface AdminLogRow {

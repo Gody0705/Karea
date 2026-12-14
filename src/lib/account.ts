@@ -1,4 +1,21 @@
-import type { AccountStatus } from '@/types/database'
+import type { createClient } from '@/lib/supabase/server'
+import { isValidDeviceId } from '@/lib/device'
+import type { AccountStatus, MyAccountStatus } from '@/types/database'
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>
+
+/**
+ * Statut du compte vu depuis cet appareil (cookie « karea_device ») : un appareil bloqué lors
+ * d'un bannissement donne « banned ». Repli sur la version simple si l'étape 2 n'est pas installée.
+ */
+export async function getAccountStatusForDevice(supabase: ServerClient, deviceId: string | null | undefined): Promise<MyAccountStatus | null> {
+  if (isValidDeviceId(deviceId)) {
+    const { data, error } = await supabase.rpc('get_my_account_status', { p_device_id: deviceId })
+    if (!error) return data
+  }
+  const { data } = await supabase.rpc('get_my_account_status')
+  return data ?? null
+}
 
 /** Page affichée aux comptes suspendus ou bannis (motif, date de fin, déconnexion). */
 export const ACCOUNT_BLOCKED_PATH = '/account-blocked'

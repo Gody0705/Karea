@@ -13,7 +13,8 @@ const fullDayFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: '
 /** Graduation « propre » de l'axe vertical (1, 2, 5 × 10^n). */
 function niceMax(value: number): number {
   if (value <= 4) return 4
-  const magnitude = 10 ** Math.floor(Math.log10(value))
+  // Ordre de grandeur d'un quart de l'axe : 100 donne une échelle de 100 (et non 400)
+  const magnitude = 10 ** Math.floor(Math.log10(value / 4))
   const step = [1, 2, 2.5, 5, 10].find((s) => s * magnitude * 4 >= value) ?? 10
   return step * magnitude * 4
 }
@@ -23,20 +24,33 @@ export interface DailyPoint {
   value: number
 }
 
-/** Colonnes quotidiennes sur 30 jours, info-bulle au survol / toucher, tableau des données. */
-export function DailyColumnChart({ title, total, points }: { title: string; total: string; points: DailyPoint[] }) {
+/** Colonnes quotidiennes (7 ou 30 jours), info-bulle au survol / toucher, tableau des données. */
+export function DailyColumnChart({
+  title,
+  total,
+  points,
+  periodLabel = '30 derniers jours',
+  testId,
+}: {
+  title: string
+  total: string
+  points: DailyPoint[]
+  periodLabel?: string
+  testId?: string
+}) {
   const [active, setActive] = useState<number | null>(null)
   const [showTable, setShowTable] = useState(false)
   const max = niceMax(Math.max(0, ...points.map((p) => p.value)))
   const ticks = [max, max / 2, 0]
   const activePoint = active !== null ? points[active] : null
+  const middle = points.length > 2 ? points[Math.floor((points.length - 1) / 2)] : null
 
   return (
-    <div className={`${CARD} p-4 sm:p-5`}>
+    <div className={`${CARD} p-4 sm:p-5`} data-testid={testId}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold">{title}</h3>
-          <p className="text-[11px] text-white/45">30 derniers jours · {total}</p>
+          <p className="text-[11px] text-white/45">{periodLabel} · {total}</p>
         </div>
         <button
           type="button"
@@ -111,7 +125,7 @@ export function DailyColumnChart({ title, total, points }: { title: string; tota
             {/* Repères de dates */}
             <div className="mt-1.5 flex justify-between text-[10px] text-white/40">
               <span>{points[0] ? dayFormat.format(new Date(points[0].day)) : ''}</span>
-              <span>{points[14] ? dayFormat.format(new Date(points[14].day)) : ''}</span>
+              <span>{middle ? dayFormat.format(new Date(middle.day)) : ''}</span>
               <span>Aujourd’hui</span>
             </div>
 
