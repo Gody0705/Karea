@@ -21,7 +21,7 @@ type Editor =
   | { kind: 'currency'; currency: AdminCountryCurrency | null }
 
 /** Clés de app_config qui entrent dans le contrôle anti-perte. */
-const SAFETY_KEYS = new Set(['female_share_percentage', 'gift_female_share_percent', 'withdrawal_rate_usd'])
+const SAFETY_KEYS = new Set(['female_share_percentage', 'gift_female_share_percent', 'hasard_female_share_percentage', 'withdrawal_rate_usd'])
 
 /** Appel d'une fonction de réglage par son nom (même client, donc même session). */
 function callRpc(supabase: Client, fn: RpcName, args: Record<string, unknown>) {
@@ -68,7 +68,8 @@ function SafetyBox({ safety, compact = false }: { safety: PricingSafety | undefi
       </p>
     )
   }
-  const pct = Math.max(Number(safety.call_pct ?? 0), Number(safety.gift_pct ?? 0))
+  // La plus haute des parts des femmes : appels directs, cadeaux, Hasard
+  const pct = Math.max(Number(safety.call_pct ?? 0), Number(safety.gift_pct ?? 0), Number(safety.hasard_pct ?? 0))
   const detail = (
     <span className="block text-white/65">
       Un token coûte au minimum {formatUsdRate(safety.min_price_per_token)} à un homme (pack le moins cher par token). La femme en reçoit au plus{' '}

@@ -611,7 +611,8 @@ DECLARE
     v_transactions JSONB := '[]'::JSONB;
     v_gifts JSONB := '[]'::JSONB;
     v_summary JSONB := '{}'::JSONB;
-    v_call_types TEXT[] := ARRAY['call_minute', 'call_per_second', 'call_pickup', 'call_final_reconcile', 'call_final'];
+    -- hasard_intro / hasard_minute : appels Hasard facturés par la production (process_call_billing_tick)
+    v_call_types TEXT[] := ARRAY['call_minute', 'call_per_second', 'call_pickup', 'call_final_reconcile', 'call_final', 'hasard_intro', 'hasard_minute'];
 BEGIN
     IF NOT public.is_admin() THEN
         RAISE EXCEPTION 'KAREA_ADMIN_ONLY';

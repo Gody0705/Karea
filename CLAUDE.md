@@ -12,5 +12,6 @@
   (`min_call_price_per_minute`, `max_call_price_per_minute`, `call_price_step`, `default_call_price_per_minute`).
   Ces clés existent déjà et sont modifiables dans Admin › Réglages, mais aucun code ne les lit encore.
 - Les règles de passage d'un niveau à l'autre restent à définir.
-- La facturation des appels a aujourd'hui un plancher de 25 tokens/min écrit dans le code
-  (voir Admin › Réglages › « Tarifs fixés dans le code ») : à reprendre dans l'étape « facturation ».
+- La facturation des appels directs a aujourd'hui un plancher de 25 tokens/min écrit dans le code
+  (`process_call_billing_tick` en production, voir Admin › Réglages › « Tarifs fixés dans le code ») :
+  à reprendre dans l'étape « facturation ». Le Hasard, lui, lit déjà ses tarifs dans `app_config` (`hasard_*`).

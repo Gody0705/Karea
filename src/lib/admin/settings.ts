@@ -1,6 +1,6 @@
 /** Réglages de l'admin : libellés lisibles des clés de app_config et tarifs encore écrits dans le code. */
 
-export type ConfigGroup = 'share' | 'rates' | 'moderation' | 'bonus' | 'other'
+export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'moderation' | 'bonus' | 'other'
 
 export interface ConfigMeta {
   label: string
@@ -15,6 +15,7 @@ export interface ConfigMeta {
 
 export const CONFIG_GROUPS: { key: ConfigGroup; title: string; description?: string }[] = [
   { key: 'share', title: 'Partage des gains et retrait', description: 'Lus par les appels, les cadeaux et la page Retrait des femmes.' },
+  { key: 'hasard', title: 'Appels Hasard', description: 'Lus par la facturation des appels Hasard (process_call_billing_tick) : une modification s’applique aux appels suivants.' },
   { key: 'rates', title: 'Tarifs par minute', description: 'Prévus pour les niveaux des femmes : aucun code ne lit encore ces valeurs.' },
   { key: 'moderation', title: 'Modération' },
   { key: 'bonus', title: 'Bonus quotidien' },
@@ -26,6 +27,11 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
   platform_share_percentage: { label: 'Part de la plateforme sur les appels', group: 'share', unit: '%', derived: true, hint: '100 − part des femmes.' },
   gift_female_share_percent: { label: 'Part des femmes sur les cadeaux', group: 'share', unit: '%' },
   withdrawal_rate_usd: { label: 'Taux de retrait (valeur d’un token pour la femme)', group: 'share', unit: '$ par token', hint: 'Sert à la dette envers les femmes et à la page Retrait.' },
+  withdrawal_min_tokens: { label: 'Minimum pour un retrait', group: 'share', unit: 'tokens', unused: true, hint: 'Sera lu par la future page de retrait.' },
+  withdrawal_rate_usd_per_token: { label: 'Ancien taux de retrait', group: 'other', unit: '$ par token', unused: true, hint: 'Ancienne clé, lue par aucun code : le taux utilisé est withdrawal_rate_usd.' },
+  hasard_price_per_minute: { label: 'Tarif du Hasard', group: 'hasard', unit: 'tokens/min', hint: 'Débité à chaque minute après les 30 premières secondes.' },
+  hasard_intro_price: { label: 'Forfait de départ du Hasard (30 premières secondes)', group: 'hasard', unit: 'tokens', hint: 'C’est aussi le solde minimum pour lancer le Hasard.' },
+  hasard_female_share_percentage: { label: 'Part des femmes sur le Hasard', group: 'hasard', unit: '%', hint: 'Comptée dans le contrôle anti-perte.' },
   default_call_price_per_minute: { label: 'Tarif de départ', group: 'rates', unit: 'tokens/min', unused: true },
   min_call_price_per_minute: { label: 'Tarif minimum', group: 'rates', unit: 'tokens/min', unused: true },
   max_call_price_per_minute: { label: 'Tarif maximum', group: 'rates', unit: 'tokens/min', unused: true },
@@ -46,10 +52,8 @@ export function configMeta(key: string): ConfigMeta {
  * Ils deviendront modifiables lors d'une étape « facturation » à part.
  */
 export const HARDCODED_PRICES: { label: string; value: string; where: string }[] = [
-  { label: 'Tarif du Hasard', value: '15 tokens/min', where: 'Fonction find_random_match (modifiée à la main en production) et page Hasard' },
-  { label: 'Solde minimum pour lancer le Hasard', value: '3 tokens', where: 'Fonction find_random_match et page Hasard' },
   { label: 'Déblocage d’une conversation', value: '500', where: 'Valeur par défaut de la colonne conversations.unlock_price' },
-  { label: 'Tarif minimum facturé par minute', value: '25 tokens/min', where: 'Fonction de facturation des appels (billing_per_minute)' },
+  { label: 'Tarif minimum facturé pour un appel direct', value: '25 tokens/min', where: 'Fonction de facturation des appels (process_call_billing_tick), appels directs uniquement' },
 ]
 
 /** Lecture d'une saisie numérique (virgule ou point, espaces ignorés) ; NaN si invalide. */

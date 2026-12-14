@@ -722,19 +722,19 @@ BEGIN
     -- Totaux depuis le début et sur la période
     SELECT
         jsonb_build_object(
-            'spent_calls', COALESCE(sum(amount) FILTER (WHERE type LIKE 'call%'), 0),
+            'spent_calls', COALESCE(sum(amount) FILTER (WHERE type LIKE 'call%' OR type LIKE 'hasard%'), 0),
             'spent_gifts', COALESCE(sum(amount) FILTER (WHERE type IN ('gift', 'gift_sent')), 0),
             'spent_unlocks', COALESCE(sum(amount) FILTER (WHERE type = 'unlock'), 0),
-            'earned', COALESCE(sum(payee_earnings) FILTER (WHERE type LIKE 'call%' OR type IN ('gift', 'gift_sent', 'unlock')), 0),
+            'earned', COALESCE(sum(payee_earnings) FILTER (WHERE type LIKE 'call%' OR type LIKE 'hasard%' OR type IN ('gift', 'gift_sent', 'unlock')), 0),
             'admin_added', COALESCE(sum(amount) FILTER (WHERE type = 'admin_credit'), 0),
             'admin_removed', COALESCE(sum(amount) FILTER (WHERE type = 'admin_debit'), 0),
             'bonus', COALESCE(sum(amount) FILTER (WHERE type = 'daily_bonus'), 0)
         ),
         jsonb_build_object(
-            'spent_calls', COALESCE(sum(amount) FILTER (WHERE type LIKE 'call%' AND created_at >= v_start), 0),
+            'spent_calls', COALESCE(sum(amount) FILTER (WHERE (type LIKE 'call%' OR type LIKE 'hasard%') AND created_at >= v_start), 0),
             'spent_gifts', COALESCE(sum(amount) FILTER (WHERE type IN ('gift', 'gift_sent') AND created_at >= v_start), 0),
             'spent_unlocks', COALESCE(sum(amount) FILTER (WHERE type = 'unlock' AND created_at >= v_start), 0),
-            'earned', COALESCE(sum(payee_earnings) FILTER (WHERE (type LIKE 'call%' OR type IN ('gift', 'gift_sent', 'unlock')) AND created_at >= v_start), 0),
+            'earned', COALESCE(sum(payee_earnings) FILTER (WHERE (type LIKE 'call%' OR type LIKE 'hasard%' OR type IN ('gift', 'gift_sent', 'unlock')) AND created_at >= v_start), 0),
             'admin_added', COALESCE(sum(amount) FILTER (WHERE type = 'admin_credit' AND created_at >= v_start), 0),
             'admin_removed', COALESCE(sum(amount) FILTER (WHERE type = 'admin_debit' AND created_at >= v_start), 0),
             'bonus', COALESCE(sum(amount) FILTER (WHERE type = 'daily_bonus' AND created_at >= v_start), 0)
@@ -752,10 +752,10 @@ BEGIN
         SELECT generate_series(v_start, v_today, INTERVAL '1 day') AS d
     ), tx AS (
         SELECT date_trunc('day', t.created_at) AS d,
-               sum(t.amount) FILTER (WHERE t.type LIKE 'call%') AS calls,
+               sum(t.amount) FILTER (WHERE t.type LIKE 'call%' OR t.type LIKE 'hasard%') AS calls,
                sum(t.amount) FILTER (WHERE t.type IN ('gift', 'gift_sent')) AS gifts,
                sum(t.amount) FILTER (WHERE t.type = 'unlock') AS unlocks,
-               sum(t.payee_earnings) FILTER (WHERE t.type LIKE 'call%' OR t.type IN ('gift', 'gift_sent', 'unlock')) AS earned,
+               sum(t.payee_earnings) FILTER (WHERE t.type LIKE 'call%' OR t.type LIKE 'hasard%' OR t.type IN ('gift', 'gift_sent', 'unlock')) AS earned,
                sum(t.amount) FILTER (WHERE t.type = 'admin_credit') AS admin_added
         FROM public.transactions t
         WHERE t.created_at >= v_start
@@ -882,19 +882,21 @@ $$;
 
 -- Contrôle anti-perte : sur chaque token dépensé par un homme, la femme reçoit au plus
 -- (part en %) × taux de retrait ; ce montant doit rester INFÉRIEUR au prix minimum payé pour ce token.
-CREATE OR REPLACE FUNCTION public._pricing_safety(p_call_pct NUMERIC, p_gift_pct NUMERIC, p_rate NUMERIC, p_min_price NUMERIC)
+-- La part retenue est la plus haute des trois : appels directs, cadeaux, appels Hasard.
+DROP FUNCTION IF EXISTS public._pricing_safety(NUMERIC, NUMERIC, NUMERIC, NUMERIC);
+CREATE OR REPLACE FUNCTION public._pricing_safety(p_call_pct NUMERIC, p_gift_pct NUMERIC, p_rate NUMERIC, p_min_price NUMERIC, p_hasard_pct NUMERIC DEFAULT NULL)
 RETURNS JSONB
 LANGUAGE plpgsql
 IMMUTABLE
 AS $$
 DECLARE
-    v_pct NUMERIC := GREATEST(COALESCE(p_call_pct, 0), COALESCE(p_gift_pct, 0));
+    v_pct NUMERIC := GREATEST(COALESCE(p_call_pct, 0), COALESCE(p_gift_pct, 0), COALESCE(p_hasard_pct, 0));
     v_woman NUMERIC;
     v_margin NUMERIC;
 BEGIN
     IF p_rate IS NULL OR p_rate <= 0 OR p_min_price IS NULL OR p_min_price <= 0 THEN
         RETURN jsonb_build_object('evaluable', false, 'safe', true,
-            'call_pct', p_call_pct, 'gift_pct', p_gift_pct, 'rate_usd', p_rate, 'min_price_per_token', p_min_price);
+            'call_pct', p_call_pct, 'gift_pct', p_gift_pct, 'hasard_pct', p_hasard_pct, 'rate_usd', p_rate, 'min_price_per_token', p_min_price);
     END IF;
     v_woman := v_pct / 100.0 * p_rate;
     v_margin := p_min_price - v_woman;
@@ -903,6 +905,7 @@ BEGIN
         'safe', v_margin > 0,
         'call_pct', p_call_pct,
         'gift_pct', p_gift_pct,
+        'hasard_pct', p_hasard_pct,
         'rate_usd', p_rate,
         'min_price_per_token', round(p_min_price, 6),
         'woman_usd_per_token', round(v_woman, 6),
@@ -923,12 +926,13 @@ AS $$
         public._config_numeric('female_share_percentage'),
         public._config_numeric('gift_female_share_percent'),
         public._config_numeric('withdrawal_rate_usd'),
-        public._min_pack_price_per_token());
+        public._min_pack_price_per_token(),
+        public._config_numeric('hasard_female_share_percentage'));
 $$;
 
 REVOKE ALL ON FUNCTION public._is_full_admin() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._min_pack_price_per_token() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public._pricing_safety(NUMERIC, NUMERIC, NUMERIC, NUMERIC) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._pricing_safety(NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._current_pricing_safety() FROM PUBLIC, anon, authenticated;
 
 -- 5.1 Lecture de tous les réglages
@@ -981,6 +985,7 @@ DECLARE
     v_default NUMERIC;
     v_call_pct NUMERIC := public._config_numeric('female_share_percentage');
     v_gift_pct NUMERIC := public._config_numeric('gift_female_share_percent');
+    v_hasard_pct NUMERIC := public._config_numeric('hasard_female_share_percentage');
     v_rate NUMERIC := public._config_numeric('withdrawal_rate_usd');
     v_safety JSONB;
     v_platform_before JSONB;
@@ -1015,7 +1020,7 @@ BEGIN
     IF v_type = 'number' THEN
         v_num := (p_value #>> '{}')::NUMERIC;
 
-        IF p_key IN ('female_share_percentage', 'gift_female_share_percent') THEN
+        IF p_key IN ('female_share_percentage', 'gift_female_share_percent', 'hasard_female_share_percentage') THEN
             IF v_num < 0 OR v_num > 100 THEN
                 RAISE EXCEPTION 'KAREA_INVALID_SETTING' USING DETAIL = 'Un pourcentage doit être compris entre 0 et 100.';
             END IF;
@@ -1040,6 +1045,14 @@ BEGIN
             IF v_num <> trunc(v_num) OR v_num < 0 OR v_num > 3600 THEN
                 RAISE EXCEPTION 'KAREA_INVALID_SETTING' USING DETAIL = 'Nombre de secondes entier, de 0 à 3600.';
             END IF;
+        ELSIF p_key IN ('hasard_price_per_minute', 'hasard_intro_price') THEN
+            IF v_num <> trunc(v_num) OR v_num < 1 OR v_num > 100000 THEN
+                RAISE EXCEPTION 'KAREA_INVALID_SETTING' USING DETAIL = 'Un tarif Hasard en tokens doit être un nombre entier d''au moins 1.';
+            END IF;
+        ELSIF p_key = 'withdrawal_min_tokens' THEN
+            IF v_num <> trunc(v_num) OR v_num < 0 OR v_num > 100000000 THEN
+                RAISE EXCEPTION 'KAREA_INVALID_SETTING' USING DETAIL = 'Nombre entier de tokens, 0 ou plus.';
+            END IF;
         ELSIF p_key = 'report_review_threshold' THEN
             IF v_num <> trunc(v_num) OR v_num < 1 OR v_num > 100 THEN
                 RAISE EXCEPTION 'KAREA_INVALID_SETTING' USING DETAIL = 'Nombre entier de personnes, de 1 à 100.';
@@ -1054,10 +1067,11 @@ BEGIN
 
         IF p_key = 'female_share_percentage' THEN v_call_pct := v_num; END IF;
         IF p_key = 'gift_female_share_percent' THEN v_gift_pct := v_num; END IF;
+        IF p_key = 'hasard_female_share_percentage' THEN v_hasard_pct := v_num; END IF;
         IF p_key = 'withdrawal_rate_usd' THEN v_rate := v_num; END IF;
     END IF;
 
-    v_safety := public._pricing_safety(v_call_pct, v_gift_pct, v_rate, public._min_pack_price_per_token());
+    v_safety := public._pricing_safety(v_call_pct, v_gift_pct, v_rate, public._min_pack_price_per_token(), v_hasard_pct);
 
     IF p_key = 'female_share_percentage' THEN
         SELECT value INTO v_platform_before FROM public.app_config WHERE key = 'platform_share_percentage';
@@ -1079,7 +1093,7 @@ BEGIN
         RAISE EXCEPTION 'KAREA_NO_CHANGE';
     END IF;
     -- Seules les clés qui entrent dans le calcul anti-perte peuvent être refusées pour ce motif
-    IF p_key IN ('female_share_percentage', 'gift_female_share_percent', 'withdrawal_rate_usd')
+    IF p_key IN ('female_share_percentage', 'gift_female_share_percent', 'hasard_female_share_percentage', 'withdrawal_rate_usd')
        AND NOT (v_safety->>'safe')::BOOLEAN THEN
         RAISE EXCEPTION 'KAREA_UNSAFE_PRICING';
     END IF;
@@ -1161,7 +1175,8 @@ BEGIN
         SELECT v_price / p_tokens WHERE COALESCE(p_is_active, TRUE) AND upper(v_currency) = 'USD'
     ) t;
     v_safety := public._pricing_safety(public._config_numeric('female_share_percentage'),
-        public._config_numeric('gift_female_share_percent'), public._config_numeric('withdrawal_rate_usd'), v_min);
+        public._config_numeric('gift_female_share_percent'), public._config_numeric('withdrawal_rate_usd'), v_min,
+        public._config_numeric('hasard_female_share_percentage'));
 
     v_before := CASE WHEN v_old.id IS NULL THEN NULL ELSE jsonb_build_object(
         'tokens', v_old.tokens, 'price', v_old.price, 'is_popular', v_old.is_popular,

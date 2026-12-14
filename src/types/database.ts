@@ -1237,6 +1237,8 @@ export interface PricingSafety {
   safe: boolean
   call_pct: number | null
   gift_pct: number | null
+  /** Part des femmes sur les appels Hasard (app_config.hasard_female_share_percentage) */
+  hasard_pct?: number | null
   rate_usd: number | null
   min_price_per_token: number | null
   woman_usd_per_token?: number

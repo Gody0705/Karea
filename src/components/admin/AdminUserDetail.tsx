@@ -108,6 +108,8 @@ const TRANSACTION_LABELS: Record<string, string> = {
   call_pickup: 'Appel (décroché)',
   call_final_reconcile: 'Appel (régularisation)',
   call_final: 'Appel',
+  hasard_intro: 'Hasard (30 premières secondes)',
+  hasard_minute: 'Hasard',
   gift: 'Cadeau',
   gift_sent: 'Cadeau envoyé',
   gift_received: 'Cadeau reçu',
