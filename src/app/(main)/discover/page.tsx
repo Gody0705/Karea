@@ -30,7 +30,7 @@ import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { VerificationBanner } from '@/components/verification/VerificationBanner'
-import { getVerificationErrorCode, needsVerification } from '@/lib/verification'
+import { getVerificationErrorCode, isListedInGallery, needsVerification } from '@/lib/verification'
 import { fetchCoverPhotoUrls } from '@/lib/photos/profilePhotos'
 import { subscribeAvatarChanges, withAvatar } from '@/lib/photos/avatarSync'
 import { profileHref, rememberOpenedFromDiscover } from '@/lib/profile/navigation'
@@ -215,7 +215,7 @@ export default function DiscoverGalleryPage() {
           .neq('id', user.id)
 
         if (isMounted) {
-          setProfiles(sortProfiles(oppositeProfiles || []))
+          setProfiles(sortProfiles((oppositeProfiles || []).filter(isListedInGallery)))
           setIsLoading(false)
         }
       } catch {
@@ -317,8 +317,8 @@ export default function DiscoverGalleryPage() {
               return
             }
 
-            // Si c'est un profil du genre opposé
-            if (updatedProfile.gender === targetGender) {
+            // Si c'est un profil du genre opposé (une femme non vérifiée en est retirée)
+            if (updatedProfile.gender === targetGender && isListedInGallery(updatedProfile)) {
               setProfiles((prev) => {
                 const exists = prev.some((p) => p.id === updatedProfile.id)
                 const nextList = exists
@@ -331,7 +331,7 @@ export default function DiscoverGalleryPage() {
             }
           } else if (payload.eventType === 'INSERT') {
             const newProfile = payload.new as Profile
-            if (newProfile.gender === targetGender && newProfile.id !== currentUser.id) {
+            if (newProfile.gender === targetGender && newProfile.id !== currentUser.id && isListedInGallery(newProfile)) {
               setProfiles((prev) =>
                 sortProfiles([...prev.filter((p) => p.id !== newProfile.id), newProfile])
               )

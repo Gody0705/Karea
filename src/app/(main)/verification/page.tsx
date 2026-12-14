@@ -13,8 +13,10 @@ import {
   ImagePlus,
   Loader2,
   Lock,
+  MessageCircle,
   RotateCcw,
   Send,
+  ShieldCheck,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
@@ -152,7 +154,8 @@ export default function VerificationSelfiePage() {
   }
 
   const { status, has_photo: hasPhoto, rejection_reason: reason } = verification
-  const canSubmit = (status === 'not_submitted' || status === 'rejected') && hasPhoto
+  const needsAction = status === 'not_submitted' || status === 'rejected'
+  const canSubmit = needsAction && hasPhoto
 
   return (
     <main
@@ -185,9 +188,26 @@ export default function VerificationSelfiePage() {
           />
         )}
 
-        {(status === 'not_submitted' || status === 'rejected') && !hasPhoto && (
-          <div className="space-y-4">
-            <StatusPanel icon={ImagePlus} tone="text-[var(--app-primary)]" title={t('verification.cardTitle')} text={t('verification.needPhoto')} />
+        {/* Pas encore vérifiée : pourquoi, puis les deux étapes (photo de profil, selfie en direct) */}
+        {needsAction && (
+          <section className="p-5 rounded-3xl bg-[var(--app-surface)] border border-[var(--app-border)] shadow-sm space-y-4" data-testid="verification-intro">
+            <div className="space-y-2">
+              <h2 className="flex items-start gap-2 text-lg font-extrabold leading-snug">
+                <ShieldCheck className="w-6 h-6 shrink-0 text-[var(--app-primary)]" />
+                {t('verification.bannerTitle')}
+              </h2>
+              <p className="text-sm leading-relaxed text-[var(--app-text-secondary)]">{t('verification.why')}</p>
+            </div>
+            <ol className="space-y-2">
+              <Step index={1} done={hasPhoto} label={t('verification.stepPhoto')} />
+              <Step index={2} done={false} label={t('verification.stepSelfie')} />
+            </ol>
+          </section>
+        )}
+
+        {needsAction && !hasPhoto && (
+          <div className="space-y-3">
+            <p className="text-sm leading-relaxed text-[var(--app-text-secondary)]">{t('verification.needPhoto')}</p>
             <Link
               href="/profile"
               className="w-full py-3.5 rounded-2xl bg-[var(--app-primary)] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md"
@@ -317,6 +337,30 @@ export default function VerificationSelfiePage() {
           </>
         )}
 
+        {/* En attendant la vérification, la messagerie reste ouverte */}
+        {needsAction && (
+          <div className="space-y-2 text-center">
+            <Link
+              href="/discover"
+              className="w-full py-3 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text-primary)] text-sm font-bold flex items-center justify-center gap-2"
+              data-testid="verification-later"
+            >
+              {t('verification.later')}
+            </Link>
+            <p className="text-[11px] text-[var(--app-text-muted)]">{t('verification.laterHint')}</p>
+          </div>
+        )}
+
+        {status === 'pending' && (
+          <Link
+            href="/messages"
+            className="w-full py-3.5 rounded-2xl bg-[var(--app-primary)] hover:bg-[var(--app-primary-hover)] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md"
+          >
+            <MessageCircle className="w-4 h-4" />
+            {t('verification.goToMessages')}
+          </Link>
+        )}
+
         {(status === 'verified' || status === 'pending') && (
           <Link
             href="/profile"
@@ -328,6 +372,21 @@ export default function VerificationSelfiePage() {
         )}
       </div>
     </main>
+  )
+}
+
+function Step({ index, done, label }: { index: number; done: boolean; label: string }) {
+  return (
+    <li className="flex items-center gap-3 text-sm">
+      <span
+        className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-extrabold ${
+          done ? 'bg-emerald-500/15 text-emerald-500' : 'bg-[var(--app-primary-subtle)] text-[var(--app-primary)]'
+        }`}
+      >
+        {done ? <CheckCircle2 className="w-4 h-4" /> : index}
+      </span>
+      <span className={done ? 'text-[var(--app-text-muted)] line-through' : 'font-semibold text-[var(--app-text-primary)]'}>{label}</span>
+    </li>
   )
 }
 

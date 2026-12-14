@@ -177,9 +177,9 @@ export default function OnboardingPage() {
       }
 
       clearSignupGender()
-      // Genre choisi sur cet écran : une femme découvre ensuite l'écran d'information qui lui est réservé
-      // (si elle l'a choisi avant l'inscription, elle l'a déjà vu juste après ce choix)
-      router.push(gender === 'female' && !choseBeforeSignup ? '/onboarding/women' : '/discover')
+      // Femme : écran d'information qui lui est réservé (si elle ne l'a pas déjà vu en choisissant son genre
+      // avant l'inscription), puis l'écran de vérification par selfie. Homme : directement la galerie.
+      router.push(gender !== 'female' ? '/discover' : choseBeforeSignup ? '/verification' : '/onboarding/women')
       router.refresh()
     } catch {
       setErrorMessage(t('onboarding.saveFailed'))

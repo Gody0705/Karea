@@ -9,6 +9,7 @@ import { fetchAgoraToken } from '@/lib/agora/token'
 import { PresenceProvider } from '@/contexts/PresenceContext'
 import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { AccountGuard } from '@/components/account/AccountGuard'
+import { VerificationApprovedNotice } from '@/components/verification/VerificationApprovedNotice'
 import { PostCallReportPrompt } from '@/components/reports/PostCallReportPrompt'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { Profile, CallSession } from '@/types/database'
@@ -291,6 +292,9 @@ export function MainAppShell({
 
       {/* Compte suspendu / banni / averti par l'équipe */}
       <AccountGuard userId={currentUser?.id ?? null} />
+
+      {/* Femmes : message dès que l'équipe valide le selfie de vérification */}
+      <VerificationApprovedNotice userId={currentUser?.id ?? null} />
 
       {/* Après un appel : proposition de signaler la personne */}
       <PostCallReportPrompt userId={currentUser?.id ?? null} />

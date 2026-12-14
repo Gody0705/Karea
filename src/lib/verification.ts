@@ -15,6 +15,14 @@ export function needsVerification(profile: Pick<Profile, 'gender' | 'is_verified
 }
 
 /**
+ * Galerie : une femme non vérifiée n'y apparaît jamais. La base la masque déjà à tous les hommes,
+ * sauf à ceux avec qui elle a une conversation (pour la messagerie) : on l'écarte aussi dans ce cas.
+ */
+export function isListedInGallery(profile: Pick<Profile, 'gender' | 'is_verified'>) {
+  return !needsVerification(profile)
+}
+
+/**
  * Codes levés par la base (triggers d'appels et de gains) :
  * 'self' = l'utilisatrice elle-même n'est pas vérifiée, 'partner' = l'autre personne ne l'est pas.
  */

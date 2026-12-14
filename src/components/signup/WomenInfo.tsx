@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, ArrowUpRight, Coins, Gift, TrendingUp, Video, Wallet } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Coins, Gift, ShieldCheck, TrendingUp, Video, Wallet } from 'lucide-react'
 import { SignupShell } from '@/components/signup/SignupShell'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { EYEBROW, GRADIENT_TEXT, PRIMARY_BTN, SECONDARY_BTN } from '@/components/brand/styles'
@@ -77,7 +77,8 @@ function LevelMockup() {
 /**
  * Écran d'information réservé aux femmes, affiché juste après le choix « Femme » :
  * - `signup` : choix fait avant l'inscription (genre mémorisé dans le navigateur), on continue vers le formulaire ;
- * - `member` : choix fait après la création du compte (genre déjà vérifié côté serveur), on continue vers la galerie.
+ * - `member` : choix fait après la création du compte (genre déjà vérifié côté serveur), on continue vers
+ *   l'écran de vérification par selfie (obligatoire pour recevoir des appels et gagner).
  */
 export function WomenInfo({ mode = 'signup' }: { mode?: 'signup' | 'member' }) {
   const { t } = useI18n()
@@ -117,6 +118,17 @@ export function WomenInfo({ mode = 'signup' }: { mode?: 'signup' | 'member' }) {
               </li>
             ))}
           </ul>
+
+          {/* Vérification obligatoire : annoncée dès le choix « Femme » */}
+          <div className="mt-8 flex gap-3.5 rounded-2xl border border-[#FE2B72]/30 bg-[#FE2B72]/[0.07] p-4" data-testid="women-verify-notice">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FE2B72]/15 text-[#FF6A98]">
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-sm font-bold text-white">{t('women.verifyTitle')}</h2>
+              <p className="mt-1 text-sm leading-relaxed text-white/60">{t('women.verifyText')}</p>
+            </div>
+          </div>
         </div>
 
         <div className="karea-rise py-6" style={{ animationDelay: '150ms' }}>
@@ -131,7 +143,7 @@ export function WomenInfo({ mode = 'signup' }: { mode?: 'signup' | 'member' }) {
               {t('common.back')}
             </Link>
           )}
-          <Link href={isMember ? '/discover' : '/register'} className={PRIMARY_BTN}>
+          <Link href={isMember ? '/verification' : '/register'} className={PRIMARY_BTN}>
             {t('common.continue')}
             <ArrowRight className="h-5 w-5 rtl:rotate-180" />
           </Link>

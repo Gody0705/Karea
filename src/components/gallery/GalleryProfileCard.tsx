@@ -54,7 +54,8 @@ export const GalleryProfileCard: React.FC<GalleryProfileCardProps> = ({
       : STATUS.offline
   const displayName = profile.first_name || 'Utilisatrice'
   const country = getLocalizedCountry(profile.country, locale, (key) => t(key as MessageKey))
-  // Femme dont le profil n'est pas encore validé : visible dans la galerie, mais pas appelable
+  // Femme dont le profil n'est pas encore validé : retirée de la galerie (base + Discover) ;
+  // garde-fou si une telle carte était quand même affichée : pas d'appel possible
   const isPendingVerification = needsVerification(profile)
   const callLabel = t('gallery.call', { name: displayName })
   const age = profile.birthdate ? calculateAge(profile.birthdate) : null

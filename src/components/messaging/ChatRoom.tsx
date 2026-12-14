@@ -17,6 +17,7 @@ import {
   Sparkles,
   Loader2,
   Coins,
+  Hourglass,
 } from 'lucide-react'
 import type { Profile, Conversation, Message, Gift } from '@/types/database'
 import { GiftDrawer } from '@/components/gifts/GiftDrawer'
@@ -24,7 +25,7 @@ import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { VerifiedBadge } from '@/components/verification/VerifiedBadge'
-import { getVerificationErrorCode } from '@/lib/verification'
+import { getVerificationErrorCode, needsVerification } from '@/lib/verification'
 
 interface ChatRoomProps {
   conversation: Conversation
@@ -83,6 +84,9 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
 
   const isMan = currentUserGender === 'male'
   const isUnlocked = !isMan || conversation.is_unlocked_by_man
+  // Femme non vérifiée : la messagerie reste ouverte, mais ni appel ni cadeau (bloqués aussi par la base)
+  const partnerNotVerified = needsVerification(partner)
+  const canSendGift = isMan && !partnerNotVerified
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
     messagesEndRef.current?.scrollIntoView({ behavior })
@@ -414,8 +418,8 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           </div>
         </div>
 
-        {/* Bouton d'action rapide : Appel vidéo (si homme et partenaire en ligne) */}
-        {isMan && (
+        {/* Bouton d'action rapide : Appel vidéo (si homme ; jamais vers une femme non vérifiée) */}
+        {isMan && !partnerNotVerified && (
           <button
             type="button"
             onClick={() => router.push('/discover')}
@@ -573,6 +577,12 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
 
       {/* Pied de page : RÈGLE ASYMÉTRIQUE DE PAIEMENT / CHAMP DE SAISIE */}
       <footer className="p-3 border-t border-[var(--app-border)] bg-[var(--app-nav-bg)] backdrop-blur-xl shrink-0 safe-area-bottom">
+        {isMan && partnerNotVerified && (
+          <p className="mb-2 flex items-start gap-1.5 px-1 text-start text-[11px] font-semibold leading-snug text-amber-500" data-testid="chat-partner-not-verified">
+            <Hourglass className="w-3.5 h-3.5 shrink-0 mt-px" />
+            {t('verification.partnerNotVerifiedChat')}
+          </p>
+        )}
         {!isUnlocked ? (
           /* ÉTAT BLOQUÉ : L'homme doit débloquer pour écrire */
           <div className="p-3.5 rounded-2xl bg-[var(--app-surface)] border border-amber-500/30 text-center space-y-3 shadow-xl">
@@ -606,7 +616,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
             </button>
 
             {/* Bouton cadeau accessible même si la discussion n'est pas encore débloquée */}
-            {isMan && (
+            {canSendGift && (
               <button
                 type="button"
                 onClick={() => setIsGiftDrawerOpen(true)}
@@ -655,14 +665,18 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
             {/* Bouton icône cadeau 🎁 SOUS la zone de texte, à gauche (visible UNIQUEMENT pour l'homme, MASQUÉ pour la femme) */}
             {isMan && (
               <div className="flex items-center justify-between px-1">
-                <button
-                  type="button"
-                  onClick={() => setIsGiftDrawerOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-rose-500/20 border border-amber-500/40 text-amber-400 hover:border-amber-400 text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer group"
-                >
-                  <span className="text-base group-hover:scale-125 transition-transform">🎁</span>
-                  <span>Envoyer un cadeau</span>
-                </button>
+                {canSendGift ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsGiftDrawerOpen(true)}
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-rose-500/20 border border-amber-500/40 text-amber-400 hover:border-amber-400 text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer group"
+                  >
+                    <span className="text-base group-hover:scale-125 transition-transform">🎁</span>
+                    <span>Envoyer un cadeau</span>
+                  </button>
+                ) : (
+                  <span />
+                )}
 
                 <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--app-text-secondary)] bg-[var(--app-surface)] px-2.5 py-1 rounded-full border border-[var(--app-border)] shadow-sm">
                   <Coins className="w-3.5 h-3.5 text-amber-400" />
