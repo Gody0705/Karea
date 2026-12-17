@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Camera, ChevronRight, Clock, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { useMyVerification } from '@/lib/hooks/useMyVerification'
-import { verificationReason } from '@/lib/verification'
+import { pendingVerificationText, verificationReason } from '@/lib/verification'
 
 /**
  * Bandeau des femmes non vérifiées (jamais affiché aux hommes : `applicable` = false pour eux).
@@ -53,7 +53,7 @@ export function VerificationBanner({ className = '' }: { className?: string }) {
       </p>
 
       <p className="text-xs leading-relaxed text-[var(--app-text-secondary)]">
-        {isPending ? t('verification.pendingText') : isRejected ? t('verification.bannerRejected') : t('verification.why')}
+        {isPending ? pendingVerificationText(verification, t) : isRejected ? t('verification.bannerRejected') : t('verification.why')}
       </p>
 
       {isRejected && reason && (

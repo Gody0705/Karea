@@ -4,9 +4,9 @@
  *
  * Étapes : la base autorise l'analyse (interrupteur, demande en attente, limite sur 24 h), le serveur
  * télécharge le selfie et la photo de profil depuis Supabase Storage, les convertit en JPEG
- * (Rekognition refuse le WebP), puis appelle DetectFaces et CompareFaces en envoyant les images
- * directement (ni S3, ni collection de visages). Il transmet les mesures à la base, qui décide
- * avec le seuil lu dans app_config.
+ * (Rekognition refuse le WebP), puis appelle DetectFaces (nombre de visages et genre estimé) et
+ * CompareFaces en envoyant les images directement (ni S3, ni collection de visages). Il transmet
+ * les mesures à la base, qui décide avec les seuils lus dans app_config (ressemblance et genre).
  *
  * Toute panne (clés absentes, Amazon indisponible, quota, image illisible) laisse la demande
  * « En attente » pour la vérification manuelle : cette fonction ne lève jamais d'erreur.
@@ -28,9 +28,13 @@ const MAX_DOWNLOAD_BYTES = 15 * 1024 * 1024
 const MAX_SIDE = 1600
 
 type Failure = 'service_error' | 'no_profile_photo'
+type DetectedGender = 'Male' | 'Female'
 
 interface Measures {
   selfieFaces?: number
+  /** Genre estimé par Amazon sur le selfie (un seul visage) et sa confiance en % */
+  gender?: DetectedGender | null
+  genderConfidence?: number | null
   similarity?: number | null
   profileFaces?: number | null
   failure?: Failure
@@ -115,11 +119,18 @@ async function measure(
   }
 
   let selfieFaces: number
+  let face: { gender: DetectedGender | null; genderConfidence: number | null }
   try {
-    const detected = await rekognition.send(new DetectFacesCommand({ Image: { Bytes: selfie } }), {
+    // Attributes ALL : le genre estimé n'est renvoyé qu'avec les attributs complets
+    const detected = await rekognition.send(new DetectFacesCommand({ Image: { Bytes: selfie }, Attributes: ['ALL'] }), {
       abortSignal: AbortSignal.timeout(AWS_TIMEOUT_MS),
     })
     selfieFaces = detected.FaceDetails?.length ?? 0
+    const gender = detected.FaceDetails?.[0]?.Gender
+    face = {
+      gender: gender?.Value === 'Male' || gender?.Value === 'Female' ? gender.Value : null,
+      genderConfidence: typeof gender?.Confidence === 'number' ? Math.min(100, Math.max(0, gender.Confidence)) : null,
+    }
   } catch (err) {
     return { failure: 'service_error', error: `DetectFaces: ${describeError(err)}` }
   }
@@ -127,13 +138,17 @@ async function measure(
   // Aucun visage ou plusieurs : inutile de comparer, la base refuse avec un motif clair
   if (selfieFaces !== 1) return { selfieFaces }
 
-  if (!profile) return { selfieFaces, failure: 'no_profile_photo', error: 'photo de profil absente ou externe' }
+  // Le genre est toujours transmis : c'est la base qui applique le seuil gender_male_block_threshold.
+  // La comparaison a lieu quand même, pour que l'admin ait aussi le score de ressemblance.
+  const detectedFace = { selfieFaces, ...face }
+
+  if (!profile) return { ...detectedFace, failure: 'no_profile_photo', error: 'photo de profil absente ou externe' }
 
   let profileJpeg: Buffer
   try {
     profileJpeg = await toJpeg(await download(admin, profile.bucket, profile.path))
   } catch (err) {
-    return { selfieFaces, failure: 'no_profile_photo', error: `photo de profil: ${describeError(err)}` }
+    return { ...detectedFace, failure: 'no_profile_photo', error: `photo de profil: ${describeError(err)}` }
   }
 
   try {
@@ -149,12 +164,12 @@ async function measure(
     const matches = compared.FaceMatches ?? []
     const similarity = matches.length ? Math.max(...matches.map((m) => m.Similarity ?? 0)) : null
     return {
-      selfieFaces,
+      ...detectedFace,
       similarity: similarity === null ? null : Math.min(100, Math.max(0, similarity)),
       profileFaces: matches.length + (compared.UnmatchedFaces?.length ?? 0),
     }
   } catch (err) {
-    return { selfieFaces, failure: 'service_error', error: `CompareFaces: ${describeError(err)}` }
+    return { ...detectedFace, failure: 'service_error', error: `CompareFaces: ${describeError(err)}` }
   }
 }
 
@@ -193,6 +208,8 @@ export async function runAutoVerification(userId: string): Promise<AutoVerificat
       p_profile_faces: measures.profileFaces ?? null,
       p_failure: measures.failure ?? null,
       p_error: measures.error ?? null,
+      p_gender: measures.gender ?? null,
+      p_gender_confidence: measures.genderConfidence ?? null,
     })
     if (finishError || !finish) {
       console.error('[auto-verification] Enregistrement impossible :', finishError?.message)

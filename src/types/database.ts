@@ -696,6 +696,9 @@ export interface Database {
           p_profile_faces?: number | null
           p_failure?: 'service_error' | 'no_profile_photo' | null
           p_error?: string | null
+          // Genre estimé par Amazon sur le selfie (supabase/sql/verification_genre_selfie.sql)
+          p_gender?: 'Male' | 'Female' | null
+          p_gender_confidence?: number | null
         }
         Returns: { result: string; status?: 'pending' | 'verified' | 'rejected' | 'not_submitted'; similarity?: number | null; outcome?: string }
       }
@@ -907,7 +910,8 @@ export interface MyVerification {
   has_photo: boolean
 }
 
-export type VerificationReasonCode = 'no_face' | 'multiple_faces' | 'profile_photo_changed'
+/** Motif d'un refus automatique, ou 'manual_review' : demande en attente d'un contrôle manuel (message neutre) */
+export type VerificationReasonCode = 'no_face' | 'multiple_faces' | 'profile_photo_changed' | 'manual_review'
 
 export interface PendingVerification {
   user_id: string
@@ -1153,6 +1157,10 @@ export interface AdminVerificationRow extends PendingVerification {
   attempts_24h?: number
   max_attempts?: number
   recent_attempts?: AutoVerificationAttempt[]
+  // Contrôle du genre (supabase/sql/verification_genre_selfie.sql)
+  gender_value?: 'Male' | 'Female' | null
+  gender_confidence?: number | null
+  gender_threshold?: number | null
 }
 
 /** Résultat d'une analyse automatique (Amazon Rekognition) */
@@ -1170,6 +1178,8 @@ export type AutoVerificationOutcome =
   | 'disabled'
   | 'profile_photo_changed'
   | 'superseded'
+  | 'gender_male'
+  | 'gender_uncertain'
 
 export interface AutoVerificationAttempt {
   created_at: string
@@ -1177,6 +1187,8 @@ export interface AutoVerificationAttempt {
   similarity?: number
   threshold?: number
   selfie_faces?: number
+  gender?: 'Male' | 'Female'
+  gender_confidence?: number
   error?: string
 }
 

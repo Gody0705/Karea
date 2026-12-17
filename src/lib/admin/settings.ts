@@ -48,6 +48,7 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
   min_precall_seconds_required: { label: 'Solde minimum avant un appel', group: 'rates', unit: 'secondes', unused: true },
   auto_verification_enabled: { label: 'Vérification automatique activée', group: 'verification', hint: 'Non : tous les selfies attendent une décision manuelle dans Vérifications.' },
   face_match_threshold: { label: 'Seuil de ressemblance', group: 'verification', unit: '%', min: 1, max: 100, hint: 'À partir de ce score, le profil est validé automatiquement. En dessous, la demande attend votre décision.' },
+  gender_male_block_threshold: { label: 'Seuil de détection masculine', group: 'verification', unit: '%', min: 1, max: 100, hint: 'Si Amazon détecte un visage masculin avec au moins cette confiance, ou si le genre est incertain (confiance plus basse), la demande attend votre décision.' },
   auto_verification_max_attempts: { label: 'Tentatives automatiques par 24 heures', group: 'verification', unit: 'tentatives', min: 1, max: 20, integer: true, hint: 'Par femme. Au-delà, la demande passe en vérification manuelle.' },
   report_review_threshold: { label: 'Seuil « À étudier »', group: 'moderation', unit: 'personnes', hint: 'Nombre de personnes différentes qui signalent un membre (signalements rejetés exclus).' },
   message_retention_days: { label: 'Conservation des messages', group: 'moderation', unit: 'jours', hint: 'Les conversations signalées sont gardées jusqu’au traitement.' },

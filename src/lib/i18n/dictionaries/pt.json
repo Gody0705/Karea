@@ -228,7 +228,8 @@
     "reasonNoFace": "Nenhum rosto foi detectado na sua selfie. Tire de novo de frente, com boa luz e com o rosto inteiro dentro do oval.",
     "reasonMultipleFaces": "Vários rostos foram detectados na sua selfie. Tire de novo estando sozinha na foto.",
     "reasonPhotoChanged": "Você mudou sua foto de perfil: tire uma nova selfie para confirmar que é você mesma.",
-    "reverifyTitle": "Nova foto: verifique seu perfil de novo"
+    "reverifyTitle": "Nova foto: verifique seu perfil de novo",
+    "manualReviewText": "Sua verificação precisa de uma revisão manual da nossa equipe. Avisaremos você assim que for aprovada. Enquanto isso, você já pode enviar mensagens."
   },
   "admin": {
     "title": "Verificações de perfis",

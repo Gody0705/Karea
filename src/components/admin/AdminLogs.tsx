@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import {
   AUTO_RESULT_LABELS,
+  DETECTED_GENDER_LABELS,
   LOG_ACTION_LABELS,
   REPORT_DECISION_LABELS,
   REPORT_REASON_LABELS,
@@ -112,6 +113,11 @@ function summary(log: AdminLogRow): string | null {
     case 'auto_verification': {
       // Le résultat est déjà dans le motif ; on le rappelle seulement s'il manque
       const parts = log.reason ? [] : [AUTO_RESULT_LABELS[String(d.outcome)] ?? String(d.outcome ?? '')]
+      if (d.gender_confidence !== undefined) {
+        const gender = d.gender !== undefined ? `${DETECTED_GENDER_LABELS[String(d.gender)] ?? String(d.gender)} ` : ''
+        const seuil = d.gender_threshold !== undefined ? ` (seuil ${formatPercent(Number(d.gender_threshold))})` : ''
+        parts.push(`genre détecté : ${gender}${formatPercent(Number(d.gender_confidence))}${seuil}`)
+      }
       if (d.similarity !== undefined) parts.push(`ressemblance ${formatPercent(Number(d.similarity))} (seuil ${formatPercent(Number(d.threshold))})`)
       if (d.attempts_24h !== undefined) parts.push(`${d.attempts_24h} tentative(s) sur 24 h`)
       if (d.error) parts.push(`erreur : ${String(d.error)}`)

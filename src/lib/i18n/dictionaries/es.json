@@ -228,7 +228,8 @@
     "reasonNoFace": "No se ha detectado ninguna cara en tu selfie. Hazlo de nuevo de frente, con buena luz y con toda la cara dentro del óvalo.",
     "reasonMultipleFaces": "Se han detectado varias caras en tu selfie. Hazlo de nuevo estando sola en la foto.",
     "reasonPhotoChanged": "Has cambiado tu foto de perfil: hazte un nuevo selfie para confirmar que eres tú.",
-    "reverifyTitle": "Nueva foto: vuelve a verificar tu perfil"
+    "reverifyTitle": "Nueva foto: vuelve a verificar tu perfil",
+    "manualReviewText": "Tu verificación necesita una revisión manual de nuestro equipo. Te avisaremos en cuanto se apruebe. Mientras tanto, ya puedes enviar mensajes."
   },
   "admin": {
     "title": "Verificaciones de perfiles",

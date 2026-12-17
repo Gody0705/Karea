@@ -131,6 +131,14 @@ export const AUTO_RESULT_LABELS: Record<string, string> = {
   disabled: 'À vérifier : vérification automatique désactivée',
   profile_photo_changed: 'Photo de profil changée après la validation',
   superseded: 'Décision manuelle prise pendant l’analyse',
+  gender_male: 'À vérifier : visage détecté comme masculin',
+  gender_uncertain: 'À vérifier : genre incertain',
+}
+
+/** Genre estimé par Amazon sur le selfie */
+export const DETECTED_GENDER_LABELS: Record<string, string> = {
+  Male: 'masculin',
+  Female: 'féminin',
 }
 
 /** Score de ressemblance (« 87,5 % ») */

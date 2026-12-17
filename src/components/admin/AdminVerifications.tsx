@@ -8,7 +8,7 @@ import { fetchGalleryPhotos, isProfilePhoto, type GalleryPhoto } from '@/lib/pho
 import { getSelfieSignedUrl } from '@/lib/verification'
 import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { calculateAge } from '@/lib/utils/age'
-import { AUTO_RESULT_LABELS, adminErrorMessage, countryName, formatDateTime, formatPercent } from '@/lib/admin/format'
+import { AUTO_RESULT_LABELS, DETECTED_GENDER_LABELS, adminErrorMessage, countryName, formatDateTime, formatPercent } from '@/lib/admin/format'
 import type { AdminVerificationRow } from '@/types/database'
 import { Badge, BTN_GHOST, CARD, EmptyState, ErrorBox, INPUT, PageHeader, Toast } from './ui'
 
@@ -380,10 +380,12 @@ function AutoCheck({ item, loadedAt }: { item: AdminVerificationRow; loadedAt: n
     item.auto_result === 'running' && item.auto_checked_at !== null && item.auto_checked_at !== undefined
       ? loadedAt - new Date(item.auto_checked_at).getTime() > STALE_ANALYSIS_MS
       : false
+  const genderFlagged = item.auto_result === 'gender_male' || item.auto_result === 'gender_uncertain'
+  const hasGender = (item.gender_value ?? null) !== null || (item.gender_confidence ?? null) !== null
   const result = item.auto_result
     ? stale
       ? 'Analyse interrompue : à vérifier manuellement'
-      : (AUTO_RESULT_LABELS[item.auto_result] ?? item.auto_result)
+      : `${AUTO_RESULT_LABELS[item.auto_result] ?? item.auto_result}${genderFlagged && hasGender ? ` (${formatPercent(item.gender_confidence)})` : ''}`
     : 'Aucune analyse automatique pour ce selfie'
   const hasScore = item.similarity !== null && item.similarity !== undefined
   const passes = hasScore && item.auto_threshold !== null && item.auto_threshold !== undefined && Number(item.similarity) >= Number(item.auto_threshold)
@@ -425,6 +427,16 @@ function AutoCheck({ item, loadedAt }: { item: AdminVerificationRow; loadedAt: n
           <b className={hasScore ? (passes ? 'text-emerald-300' : 'text-amber-300') : 'text-white/60'}>{formatPercent(item.similarity)}</b>
           {item.auto_threshold !== null && item.auto_threshold !== undefined && <> (seuil {formatPercent(item.auto_threshold)})</>}
         </span>
+        {hasGender && (
+          <span data-testid="admin-verification-gender">
+            Genre détecté :{' '}
+            <b className={genderFlagged ? 'text-amber-300' : 'text-emerald-300'}>
+              {item.gender_value ? `${DETECTED_GENDER_LABELS[item.gender_value] ?? item.gender_value} ` : ''}
+              {formatPercent(item.gender_confidence)}
+            </b>
+            {item.gender_threshold !== null && item.gender_threshold !== undefined && <> (seuil {formatPercent(item.gender_threshold)})</>}
+          </span>
+        )}
         {item.auto_checked_at && <span>Analysé le {formatDateTime(item.auto_checked_at)}</span>}
         {item.attempts_24h !== undefined && (
           <span>
@@ -442,6 +454,11 @@ function AutoCheck({ item, loadedAt }: { item: AdminVerificationRow; loadedAt: n
                 <span className="text-white/40">{formatDateTime(attempt.created_at)}</span>
                 <span>{AUTO_RESULT_LABELS[attempt.outcome] ?? attempt.outcome}</span>
                 {attempt.similarity !== undefined && <span>· {formatPercent(attempt.similarity)}</span>}
+                {attempt.gender !== undefined && (
+                  <span>
+                    · {DETECTED_GENDER_LABELS[attempt.gender] ?? attempt.gender} {formatPercent(attempt.gender_confidence)}
+                  </span>
+                )}
                 {attempt.error && <span className="break-all text-red-300/80">· {attempt.error}</span>}
               </li>
             ))}

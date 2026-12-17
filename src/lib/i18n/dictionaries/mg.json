@@ -228,7 +228,8 @@
     "reasonNoFace": "Tsy nisy tarehy hita tamin’ny selfie-nao. Avereno alaina mijery ny fakantsary, amin’ny hazavana tsara, ary ao anatin’ny boribory ny tarehinao manontolo.",
     "reasonMultipleFaces": "Tarehy maromaro no hita tamin’ny selfie-nao. Avereno alaina ka ianao irery ihany no eo amin’ny sary.",
     "reasonPhotoChanged": "Nanova ny sarinao eo amin’ny mombamomba anao ianao: makà selfie vaovao hanamafisana fa ianao tokoa izany.",
-    "reverifyTitle": "Sary vaovao: avereno hamarinina ny mombamomba anao"
+    "reverifyTitle": "Sary vaovao: avereno hamarinina ny mombamomba anao",
+    "manualReviewText": "Mila hamarinin’ny ekipanay manokana ny mombamomba anao. Hampahafantarinay anao raha vao voamarina izy. Mandritra izany, efa afaka mandefa hafatra ianao."
   },
   "admin": {
     "title": "Fanamarinana ny mombamomba",

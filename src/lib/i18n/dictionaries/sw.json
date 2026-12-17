@@ -228,7 +228,8 @@
     "reasonNoFace": "Hakuna uso uliogunduliwa kwenye selfie yako. Ipige tena ukiangalia kamera, kwenye mwanga mzuri, uso wako wote ukiwa ndani ya duara.",
     "reasonMultipleFaces": "Nyuso kadhaa zimegunduliwa kwenye selfie yako. Ipige tena ukiwa peke yako kwenye picha.",
     "reasonPhotoChanged": "Umebadilisha picha yako ya wasifu: piga selfie mpya kuthibitisha kwamba ni wewe kweli.",
-    "reverifyTitle": "Picha mpya: thibitisha wasifu wako tena"
+    "reverifyTitle": "Picha mpya: thibitisha wasifu wako tena",
+    "manualReviewText": "Uthibitishaji wako unahitaji kukaguliwa na timu yetu. Tutakujulisha mara utakapoidhinishwa. Kwa sasa, tayari unaweza kutuma ujumbe."
   },
   "admin": {
     "title": "Uthibitishaji wa wasifu",

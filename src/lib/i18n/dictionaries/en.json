@@ -228,7 +228,8 @@
     "reasonNoFace": "No face was detected in your selfie. Take it again facing the camera, in good light, with your whole face inside the oval.",
     "reasonMultipleFaces": "Several faces were detected in your selfie. Take it again with only you in the picture.",
     "reasonPhotoChanged": "You changed your profile photo: take a new selfie to confirm it’s really you.",
-    "reverifyTitle": "New photo: verify your profile again"
+    "reverifyTitle": "New photo: verify your profile again",
+    "manualReviewText": "Your verification needs a manual check by our team. We’ll let you know as soon as it’s approved. In the meantime, you can already send messages."
   },
   "admin": {
     "title": "Profile verifications",

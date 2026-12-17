@@ -11,6 +11,15 @@ const REASON_KEYS: Record<VerificationReasonCode, MessageKey> = {
   no_face: 'verification.reasonNoFace',
   multiple_faces: 'verification.reasonMultipleFaces',
   profile_photo_changed: 'verification.reasonPhotoChanged',
+  manual_review: 'verification.manualReviewText',
+}
+
+/**
+ * Texte d'une demande en attente : message neutre quand elle nécessite un contrôle manuel
+ * (la raison n'est jamais montrée à la membre), sinon le texte habituel.
+ */
+export function pendingVerificationText(verification: Pick<MyVerification, 'reason_code'>, t: (key: MessageKey) => string) {
+  return verification.reason_code === 'manual_review' ? t('verification.manualReviewText') : t('verification.pendingText')
 }
 
 /** Motif à afficher : traduit pour un refus automatique, texte de l'admin pour un refus manuel. */

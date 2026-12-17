@@ -21,7 +21,7 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { useMyVerification } from '@/lib/hooks/useMyVerification'
-import { requestAutoVerification, submitVerificationSelfie, verificationReason } from '@/lib/verification'
+import { pendingVerificationText, requestAutoVerification, submitVerificationSelfie, verificationReason } from '@/lib/verification'
 import type { MessageKey } from '@/lib/i18n/translate'
 
 type CameraState = 'idle' | 'starting' | 'live' | 'captured'
@@ -204,7 +204,7 @@ export default function VerificationSelfiePage() {
             icon={justSubmitted ? CheckCircle2 : Clock}
             tone={justSubmitted ? 'text-emerald-500' : 'text-amber-500'}
             title={justSubmitted ? t('verification.submittedTitle') : t('verification.status.pending')}
-            text={t('verification.pendingText')}
+            text={pendingVerificationText(verification, t)}
           />
         )}
 
