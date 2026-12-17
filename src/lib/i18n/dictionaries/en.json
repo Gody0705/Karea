@@ -75,7 +75,7 @@
     "giftReceived": "Gift received",
     "finePrint": "Your share, withdrawals and eligible countries are detailed in the app and in our <terms>Terms of use</terms>.",
     "verifyTitle": "Verify your profile to receive calls and earn",
-    "verifyText": "You’ll take a live selfie with your camera, seen only by our team: it’s what keeps every member safe and confident."
+    "verifyText": "You’ll take a live selfie with your camera, compared with your profile photo: it’s what keeps every member safe and confident."
   },
   "auth": {
     "orEmail": "or with your email",
@@ -192,7 +192,7 @@
     "partnerUnavailable": "This profile can't receive video calls yet.",
     "giftUnavailable": "This profile can't receive gifts yet.",
     "pageTitle": "Verification selfie",
-    "pageSubtitle": "A live photo of your face, seen only by the Karea team. It never appears on your profile.",
+    "pageSubtitle": "A live photo of your face, compared with your profile photo. It never appears on your profile.",
     "tipsTitle": "For your selfie to be accepted:",
     "tipLook": "Look straight at the camera",
     "tipLight": "Make sure your face is well lit",
@@ -209,7 +209,7 @@
     "submitError": "Sending failed. Please try again.",
     "submittedTitle": "Selfie sent!",
     "backToProfile": "Back to my profile",
-    "privacyNote": "Your selfie is stored privately and is only seen by our verification team.",
+    "privacyNote": "Your selfie is stored privately. It is automatically compared with your profile photo and, if needed, checked by our team.",
     "bannerTitle": "Verify your profile to receive calls and earn",
     "why": "It’s about safety and trust: members know you really are the person in your photos.",
     "bannerPendingTitle": "Verification in progress",
@@ -222,7 +222,13 @@
     "partnerNotVerifiedChat": "Profile not verified yet: calls and gifts are unavailable for now.",
     "approvedTitle": "Your profile is verified!",
     "approvedText": "You now appear in the gallery and in Random mode: you can receive calls and gifts, and earn.",
-    "approvedCta": "Great!"
+    "approvedCta": "Great!",
+    "autoCheckingTitle": "Checking your selfie…",
+    "autoCheckingText": "We’re comparing your selfie with your profile photo. This only takes a few seconds.",
+    "reasonNoFace": "No face was detected in your selfie. Take it again facing the camera, in good light, with your whole face inside the oval.",
+    "reasonMultipleFaces": "Several faces were detected in your selfie. Take it again with only you in the picture.",
+    "reasonPhotoChanged": "You changed your profile photo: take a new selfie to confirm it’s really you.",
+    "reverifyTitle": "New photo: verify your profile again"
   },
   "admin": {
     "title": "Profile verifications",

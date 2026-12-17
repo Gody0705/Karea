@@ -75,7 +75,7 @@
     "giftReceived": "Nahazo fanomezana",
     "finePrint": "Ny anjaranao, ny fakana vola ary ireo firenena voakasika dia voazava tsara ao amin'ny rindranasa sy ao amin'ny <terms>Fepetra fampiasana</terms>.",
     "verifyTitle": "Hamarino ny mombamomba anao mba handray antso sy hahazo vola",
-    "verifyText": "Haka selfie mivantana amin’ny fakantsarinao ianao, ny ekipanay ihany no mahita azy: izany no miantoka ny fiarovana sy ny fifampitokisan’ny mpikambana rehetra."
+    "verifyText": "Haka selfie mivantana amin’ny fakantsarinao ianao, ampitahaina amin’ny sarinao eo amin’ny mombamomba anao: izany no miantoka ny fiarovana sy ny fifampitokisan’ny mpikambana rehetra."
   },
   "auth": {
     "orEmail": "na amin'ny mailakao",
@@ -192,7 +192,7 @@
     "partnerUnavailable": "Mbola tsy afaka mandray antso video ity mombamomba ity.",
     "giftUnavailable": "Mbola tsy afaka mandray fanomezana ity mombamomba ity.",
     "pageTitle": "Selfie fanamarinana",
-    "pageSubtitle": "Sarin'ny tavanao alaina mivantana, ny ekipan'i Karea ihany no mahita azy. Tsy miseho mihitsy eo amin'ny mombamomba anao izy.",
+    "pageSubtitle": "Sarin’ny tavanao alaina mivantana, ampitahaina amin’ny sarinao eo amin’ny mombamomba anao. Tsy miseho mihitsy eo amin’ny mombamomba anao izy.",
     "tipsTitle": "Mba hekena ny selfie-nao:",
     "tipLook": "Mijery mivantana ny fakan-tsary",
     "tipLight": "Mazava tsara ny tavanao",
@@ -209,7 +209,7 @@
     "submitError": "Tsy lasa ny fandefasana. Andramo indray.",
     "submittedTitle": "Lasa ny selfie!",
     "backToProfile": "Hiverina amin'ny mombamomba ahy",
-    "privacyNote": "Voatahiry an-tsokosoko ny selfie-nao ary ny ekipa mpanamarina ihany no mahita azy.",
+    "privacyNote": "Voatahiry an-tsokosoko ny selfie-nao. Ampitahaina ho azy amin’ny sarinao eo amin’ny mombamomba anao izy ary, raha ilaina, hamarinin’ny ekipanay.",
     "bannerTitle": "Hamarino ny mombamomba anao mba handray antso sy hahazo vola",
     "why": "Resaka fiarovana sy fifampitokisana izany: fantatry ny mpikambana fa ianao tokoa no olona eo amin’ny sarinao.",
     "bannerPendingTitle": "Eo am-panamarinana",
@@ -222,7 +222,13 @@
     "partnerNotVerifiedChat": "Mbola tsy voamarina ity mombamomba ity: tsy azo atao aloha ny antso sy ny fanomezana.",
     "approvedTitle": "Voamarina ny mombamomba anao!",
     "approvedText": "Hita ao amin’ny galeria sy amin’ny fomba kisendrasendra ianao izao: afaka mandray antso sy fanomezana ianao, ary mahazo vola.",
-    "approvedCta": "Tsara!"
+    "approvedCta": "Tsara!",
+    "autoCheckingTitle": "Eo am-panamarinana…",
+    "autoCheckingText": "Ampitahainay amin’ny sarinao eo amin’ny mombamomba anao ny selfie-nao. Segondra vitsy monja no ilana izany.",
+    "reasonNoFace": "Tsy nisy tarehy hita tamin’ny selfie-nao. Avereno alaina mijery ny fakantsary, amin’ny hazavana tsara, ary ao anatin’ny boribory ny tarehinao manontolo.",
+    "reasonMultipleFaces": "Tarehy maromaro no hita tamin’ny selfie-nao. Avereno alaina ka ianao irery ihany no eo amin’ny sary.",
+    "reasonPhotoChanged": "Nanova ny sarinao eo amin’ny mombamomba anao ianao: makà selfie vaovao hanamafisana fa ianao tokoa izany.",
+    "reverifyTitle": "Sary vaovao: avereno hamarinina ny mombamomba anao"
   },
   "admin": {
     "title": "Fanamarinana ny mombamomba",

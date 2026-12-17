@@ -235,6 +235,9 @@ function ConfigEditor({ row, onDone, onClose }: { row: ConfigRow; onDone: (m: st
   if (type === 'number') {
     const n = parseNumberInput(text)
     if (Number.isNaN(n)) invalid = 'Saisissez un nombre (ex. 40 ou 0.0038).'
+    else if (meta.integer && !Number.isInteger(n)) invalid = 'Saisissez un nombre entier.'
+    else if ((meta.min !== undefined && n < meta.min) || (meta.max !== undefined && n > meta.max))
+      invalid = `Valeur autorisée : de ${meta.min ?? '…'} à ${meta.max ?? '…'}${meta.unit ? ` ${meta.unit}` : ''}.`
     else value = n
   } else if (type === 'boolean') value = text === 'true'
   else if (type === 'object' || type === 'array') {

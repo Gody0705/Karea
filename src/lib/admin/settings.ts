@@ -1,6 +1,6 @@
 /** Réglages de l'admin : libellés lisibles des clés de app_config et tarifs encore écrits dans le code. */
 
-export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'moderation' | 'bonus' | 'other'
+export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'verification' | 'moderation' | 'bonus' | 'other'
 
 export interface ConfigMeta {
   label: string
@@ -11,12 +11,21 @@ export interface ConfigMeta {
   derived?: boolean
   /** Présente dans app_config mais lue par aucun code pour l'instant */
   unused?: boolean
+  /** Bornes contrôlées dès la saisie (la base les contrôle aussi) */
+  min?: number
+  max?: number
+  integer?: boolean
 }
 
 export const CONFIG_GROUPS: { key: ConfigGroup; title: string; description?: string }[] = [
   { key: 'share', title: 'Partage des gains et retrait', description: 'Lus par les appels, les cadeaux et la page Retrait des femmes.' },
   { key: 'hasard', title: 'Appels Hasard', description: 'Lus par la facturation des appels Hasard (process_call_billing_tick) : une modification s’applique aux appels suivants.' },
   { key: 'rates', title: 'Tarifs par minute', description: 'Prévus pour les niveaux des femmes : aucun code ne lit encore ces valeurs.' },
+  {
+    key: 'verification',
+    title: 'Vérification automatique des selfies',
+    description: 'Amazon Rekognition compare le selfie à la photo de profil. Les cas douteux restent dans Vérifications pour une décision manuelle.',
+  },
   { key: 'moderation', title: 'Modération' },
   { key: 'bonus', title: 'Bonus quotidien' },
   { key: 'other', title: 'Autres réglages' },
@@ -37,6 +46,9 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
   max_call_price_per_minute: { label: 'Tarif maximum', group: 'rates', unit: 'tokens/min', unused: true },
   call_price_step: { label: 'Palier entre deux tarifs', group: 'rates', unit: 'tokens/min', unused: true },
   min_precall_seconds_required: { label: 'Solde minimum avant un appel', group: 'rates', unit: 'secondes', unused: true },
+  auto_verification_enabled: { label: 'Vérification automatique activée', group: 'verification', hint: 'Non : tous les selfies attendent une décision manuelle dans Vérifications.' },
+  face_match_threshold: { label: 'Seuil de ressemblance', group: 'verification', unit: '%', min: 1, max: 100, hint: 'À partir de ce score, le profil est validé automatiquement. En dessous, la demande attend votre décision.' },
+  auto_verification_max_attempts: { label: 'Tentatives automatiques par 24 heures', group: 'verification', unit: 'tentatives', min: 1, max: 20, integer: true, hint: 'Par femme. Au-delà, la demande passe en vérification manuelle.' },
   report_review_threshold: { label: 'Seuil « À étudier »', group: 'moderation', unit: 'personnes', hint: 'Nombre de personnes différentes qui signalent un membre (signalements rejetés exclus).' },
   message_retention_days: { label: 'Conservation des messages', group: 'moderation', unit: 'jours', hint: 'Les conversations signalées sont gardées jusqu’au traitement.' },
 }

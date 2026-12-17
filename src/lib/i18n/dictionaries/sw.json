@@ -75,7 +75,7 @@
     "giftReceived": "Umepokea zawadi",
     "finePrint": "Sehemu yako, utoaji wa pesa na nchi zinazostahiki zimeelezwa kwa kina kwenye programu na kwenye <terms>Masharti ya matumizi</terms> yetu.",
     "verifyTitle": "Thibitisha wasifu wako ili upokee simu na upate mapato",
-    "verifyText": "Utapiga selfie moja kwa moja kwa kamera yako, itakayoonwa na timu yetu pekee: hivyo ndivyo tunavyohakikisha usalama na uaminifu wa wanachama wote."
+    "verifyText": "Utapiga selfie moja kwa moja kwa kamera yako, itakayolinganishwa na picha yako ya wasifu: hivyo ndivyo tunavyohakikisha usalama na uaminifu wa wanachama wote."
   },
   "auth": {
     "orEmail": "au kwa barua pepe yako",
@@ -192,7 +192,7 @@
     "partnerUnavailable": "Wasifu huu bado hauwezi kupokea simu za video.",
     "giftUnavailable": "Wasifu huu bado hauwezi kupokea zawadi.",
     "pageTitle": "Selfie ya uthibitisho",
-    "pageSubtitle": "Picha ya uso wako inayopigwa moja kwa moja, inayoonwa na timu ya Karea pekee. Haionekani kamwe kwenye wasifu wako.",
+    "pageSubtitle": "Picha ya uso wako inayopigwa moja kwa moja na kulinganishwa na picha yako ya wasifu. Haionekani kamwe kwenye wasifu wako.",
     "tipsTitle": "Ili selfie yako ikubaliwe:",
     "tipLook": "Tazama kamera moja kwa moja",
     "tipLight": "Uso wako uwe na mwanga wa kutosha",
@@ -209,7 +209,7 @@
     "submitError": "Kutuma kumeshindikana. Tafadhali jaribu tena.",
     "submittedTitle": "Selfie imetumwa!",
     "backToProfile": "Rudi kwenye wasifu wangu",
-    "privacyNote": "Selfie yako inahifadhiwa kwa faragha na inaonwa na timu yetu ya uthibitisho pekee.",
+    "privacyNote": "Selfie yako inahifadhiwa kwa faragha. Inalinganishwa kiotomatiki na picha yako ya wasifu na, ikihitajika, kukaguliwa na timu yetu.",
     "bannerTitle": "Thibitisha wasifu wako ili upokee simu na upate mapato",
     "why": "Ni suala la usalama na uaminifu: wanachama wanajua kwamba wewe ndiye mtu aliye kwenye picha zako.",
     "bannerPendingTitle": "Uthibitishaji unaendelea",
@@ -222,7 +222,13 @@
     "partnerNotVerifiedChat": "Wasifu bado haujathibitishwa: simu na zawadi hazipatikani kwa sasa.",
     "approvedTitle": "Wasifu wako umethibitishwa!",
     "approvedText": "Sasa unaonekana kwenye matunzio na kwenye Hali ya Nasibu: unaweza kupokea simu na zawadi, na kupata mapato.",
-    "approvedCta": "Safi!"
+    "approvedCta": "Safi!",
+    "autoCheckingTitle": "Tunathibitisha…",
+    "autoCheckingText": "Tunalinganisha selfie yako na picha yako ya wasifu. Inachukua sekunde chache tu.",
+    "reasonNoFace": "Hakuna uso uliogunduliwa kwenye selfie yako. Ipige tena ukiangalia kamera, kwenye mwanga mzuri, uso wako wote ukiwa ndani ya duara.",
+    "reasonMultipleFaces": "Nyuso kadhaa zimegunduliwa kwenye selfie yako. Ipige tena ukiwa peke yako kwenye picha.",
+    "reasonPhotoChanged": "Umebadilisha picha yako ya wasifu: piga selfie mpya kuthibitisha kwamba ni wewe kweli.",
+    "reverifyTitle": "Picha mpya: thibitisha wasifu wako tena"
   },
   "admin": {
     "title": "Uthibitishaji wa wasifu",

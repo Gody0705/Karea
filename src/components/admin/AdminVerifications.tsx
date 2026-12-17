@@ -2,18 +2,21 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CheckCircle2, ImageOff, Loader2, MapPin, RefreshCw, X, XCircle } from 'lucide-react'
+import { Bot, CheckCircle2, ImageOff, Loader2, MapPin, RefreshCw, UserCheck, X, XCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { fetchGalleryPhotos, isProfilePhoto, type GalleryPhoto } from '@/lib/photos/profilePhotos'
 import { getSelfieSignedUrl } from '@/lib/verification'
 import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { calculateAge } from '@/lib/utils/age'
-import { adminErrorMessage, countryName, formatDateTime } from '@/lib/admin/format'
+import { AUTO_RESULT_LABELS, adminErrorMessage, countryName, formatDateTime, formatPercent } from '@/lib/admin/format'
 import type { AdminVerificationRow } from '@/types/database'
 import { Badge, BTN_GHOST, CARD, EmptyState, ErrorBox, INPUT, PageHeader, Toast } from './ui'
 
 type Supabase = ReturnType<typeof createClient>
 type Tab = 'pending' | 'verified' | 'rejected'
+
+/** Analyse « en cours » depuis plus longtemps que ça : le serveur s'est arrêté avant la fin */
+const STALE_ANALYSIS_MS = 2 * 60 * 1000
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'pending', label: 'En cours' },
@@ -29,6 +32,8 @@ export function AdminVerifications() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  // Heure du dernier chargement : repère une analyse automatique restée « en cours »
+  const [loadedAt, setLoadedAt] = useState(0)
 
   const load = useCallback(
     () =>
@@ -37,6 +42,7 @@ export function AdminVerifications() {
         else {
           setItems(data ?? [])
           setLoadError(null)
+          setLoadedAt(Date.now())
         }
         setIsLoading(false)
       }),
@@ -89,7 +95,7 @@ export function AdminVerifications() {
     <div data-testid="admin-verifications">
       <PageHeader
         title="Vérifications"
-        subtitle="Profils femmes uniquement, les plus anciens en premier : comparez la photo de profil et le selfie avant de valider."
+        subtitle="Profils femmes uniquement, les plus anciens en premier. La vérification automatique (Amazon Rekognition) valide les selfies ressemblants et vous laisse les cas douteux : comparez la photo de profil et le selfie avant de décider."
         actions={
           <button
             type="button"
@@ -139,7 +145,7 @@ export function AdminVerifications() {
       ) : (
         <div className="space-y-5">
           {items.map((item) => (
-            <ReviewCard key={item.user_id} item={item} supabase={supabase} onReviewed={handleReviewed} />
+            <ReviewCard key={item.user_id} item={item} loadedAt={loadedAt} supabase={supabase} onReviewed={handleReviewed} />
           ))}
         </div>
       )}
@@ -151,10 +157,12 @@ export function AdminVerifications() {
 
 function ReviewCard({
   item,
+  loadedAt,
   supabase,
   onReviewed,
 }: {
   item: AdminVerificationRow
+  loadedAt: number
   supabase: Supabase
   onReviewed: (userId: string, approved: boolean) => void
 }) {
@@ -237,8 +245,8 @@ function ReviewCard({
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-white/40">
           {item.status === 'pending' && <Badge tone="amber">Vérification en cours</Badge>}
-          {item.status === 'verified' && <Badge tone="sky">Validée{item.reviewed_at ? ` le ${formatDateTime(item.reviewed_at)}` : ''}</Badge>}
-          {item.status === 'rejected' && <Badge tone="red">Refusée{item.reviewed_at ? ` le ${formatDateTime(item.reviewed_at)}` : ''}</Badge>}
+          {item.status === 'verified' && <Badge tone="sky">Validée{modeLabel(item.decision_mode)}{item.reviewed_at ? ` le ${formatDateTime(item.reviewed_at)}` : ''}</Badge>}
+          {item.status === 'rejected' && <Badge tone="red">Refusée{modeLabel(item.decision_mode)}{item.reviewed_at ? ` le ${formatDateTime(item.reviewed_at)}` : ''}</Badge>}
           <span>Envoyé le {formatDateTime(item.submitted_at)}</span>
         </div>
       </div>
@@ -246,6 +254,8 @@ function ReviewCard({
       {item.status === 'rejected' && item.rejection_reason && (
         <p className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">Motif du refus : {item.rejection_reason}</p>
       )}
+
+      <AutoCheck item={item} loadedAt={loadedAt} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4" data-testid="admin-verification-compare">
         <section>
@@ -355,5 +365,89 @@ function ReviewCard({
           </div>
         ))}
     </article>
+  )
+}
+
+const modeLabel = (mode: AdminVerificationRow['decision_mode']) =>
+  mode === 'auto' ? ' automatiquement' : mode === 'manual' ? ' manuellement' : ''
+
+/** Résultat de la vérification automatique : score, seuil, décision, date et dernières tentatives. */
+function AutoCheck({ item, loadedAt }: { item: AdminVerificationRow; loadedAt: number }) {
+  // Colonnes absentes : le fichier SQL de la vérification automatique n'est pas encore exécuté
+  if (item.auto_result === undefined && item.decision_mode === undefined) return null
+
+  const stale =
+    item.auto_result === 'running' && item.auto_checked_at !== null && item.auto_checked_at !== undefined
+      ? loadedAt - new Date(item.auto_checked_at).getTime() > STALE_ANALYSIS_MS
+      : false
+  const result = item.auto_result
+    ? stale
+      ? 'Analyse interrompue : à vérifier manuellement'
+      : (AUTO_RESULT_LABELS[item.auto_result] ?? item.auto_result)
+    : 'Aucune analyse automatique pour ce selfie'
+  const hasScore = item.similarity !== null && item.similarity !== undefined
+  const passes = hasScore && item.auto_threshold !== null && item.auto_threshold !== undefined && Number(item.similarity) >= Number(item.auto_threshold)
+  const decision =
+    item.decision_mode === 'auto'
+      ? { icon: Bot, text: 'Décision automatique', tone: 'sky' as const }
+      : item.decision_mode === 'manual'
+        ? { icon: UserCheck, text: 'Décision manuelle', tone: 'neutral' as const }
+        : item.status === 'pending'
+          ? { icon: UserCheck, text: 'En attente de votre décision', tone: 'amber' as const }
+          : null
+  const attempts = item.recent_attempts ?? []
+
+  return (
+    <section
+      className="mb-4 space-y-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-xs"
+      data-testid="admin-verification-auto"
+      data-mode={item.decision_mode ?? ''}
+      data-result={item.auto_result ?? ''}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-bold uppercase tracking-wider text-white/45">Vérification automatique</span>
+        {decision && (
+          <Badge tone={decision.tone}>
+            <decision.icon className="h-3 w-3" />
+            {decision.text}
+          </Badge>
+        )}
+      </div>
+      <p className="text-white/80">{result}</p>
+      {(item.auto_result === 'service_error' || item.auto_result === 'no_profile_photo') && attempts[0]?.error && (
+        <p className="break-all text-red-300/80" data-testid="admin-verification-error">
+          Détail : {attempts[0].error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-white/55">
+        <span data-testid="admin-verification-score">
+          Ressemblance :{' '}
+          <b className={hasScore ? (passes ? 'text-emerald-300' : 'text-amber-300') : 'text-white/60'}>{formatPercent(item.similarity)}</b>
+          {item.auto_threshold !== null && item.auto_threshold !== undefined && <> (seuil {formatPercent(item.auto_threshold)})</>}
+        </span>
+        {item.auto_checked_at && <span>Analysé le {formatDateTime(item.auto_checked_at)}</span>}
+        {item.attempts_24h !== undefined && (
+          <span>
+            Tentatives sur 24 h : {item.attempts_24h}
+            {item.max_attempts ? ` / ${item.max_attempts}` : ''}
+          </span>
+        )}
+      </div>
+      {attempts.length > 0 && (
+        <details className="text-white/55">
+          <summary className="cursor-pointer select-none text-white/45 hover:text-white/70">Dernières analyses ({attempts.length})</summary>
+          <ul className="mt-1.5 space-y-1">
+            {attempts.map((attempt) => (
+              <li key={attempt.created_at} className="flex flex-wrap gap-x-2">
+                <span className="text-white/40">{formatDateTime(attempt.created_at)}</span>
+                <span>{AUTO_RESULT_LABELS[attempt.outcome] ?? attempt.outcome}</span>
+                {attempt.similarity !== undefined && <span>· {formatPercent(attempt.similarity)}</span>}
+                {attempt.error && <span className="break-all text-red-300/80">· {attempt.error}</span>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
   )
 }

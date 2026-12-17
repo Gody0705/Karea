@@ -75,7 +75,7 @@
     "giftReceived": "Cadeau reçu",
     "finePrint": "Part reversée, retraits et pays éligibles : détaillés dans l’appli et dans nos <terms>Conditions d’utilisation</terms>.",
     "verifyTitle": "Vérifie ton profil pour recevoir des appels et gagner",
-    "verifyText": "Tu prendras un selfie en direct avec ta caméra, vu uniquement par notre équipe : c’est ce qui garantit la sécurité et la confiance de tous les membres."
+    "verifyText": "Tu prendras un selfie en direct avec ta caméra, comparé à ta photo de profil : c’est ce qui garantit la sécurité et la confiance de tous les membres."
   },
   "auth": {
     "orEmail": "ou avec votre email",
@@ -192,7 +192,7 @@
     "partnerUnavailable": "Ce profil ne peut pas encore recevoir d’appels vidéo.",
     "giftUnavailable": "Ce profil ne peut pas encore recevoir de cadeaux.",
     "pageTitle": "Selfie de vérification",
-    "pageSubtitle": "Une photo de ton visage prise en direct, vue uniquement par l’équipe Karea. Elle n’apparaît jamais sur ton profil.",
+    "pageSubtitle": "Une photo de ton visage prise en direct, comparée à ta photo de profil. Elle n’apparaît jamais sur ton profil.",
     "tipsTitle": "Pour que ton selfie soit accepté :",
     "tipLook": "Regarde la caméra, de face",
     "tipLight": "Visage bien éclairé, sans contre-jour",
@@ -209,7 +209,7 @@
     "submitError": "L’envoi a échoué. Réessaie.",
     "submittedTitle": "Selfie envoyé !",
     "backToProfile": "Retour à mon profil",
-    "privacyNote": "Ton selfie est stocké de façon privée et n’est vu que par notre équipe de vérification.",
+    "privacyNote": "Ton selfie est stocké de façon privée. Il est comparé automatiquement à ta photo de profil et, si besoin, vérifié par notre équipe.",
     "bannerTitle": "Vérifie ton profil pour recevoir des appels et gagner",
     "why": "C’est une question de sécurité et de confiance : les membres savent que tu es bien la personne de tes photos.",
     "bannerPendingTitle": "Vérification en cours",
@@ -222,7 +222,13 @@
     "partnerNotVerifiedChat": "Profil pas encore vérifié : appels et cadeaux indisponibles pour l’instant.",
     "approvedTitle": "Ton profil est vérifié !",
     "approvedText": "Tu apparais maintenant dans la galerie et au Hasard : tu peux recevoir des appels et des cadeaux, et gagner.",
-    "approvedCta": "Super !"
+    "approvedCta": "Super !",
+    "autoCheckingTitle": "Vérification en cours…",
+    "autoCheckingText": "Nous comparons ton selfie à ta photo de profil. Cela ne prend que quelques secondes.",
+    "reasonNoFace": "Aucun visage n’a été détecté sur ton selfie. Reprends-le de face, bien éclairée, avec tout ton visage dans l’ovale.",
+    "reasonMultipleFaces": "Plusieurs visages ont été détectés sur ton selfie. Reprends-le en étant seule sur la photo.",
+    "reasonPhotoChanged": "Tu as changé ta photo de profil : refais un selfie pour confirmer que c’est bien toi.",
+    "reverifyTitle": "Nouvelle photo : vérification à refaire"
   },
   "admin": {
     "title": "Vérifications de profils",

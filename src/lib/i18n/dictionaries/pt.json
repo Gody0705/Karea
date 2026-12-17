@@ -75,7 +75,7 @@
     "giftReceived": "Presente recebido",
     "finePrint": "Sua parte, as retiradas e os países elegíveis estão detalhados na app e nos nossos <terms>Termos de uso</terms>.",
     "verifyTitle": "Verifique seu perfil para receber chamadas e ganhar",
-    "verifyText": "Você vai tirar uma selfie ao vivo com sua câmera, vista apenas pela nossa equipe: é o que garante a segurança e a confiança de todos os membros."
+    "verifyText": "Você vai tirar uma selfie ao vivo com sua câmera, comparada com sua foto de perfil: é o que garante a segurança e a confiança de todos os membros."
   },
   "auth": {
     "orEmail": "ou com seu e-mail",
@@ -192,7 +192,7 @@
     "partnerUnavailable": "Este perfil ainda não pode receber videochamadas.",
     "giftUnavailable": "Este perfil ainda não pode receber presentes.",
     "pageTitle": "Selfie de verificação",
-    "pageSubtitle": "Uma foto do seu rosto tirada ao vivo, vista apenas pela equipe Karea. Ela nunca aparece no seu perfil.",
+    "pageSubtitle": "Uma foto do seu rosto tirada ao vivo e comparada com sua foto de perfil. Ela nunca aparece no seu perfil.",
     "tipsTitle": "Para que sua selfie seja aceita:",
     "tipLook": "Olhe de frente para a câmera",
     "tipLight": "Rosto bem iluminado, sem contraluz",
@@ -209,7 +209,7 @@
     "submitError": "O envio falhou. Tente novamente.",
     "submittedTitle": "Selfie enviada!",
     "backToProfile": "Voltar ao meu perfil",
-    "privacyNote": "Sua selfie é armazenada de forma privada e só é vista pela nossa equipe de verificação.",
+    "privacyNote": "Sua selfie é armazenada de forma privada. Ela é comparada automaticamente com sua foto de perfil e, se necessário, verificada pela nossa equipe.",
     "bannerTitle": "Verifique seu perfil para receber chamadas e ganhar",
     "why": "É uma questão de segurança e confiança: os membros sabem que você é realmente a pessoa das suas fotos.",
     "bannerPendingTitle": "Verificação em andamento",
@@ -222,7 +222,13 @@
     "partnerNotVerifiedChat": "Perfil ainda não verificado: chamadas e presentes indisponíveis por enquanto.",
     "approvedTitle": "Seu perfil está verificado!",
     "approvedText": "Agora você aparece na galeria e no modo Aleatório: pode receber chamadas e presentes, e ganhar.",
-    "approvedCta": "Ótimo!"
+    "approvedCta": "Ótimo!",
+    "autoCheckingTitle": "Verificando…",
+    "autoCheckingText": "Estamos comparando sua selfie com sua foto de perfil. Leva só alguns segundos.",
+    "reasonNoFace": "Nenhum rosto foi detectado na sua selfie. Tire de novo de frente, com boa luz e com o rosto inteiro dentro do oval.",
+    "reasonMultipleFaces": "Vários rostos foram detectados na sua selfie. Tire de novo estando sozinha na foto.",
+    "reasonPhotoChanged": "Você mudou sua foto de perfil: tire uma nova selfie para confirmar que é você mesma.",
+    "reverifyTitle": "Nova foto: verifique seu perfil de novo"
   },
   "admin": {
     "title": "Verificações de perfis",

@@ -21,7 +21,7 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { useMyVerification } from '@/lib/hooks/useMyVerification'
-import { submitVerificationSelfie } from '@/lib/verification'
+import { requestAutoVerification, submitVerificationSelfie, verificationReason } from '@/lib/verification'
 import type { MessageKey } from '@/lib/i18n/translate'
 
 type CameraState = 'idle' | 'starting' | 'live' | 'captured'
@@ -44,6 +44,7 @@ export default function VerificationSelfiePage() {
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [justSubmitted, setJustSubmitted] = useState(false)
+  const [isAutoChecking, setIsAutoChecking] = useState(false)
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop())
@@ -133,16 +134,23 @@ export default function VerificationSelfiePage() {
     setError(null)
     try {
       await submitVerificationSelfie(supabase, userId, selfie.blob)
-      setSelfie(null)
-      setCameraState('idle')
-      setJustSubmitted(true)
-      await refresh()
     } catch (err) {
       console.error('[verification] Envoi du selfie impossible :', err)
       setError(t('verification.submitError'))
-    } finally {
       setIsSubmitting(false)
+      return
     }
+
+    // Selfie enregistré : analyse automatique côté serveur (quelques secondes). Quel que soit son
+    // résultat, même en cas de panne, on relit le statut : validé, refusé avec motif, ou en attente.
+    setSelfie(null)
+    setCameraState('idle')
+    setIsSubmitting(false)
+    setIsAutoChecking(true)
+    await requestAutoVerification()
+    await refresh()
+    setIsAutoChecking(false)
+    setJustSubmitted(true)
   }
 
   if (isLoading || !verification?.applicable) {
@@ -153,8 +161,9 @@ export default function VerificationSelfiePage() {
     )
   }
 
-  const { status, has_photo: hasPhoto, rejection_reason: reason } = verification
-  const needsAction = status === 'not_submitted' || status === 'rejected'
+  const { status, has_photo: hasPhoto } = verification
+  const reason = verificationReason(verification, t)
+  const needsAction = !isAutoChecking && (status === 'not_submitted' || status === 'rejected')
   const canSubmit = needsAction && hasPhoto
 
   return (
@@ -175,11 +184,22 @@ export default function VerificationSelfiePage() {
       </header>
 
       <div className="p-5 space-y-5 flex-1">
-        {status === 'verified' && (
+        {isAutoChecking && (
+          <div data-testid="verification-auto-checking">
+            <StatusPanel
+              icon={Loader2}
+              tone="text-[var(--app-primary)] animate-spin"
+              title={t('verification.autoCheckingTitle')}
+              text={t('verification.autoCheckingText')}
+            />
+          </div>
+        )}
+
+        {!isAutoChecking && status === 'verified' && (
           <StatusPanel icon={BadgeCheck} tone="text-sky-500" title={t('verification.status.verified')} text={t('verification.verifiedText')} />
         )}
 
-        {status === 'pending' && (
+        {!isAutoChecking && status === 'pending' && (
           <StatusPanel
             icon={justSubmitted ? CheckCircle2 : Clock}
             tone={justSubmitted ? 'text-emerald-500' : 'text-amber-500'}
@@ -223,8 +243,10 @@ export default function VerificationSelfiePage() {
             <p className="text-sm leading-relaxed text-[var(--app-text-secondary)]">{t('verification.pageSubtitle')}</p>
 
             {status === 'rejected' && (
-              <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/25 space-y-1">
-                <p className="text-xs font-bold text-red-500">{t('verification.rejectedText')}</p>
+              <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/25 space-y-1" data-testid="verification-rejected" data-reason={verification.reason_code ?? 'manual'}>
+                <p className="text-xs font-bold text-red-500">
+                  {verification.reason_code === 'profile_photo_changed' ? t('verification.reverifyTitle') : t('verification.rejectedText')}
+                </p>
                 {reason && (
                   <p className="text-xs text-[var(--app-text-primary)] whitespace-pre-line">
                     <span className="font-semibold">{t('verification.reasonLabel')} — </span>
@@ -351,7 +373,7 @@ export default function VerificationSelfiePage() {
           </div>
         )}
 
-        {status === 'pending' && (
+        {!isAutoChecking && status === 'pending' && (
           <Link
             href="/messages"
             className="w-full py-3.5 rounded-2xl bg-[var(--app-primary)] hover:bg-[var(--app-primary-hover)] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md"
@@ -361,7 +383,7 @@ export default function VerificationSelfiePage() {
           </Link>
         )}
 
-        {(status === 'verified' || status === 'pending') && (
+        {!isAutoChecking && (status === 'verified' || status === 'pending') && (
           <Link
             href="/profile"
             className="w-full py-3.5 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text-primary)] text-sm font-bold flex items-center justify-center gap-2"

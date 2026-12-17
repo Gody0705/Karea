@@ -101,6 +101,8 @@ export const LOG_ACTION_LABELS: Record<string, string> = {
   adjust_credits: 'Ajustement de crédits',
   approve_verification: 'Vérification validée',
   reject_verification: 'Vérification refusée',
+  auto_verification: 'Vérification automatique',
+  verification_reset: 'Vérification à refaire (photo changée)',
   resolve_report: 'Signalement traité',
   dismiss_report: 'Signalement rejeté',
   take_report: 'Signalement pris en charge',
@@ -113,6 +115,27 @@ export const LOG_ACTION_LABELS: Record<string, string> = {
   save_gift: 'Cadeau modifié',
   save_currency: 'Monnaie modifiée',
 }
+
+/** Résultat d'une analyse automatique de selfie (Amazon Rekognition), tel qu'affiché à l'admin */
+export const AUTO_RESULT_LABELS: Record<string, string> = {
+  running: 'Analyse en cours',
+  verified: 'Validée automatiquement',
+  no_face: 'Refusée : aucun visage sur le selfie',
+  multiple_faces: 'Refusée : plusieurs visages sur le selfie',
+  below_threshold: 'À vérifier : ressemblance insuffisante',
+  profile_no_face: 'À vérifier : aucun visage reconnu sur la photo de profil',
+  no_profile_photo: 'À vérifier : pas de photo de profil exploitable',
+  photo_changed: 'À vérifier : photo de profil changée pendant l’analyse',
+  service_error: 'À vérifier : service Amazon indisponible',
+  limit_reached: 'À vérifier : limite de tentatives atteinte',
+  disabled: 'À vérifier : vérification automatique désactivée',
+  profile_photo_changed: 'Photo de profil changée après la validation',
+  superseded: 'Décision manuelle prise pendant l’analyse',
+}
+
+/** Score de ressemblance (« 87,5 % ») */
+export const formatPercent = (value: number | null | undefined) =>
+  value === null || value === undefined ? '—' : `${Number(value).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`
 
 /** Durées proposées en raccourci ; toute durée de 1 à 365 jours est acceptée par la base. */
 export const SUSPENSION_DURATIONS = [

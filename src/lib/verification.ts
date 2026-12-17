@@ -1,8 +1,23 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database, Profile } from '@/types/database'
+import type { Database, MyVerification, Profile, VerificationReasonCode } from '@/types/database'
+import type { MessageKey } from '@/lib/i18n/translate'
 
 export const VERIFICATION_BUCKET = 'verification-selfies'
 const SIGNED_URL_TTL_SECONDS = 600
+const AUTO_VERIFICATION_TIMEOUT_MS = 35_000
+
+/** Motifs des refus automatiques, traduits dans la langue de la membre */
+const REASON_KEYS: Record<VerificationReasonCode, MessageKey> = {
+  no_face: 'verification.reasonNoFace',
+  multiple_faces: 'verification.reasonMultipleFaces',
+  profile_photo_changed: 'verification.reasonPhotoChanged',
+}
+
+/** Motif à afficher : traduit pour un refus automatique, texte de l'admin pour un refus manuel. */
+export function verificationReason(verification: Pick<MyVerification, 'rejection_reason' | 'reason_code'>, t: (key: MessageKey) => string) {
+  const key = verification.reason_code ? REASON_KEYS[verification.reason_code] : undefined
+  return key ? t(key) : verification.rejection_reason || null
+}
 
 type Client = SupabaseClient<Database>
 
@@ -50,6 +65,26 @@ export async function submitVerificationSelfie(supabase: Client, userId: string,
   // Nettoyage silencieux de l'ancien selfie refusé
   if (data?.previous_path && data.previous_path !== path) {
     await storage.remove([data.previous_path])
+  }
+}
+
+/**
+ * Demande au serveur l'analyse automatique du selfie qui vient d'être envoyé (Amazon Rekognition).
+ * Ne lève jamais d'erreur : null si le service ne répond pas (la demande reste alors en attente,
+ * pour la vérification manuelle).
+ */
+export async function requestAutoVerification(): Promise<'verified' | 'rejected' | 'manual' | null> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), AUTO_VERIFICATION_TIMEOUT_MS)
+  try {
+    const response = await fetch('/api/verification/auto', { method: 'POST', cache: 'no-store', signal: controller.signal })
+    if (!response.ok) return null
+    const { result } = (await response.json()) as { result?: string }
+    return result === 'verified' || result === 'rejected' || result === 'manual' ? result : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
   }
 }
 

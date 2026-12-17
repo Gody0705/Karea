@@ -681,6 +681,24 @@ export interface Database {
         Args: { p_user_id: string; p_approve: boolean; p_reason?: string | null }
         Returns: { user_id: string; status: 'verified' | 'rejected' }
       }
+      // ---- Vérification automatique (serveur uniquement, clé service_role) ----
+      begin_auto_verification: {
+        Args: { p_user_id: string }
+        Returns:
+          | { proceed: true; attempt_id: string; selfie_path: string; avatar_url: string | null }
+          | { proceed: false; result: 'not_applicable' | 'not_pending' | 'already_checked' | 'disabled' | 'limit_reached'; auto_result?: string }
+      }
+      finish_auto_verification: {
+        Args: {
+          p_attempt_id: string
+          p_selfie_faces?: number | null
+          p_similarity?: number | null
+          p_profile_faces?: number | null
+          p_failure?: 'service_error' | 'no_profile_photo' | null
+          p_error?: string | null
+        }
+        Returns: { result: string; status?: 'pending' | 'verified' | 'rejected' | 'not_submitted'; similarity?: number | null; outcome?: string }
+      }
       find_random_match: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -882,10 +900,14 @@ export interface MyVerification {
   applicable: boolean
   status: VerificationStatus
   rejection_reason?: string | null
+  /** Motif d'un refus automatique, traduit par le site (absent pour un refus manuel) */
+  reason_code?: VerificationReasonCode | null
   submitted_at?: string | null
   reviewed_at?: string | null
   has_photo: boolean
 }
+
+export type VerificationReasonCode = 'no_face' | 'multiple_faces' | 'profile_photo_changed'
 
 export interface PendingVerification {
   user_id: string
@@ -1122,6 +1144,40 @@ export interface AdminVerificationRow extends PendingVerification {
   status: 'pending' | 'verified' | 'rejected'
   rejection_reason: string | null
   reviewed_at: string | null
+  // Vérification automatique (supabase/sql/verification_automatique_rekognition.sql) : absents tant que le fichier n'est pas exécuté
+  decision_mode?: 'auto' | 'manual' | null
+  auto_result?: AutoVerificationOutcome | null
+  similarity?: number | null
+  auto_threshold?: number | null
+  auto_checked_at?: string | null
+  attempts_24h?: number
+  max_attempts?: number
+  recent_attempts?: AutoVerificationAttempt[]
+}
+
+/** Résultat d'une analyse automatique (Amazon Rekognition) */
+export type AutoVerificationOutcome =
+  | 'running'
+  | 'verified'
+  | 'no_face'
+  | 'multiple_faces'
+  | 'below_threshold'
+  | 'profile_no_face'
+  | 'no_profile_photo'
+  | 'photo_changed'
+  | 'service_error'
+  | 'limit_reached'
+  | 'disabled'
+  | 'profile_photo_changed'
+  | 'superseded'
+
+export interface AutoVerificationAttempt {
+  created_at: string
+  outcome: AutoVerificationOutcome
+  similarity?: number
+  threshold?: number
+  selfie_faces?: number
+  error?: string
 }
 
 /** Filtres de la liste : Nouveau, En cours, non traités (les deux), Traités, Rejetés, Tous */

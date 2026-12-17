@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import {
+  AUTO_RESULT_LABELS,
   LOG_ACTION_LABELS,
   REPORT_DECISION_LABELS,
   REPORT_REASON_LABELS,
@@ -12,6 +13,7 @@ import {
   countryName,
   formatDateTime,
   formatNumber,
+  formatPercent,
 } from '@/lib/admin/format'
 import type { AdminLogRow, AdminReportAction, ReportReason } from '@/types/database'
 import { Badge, CARD, EmptyState, ErrorBox, INPUT, PageHeader, Pagination } from './ui'
@@ -22,6 +24,7 @@ const WARNING = new Set([
   'warn_user',
   'suspend_user',
   'reject_verification',
+  'verification_reset',
   'adjust_credits',
   'auto_warning',
   'update_setting',
@@ -105,6 +108,14 @@ function summary(log: AdminLogRow): string | null {
       if (!d.action) return null
       const decision = REPORT_DECISION_LABELS[d.action as AdminReportAction] ?? String(d.action)
       return `${decision}${d.auto_warning_cancelled ? ' · avertissement automatique annulé' : ''}`
+    }
+    case 'auto_verification': {
+      // Le résultat est déjà dans le motif ; on le rappelle seulement s'il manque
+      const parts = log.reason ? [] : [AUTO_RESULT_LABELS[String(d.outcome)] ?? String(d.outcome ?? '')]
+      if (d.similarity !== undefined) parts.push(`ressemblance ${formatPercent(Number(d.similarity))} (seuil ${formatPercent(Number(d.threshold))})`)
+      if (d.attempts_24h !== undefined) parts.push(`${d.attempts_24h} tentative(s) sur 24 h`)
+      if (d.error) parts.push(`erreur : ${String(d.error)}`)
+      return parts.filter(Boolean).join(' · ')
     }
     case 'delete_user':
       return `${d.photos ?? 0} photo(s), ${d.avatars ?? 0} photo(s) importée(s), ${d.selfies ?? 0} selfie(s) supprimés`

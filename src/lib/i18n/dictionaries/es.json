@@ -75,7 +75,7 @@
     "giftReceived": "Regalo recibido",
     "finePrint": "Tu parte, los retiros y los países elegibles se detallan en la app y en nuestras <terms>Condiciones de uso</terms>.",
     "verifyTitle": "Verifica tu perfil para recibir llamadas y ganar",
-    "verifyText": "Te harás un selfie en directo con tu cámara, que solo verá nuestro equipo: así garantizamos la seguridad y la confianza de todos los miembros."
+    "verifyText": "Te harás un selfie en directo con tu cámara, que se comparará con tu foto de perfil: así garantizamos la seguridad y la confianza de todos los miembros."
   },
   "auth": {
     "orEmail": "o con tu correo electrónico",
@@ -192,7 +192,7 @@
     "partnerUnavailable": "Este perfil todavía no puede recibir videollamadas.",
     "giftUnavailable": "Este perfil todavía no puede recibir regalos.",
     "pageTitle": "Selfie de verificación",
-    "pageSubtitle": "Una foto de tu cara tomada en directo, que solo ve el equipo de Karea. Nunca aparece en tu perfil.",
+    "pageSubtitle": "Una foto de tu cara tomada en directo y comparada con tu foto de perfil. Nunca aparece en tu perfil.",
     "tipsTitle": "Para que tu selfie sea aceptado:",
     "tipLook": "Mira de frente a la cámara",
     "tipLight": "Con la cara bien iluminada, sin contraluz",
@@ -209,7 +209,7 @@
     "submitError": "No se pudo enviar. Inténtalo de nuevo.",
     "submittedTitle": "¡Selfie enviado!",
     "backToProfile": "Volver a mi perfil",
-    "privacyNote": "Tu selfie se guarda de forma privada y solo lo ve nuestro equipo de verificación.",
+    "privacyNote": "Tu selfie se guarda de forma privada. Se compara automáticamente con tu foto de perfil y, si hace falta, lo revisa nuestro equipo.",
     "bannerTitle": "Verifica tu perfil para recibir llamadas y ganar",
     "why": "Es una cuestión de seguridad y confianza: los miembros saben que eres realmente la persona de tus fotos.",
     "bannerPendingTitle": "Verificación en curso",
@@ -222,7 +222,13 @@
     "partnerNotVerifiedChat": "Perfil aún no verificado: llamadas y regalos no disponibles por ahora.",
     "approvedTitle": "¡Tu perfil está verificado!",
     "approvedText": "Ya apareces en la galería y en el modo Aleatorio: puedes recibir llamadas y regalos, y ganar.",
-    "approvedCta": "¡Genial!"
+    "approvedCta": "¡Genial!",
+    "autoCheckingTitle": "Verificando…",
+    "autoCheckingText": "Estamos comparando tu selfie con tu foto de perfil. Solo tarda unos segundos.",
+    "reasonNoFace": "No se ha detectado ninguna cara en tu selfie. Hazlo de nuevo de frente, con buena luz y con toda la cara dentro del óvalo.",
+    "reasonMultipleFaces": "Se han detectado varias caras en tu selfie. Hazlo de nuevo estando sola en la foto.",
+    "reasonPhotoChanged": "Has cambiado tu foto de perfil: hazte un nuevo selfie para confirmar que eres tú.",
+    "reverifyTitle": "Nueva foto: vuelve a verificar tu perfil"
   },
   "admin": {
     "title": "Verificaciones de perfiles",

@@ -4,12 +4,14 @@ import Link from 'next/link'
 import { Camera, ChevronRight, Clock, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { useMyVerification } from '@/lib/hooks/useMyVerification'
+import { verificationReason } from '@/lib/verification'
 
 /**
  * Bandeau des femmes non vérifiées (jamais affiché aux hommes : `applicable` = false pour eux).
  * - aucun selfie : pourquoi vérifier, et le bouton pour prendre le selfie en direct ;
  * - en attente : elle sera prévenue, et peut déjà envoyer des messages ;
- * - refusé : motif écrit par l'admin, et bouton pour renvoyer un selfie.
+ * - refusé : motif (écrit par l'admin, ou traduit pour un refus automatique), et bouton pour renvoyer un selfie ;
+ *   une nouvelle photo de profil après la validation s'affiche comme « vérification à refaire ».
  */
 export function VerificationBanner({ className = '' }: { className?: string }) {
   const { t, locale, dir } = useI18n()
@@ -17,9 +19,11 @@ export function VerificationBanner({ className = '' }: { className?: string }) {
 
   if (!verification?.applicable || verification.status === 'verified') return null
 
-  const { status, rejection_reason: reason } = verification
+  const { status } = verification
+  const reason = verificationReason(verification, t)
   const isPending = status === 'pending'
   const isRejected = status === 'rejected'
+  const isReverify = isRejected && verification.reason_code === 'profile_photo_changed'
   const Icon = isPending ? Clock : isRejected ? ShieldAlert : ShieldCheck
   const tone = isPending ? 'text-amber-500' : isRejected ? 'text-red-500' : 'text-[var(--app-primary)]'
 
@@ -41,9 +45,11 @@ export function VerificationBanner({ className = '' }: { className?: string }) {
         <Icon className={`w-5 h-5 shrink-0 ${tone}`} />
         {isPending
           ? t('verification.bannerPendingTitle')
-          : isRejected
-            ? t('verification.bannerRejectedTitle')
-            : t('verification.bannerTitle')}
+          : isReverify
+            ? t('verification.reverifyTitle')
+            : isRejected
+              ? t('verification.bannerRejectedTitle')
+              : t('verification.bannerTitle')}
       </p>
 
       <p className="text-xs leading-relaxed text-[var(--app-text-secondary)]">
