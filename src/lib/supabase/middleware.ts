@@ -71,6 +71,7 @@ export async function updateSession(request: NextRequest) {
   const isPublic =
     pathname === '/' ||
     pathname.startsWith('/legal') || // Conditions d'utilisation et confidentialité : lisibles sans compte
+    pathname === '/installer' || // Page « Installer Karea » des liens de pub : ouverte sans compte
     pathname.startsWith('/_next') ||
     pathname.startsWith('/icons') ||
     pathname.includes('.')

@@ -441,5 +441,29 @@
     "locked": "Conversation locked",
     "loading": "Loading…",
     "opening": "Opening the conversation…"
+  },
+  "install": {
+    "button": "Install Karea",
+    "title": "Install Karea",
+    "close": "Close",
+    "installed": "Karea is installed: open it from your home screen.",
+    "alreadyInstalled": "Karea is already installed.",
+    "open": "Open Karea",
+    "pageTitle": "Install Karea on your phone",
+    "skip": "Continue without installing",
+    "desktop": "Open this page on your phone to install Karea.",
+    "iosShare": "Tap “Share”",
+    "iosShareHint": "At the bottom of the screen, or in the ⋯ menu",
+    "iosAddLabel": "Add to Home Screen",
+    "then": "Then “{{label}}”",
+    "menuDots": "Tap the ⋮ menu",
+    "menuAddLabel": "Add to Home screen",
+    "inAppTitle": "Open Karea in your browser to install it",
+    "inAppDots": "Tap the three dots ⋯",
+    "inAppOpenLabel": "Open in browser",
+    "openChrome": "Open in Chrome",
+    "or": "or",
+    "metaTitle": "Install Karea",
+    "metaDescription": "Install Karea on your phone: an icon on your home screen, just like an app."
   }
 }

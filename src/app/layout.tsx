@@ -36,6 +36,7 @@ export const viewport: Viewport = {
 };
 
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { INSTALL_CAPTURE_SCRIPT } from "@/lib/install";
 
 export default function RootLayout({
   children,
@@ -66,6 +67,8 @@ export default function RootLayout({
             `,
           }}
         />
+        {/* Garde la fenêtre d'installation proposée par le navigateur pour le bouton « Installer Karea » */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
       </head>
       <body className="min-h-screen flex flex-col bg-[var(--app-bg)] text-[var(--app-text-primary)] overflow-x-hidden">
         <ThemeProvider>

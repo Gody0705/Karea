@@ -441,5 +441,29 @@
     "locked": "Mazungumzo yamefungwa",
     "loading": "Inapakia…",
     "opening": "Inafungua mazungumzo…"
+  },
+  "install": {
+    "button": "Sakinisha Karea",
+    "title": "Sakinisha Karea",
+    "close": "Funga",
+    "installed": "Karea imesakinishwa: ifungue kutoka skrini yako ya mwanzo.",
+    "alreadyInstalled": "Karea tayari imesakinishwa.",
+    "open": "Fungua Karea",
+    "pageTitle": "Sakinisha Karea kwenye simu yako",
+    "skip": "Endelea bila kusakinisha",
+    "desktop": "Fungua ukurasa huu kwenye simu yako ili kusakinisha Karea.",
+    "iosShare": "Gusa “Share”",
+    "iosShareHint": "Chini ya skrini, au kwenye menyu ⋯",
+    "iosAddLabel": "Add to Home Screen",
+    "then": "Kisha “{{label}}”",
+    "menuDots": "Gusa menyu ⋮",
+    "menuAddLabel": "Add to Home screen",
+    "inAppTitle": "Fungua Karea kwenye kivinjari chako ili kuisakinisha",
+    "inAppDots": "Gusa vitone vitatu ⋯",
+    "inAppOpenLabel": "Open in browser",
+    "openChrome": "Fungua kwenye Chrome",
+    "or": "au",
+    "metaTitle": "Sakinisha Karea",
+    "metaDescription": "Sakinisha Karea kwenye simu yako: aikoni kwenye skrini ya mwanzo, kama programu."
   }
 }

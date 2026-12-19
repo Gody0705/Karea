@@ -441,5 +441,29 @@
     "locked": "Resaka mihidy",
     "loading": "Mampiditra…",
     "opening": "Manokatra ny resaka…"
+  },
+  "install": {
+    "button": "Hametraka ny Karea",
+    "title": "Hametraka ny Karea",
+    "close": "Hidio",
+    "installed": "Voapetraka ny Karea: sokafy eo amin’ny efijery fandraisana.",
+    "alreadyInstalled": "Efa voapetraka ny Karea.",
+    "open": "Sokafy ny Karea",
+    "pageTitle": "Apetraho ao amin’ny findainao ny Karea",
+    "skip": "Hanohy tsy hametraka",
+    "desktop": "Sokafy amin’ny findainao ity pejy ity mba hametrahana ny Karea.",
+    "iosShare": "Tsindrio ny « Partager »",
+    "iosShareHint": "Eo ambanin’ny efijery, na ao amin’ny menio ⋯",
+    "iosAddLabel": "Sur l’écran d’accueil",
+    "then": "Avy eo « {{label}} »",
+    "menuDots": "Tsindrio ny menio ⋮",
+    "menuAddLabel": "Ajouter à l’écran d’accueil",
+    "inAppTitle": "Sokafy ao amin’ny navigateur-nao ny Karea mba hametrahana azy",
+    "inAppDots": "Tsindrio ireo teboka telo ⋯",
+    "inAppOpenLabel": "Ouvrir dans le navigateur",
+    "openChrome": "Sokafy ao amin’ny Chrome",
+    "or": "na",
+    "metaTitle": "Hametraka ny Karea",
+    "metaDescription": "Apetraho ao amin’ny findainao ny Karea: sary famantarana eo amin’ny efijery fandraisana, toy ny rindranasa."
   }
 }

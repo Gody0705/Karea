@@ -441,5 +441,29 @@
     "locked": "المحادثة مقفلة",
     "loading": "جارٍ التحميل…",
     "opening": "جارٍ فتح المحادثة…"
+  },
+  "install": {
+    "button": "تثبيت Karea",
+    "title": "تثبيت Karea",
+    "close": "إغلاق",
+    "installed": "تم تثبيت Karea: افتحه من شاشتك الرئيسية.",
+    "alreadyInstalled": "Karea مثبّت بالفعل.",
+    "open": "فتح Karea",
+    "pageTitle": "ثبّت Karea على هاتفك",
+    "skip": "المتابعة بدون تثبيت",
+    "desktop": "افتح هذه الصفحة على هاتفك لتثبيت Karea.",
+    "iosShare": "اضغط على «مشاركة»",
+    "iosShareHint": "أسفل الشاشة، أو في القائمة ⋯",
+    "iosAddLabel": "إضافة إلى الشاشة الرئيسية",
+    "then": "ثم «{{label}}»",
+    "menuDots": "اضغط على القائمة ⋮",
+    "menuAddLabel": "إضافة إلى الشاشة الرئيسية",
+    "inAppTitle": "افتح Karea في متصفحك لتثبيته",
+    "inAppDots": "اضغط على النقاط الثلاث ⋯",
+    "inAppOpenLabel": "فتح في المتصفح",
+    "openChrome": "فتح في Chrome",
+    "or": "أو",
+    "metaTitle": "تثبيت Karea",
+    "metaDescription": "ثبّت Karea على هاتفك: أيقونة على شاشتك الرئيسية، تمامًا مثل التطبيق."
   }
 }

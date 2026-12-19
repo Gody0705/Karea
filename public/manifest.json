@@ -7,6 +7,12 @@
   "orientation": "portrait",
   "background_color": "#06050F",
   "theme_color": "#E05A47",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://livekarea.app/manifest.json"
+    }
+  ],
   "icons": [
     {
       "src": "/icons/karea-192.png",

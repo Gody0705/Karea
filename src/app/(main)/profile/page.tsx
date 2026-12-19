@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   ChevronRight,
   Coins,
+  Download,
   Gift,
   Headset,
   Loader2,
@@ -26,6 +27,7 @@ import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { countryName, toCountryCode } from '@/lib/utils/country'
 import { needsVerification } from '@/lib/verification'
 import { fetchSupportWhatsapp, whatsappHref } from '@/lib/support'
+import { useInstall } from '@/components/install/InstallButton'
 import type { Profile } from '@/types/database'
 
 /** Profil : photo, prénom, identifiant, pays, Fans / Suivis, Tokens (et Crédits pour les femmes), liste courte. */
@@ -53,6 +55,9 @@ export default function ProfilePage() {
     },
     []
   )
+
+  // Installer Karea : caché si Karea est déjà installé (ou sur un ordinateur sans installation)
+  const install = useInstall({ onAccepted: () => showToast(t('install.installed')) })
 
   // 1. Chargement : mon profil, mes Fans / Suivis et le numéro du service client
   useEffect(() => {
@@ -310,6 +315,25 @@ export default function ProfilePage() {
               {chevron}
             </button>
           </li>
+          {install.visible && install.mode !== 'installed' && (
+            <li>
+              <button
+                type="button"
+                onClick={() => void install.start()}
+                disabled={install.isPrompting}
+                className={ROW}
+                data-testid="profile-install"
+                data-mode={install.mode}
+              >
+                <span className={`${ICON} bg-violet-500/10 text-violet-600`}>
+                  <Download aria-hidden="true" className="h-5 w-5" />
+                </span>
+                {t('install.button')}
+                {chevron}
+              </button>
+              {install.sheet}
+            </li>
+          )}
           {needsVerification(profile) && (
             <li>
               <button type="button" onClick={() => router.push('/verification')} className={ROW} data-testid="profile-verification">

@@ -47,7 +47,7 @@ export default async function HomePage() {
   if (user) redirect('/discover')
 
   return (
-    <LocaleProvider namespaces={['common']}>
+    <LocaleProvider namespaces={['common', 'install']}>
       <LandingPage />
     </LocaleProvider>
   )

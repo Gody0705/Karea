@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import { LogIn, UserPlus } from 'lucide-react'
 import { BRAND_GRADIENT, FOCUS_RING, GRADIENT_TEXT } from '@/components/brand/styles'
+import { InstallButton } from '@/components/install/InstallButton'
 import { getServerI18n } from '@/lib/i18n/server'
 
 const SIGNUP_PATH = '/register/gender'
@@ -52,7 +53,7 @@ export async function LandingPage() {
         {/* L'image : une rencontre en appel vidéo (illustration, aucun vrai membre) */}
         <div
           aria-hidden="true"
-          className="karea-rise relative mt-6 min-h-[200px] flex-1 overflow-hidden rounded-[2rem] border border-white/10 bg-[#1B1426] shadow-2xl shadow-[#FE2B72]/10"
+          className="karea-rise relative mt-6 min-h-[140px] flex-1 overflow-hidden rounded-[2rem] border border-white/10 bg-[#1B1426] shadow-2xl shadow-[#FE2B72]/10"
           style={delay(160)}
         >
           <Image
@@ -87,6 +88,8 @@ export async function LandingPage() {
             <LogIn className="h-6 w-6 rtl:-scale-x-100" />
             {t('common.signIn')}
           </Link>
+          {/* Installer Karea sur l'écran d'accueil (caché si Karea est ouvert depuis son icône) */}
+          <InstallButton />
         </div>
       </main>
 
