@@ -5,7 +5,6 @@
   },
   "common": {
     "tagline": "Live video call dating",
-    "getStarted": "Get started",
     "signIn": "Sign in",
     "continue": "Continue",
     "back": "Back",
@@ -20,29 +19,7 @@
     "online": "Online",
     "busy": "Busy",
     "offline": "Offline",
-    "inCall": "In a call",
-    "live": "Live"
-  },
-  "landing": {
-    "heroText": "See who's online, choose, call: you see each other and talk, right away.",
-    "heroNote": "Free sign-up · Adults only (18+)",
-    "conceptEyebrow": "The concept",
-    "conceptTitle": "Dating starts with a video call",
-    "conceptText": "Karea is a dating app built around video calls. Instead of exchanging messages for days, you see the person and talk to them, live.",
-    "galleryTitle": "A gallery of profiles",
-    "galleryText": "Browse profiles and their photos, then choose who you want to talk to.",
-    "statusTitle": "Live status",
-    "statusText": "Each profile shows whether the person is online, busy (already on a call) or offline: you know right away who can pick up.",
-    "galleryMockup": "Gallery",
-    "stepsEyebrow": "How it works",
-    "stepsTitle": "Three steps and you're on a call",
-    "step1Title": "Choose your gender and sign up",
-    "step1Text": "Tell us whether you're a man or a woman, create your account and add your photos. It only takes a few minutes.",
-    "step2Title": "Discover online profiles",
-    "step2Text": "The gallery shows you in real time who is available for a call.",
-    "step3Title": "Start a video call",
-    "step3Text": "Call the person of your choice in one tap, or try Random mode for a surprise encounter.",
-    "randomMode": "Random mode"
+    "inCall": "In a call"
   },
   "gender": {
     "title": "First, who are you?",

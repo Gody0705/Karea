@@ -5,7 +5,6 @@
   },
   "common": {
     "tagline": "Fihaonana amin'ny antso video, mivantana",
-    "getStarted": "Hanomboka",
     "signIn": "Hiditra",
     "continue": "Hanohy",
     "back": "Hiverina",
@@ -20,29 +19,7 @@
     "online": "An-tserasera",
     "busy": "Sahirana",
     "offline": "Tsy an-tserasera",
-    "inCall": "Am-piantsoana",
-    "live": "Mivantana"
-  },
-  "landing": {
-    "heroText": "Jereo izay an-tserasera, misafidiana, antsoy: mifankahita sy mifampiresaka avy hatrany ianareo.",
-    "heroNote": "Fisoratana anarana maimaim-poana · Ho an'ny olon-dehibe ihany (18+)",
-    "conceptEyebrow": "Ny hevitra",
-    "conceptTitle": "Antso video no anombohan'ny fihaonana",
-    "conceptText": "Karea dia rindranasa fihaonana mifototra amin'ny antso video. Raha tokony hifandefa hafatra mandritra ny andro maro, dia hitanao ilay olona ary miresaka aminy mivantana ianao.",
-    "galleryTitle": "Galerian'ny mombamomba",
-    "galleryText": "Jereo ny mombamomba sy ny sarin'izy ireo, ary safidio izay tianao hiresahana.",
-    "statusTitle": "Ny toe-javatra mivantana",
-    "statusText": "Asehon'ny mombamomba tsirairay raha an-tserasera, sahirana (efa am-piantsoana) na tsy an-tserasera ilay olona: fantatrao avy hatrany izay afaka mamaly.",
-    "galleryMockup": "Galeria",
-    "stepsEyebrow": "Ahoana no fiasany",
-    "stepsTitle": "Dingana telo dia efa am-piantsoana ianao",
-    "step1Title": "Lazao raha lahy na vavy ianao ary misorata anarana",
-    "step1Text": "Lazao raha lehilahy na vehivavy ianao, mamorona ny kaontinao ary ampio ny sarinao. Minitra vitsy monja no ilaina.",
-    "step2Title": "Jereo ny mombamomba an-tserasera",
-    "step2Text": "Asehon'ny galeria anao amin'ny fotoana marina izay vonona handray antso.",
-    "step3Title": "Manaova antso video",
-    "step3Text": "Antsoy amin'ny tsindry iray ilay olona tianao, na andramo ny fomba kisendrasendra ho an'ny fihaonana tsy nampoizina.",
-    "randomMode": "Fomba kisendrasendra"
+    "inCall": "Am-piantsoana"
   },
   "gender": {
     "title": "Ho fanombohana, iza moa ianao?",

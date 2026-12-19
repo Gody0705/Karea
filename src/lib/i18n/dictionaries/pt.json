@@ -5,7 +5,6 @@
   },
   "common": {
     "tagline": "Encontros por videochamada, ao vivo",
-    "getStarted": "Começar",
     "signIn": "Entrar",
     "continue": "Continuar",
     "back": "Voltar",
@@ -20,29 +19,7 @@
     "online": "Online",
     "busy": "Ocupado",
     "offline": "Offline",
-    "inCall": "Em chamada",
-    "live": "Ao vivo"
-  },
-  "landing": {
-    "heroText": "Descubra quem está online, escolha e ligue: vocês se veem e conversam na hora.",
-    "heroNote": "Inscrição gratuita · Apenas para adultos (18+)",
-    "conceptEyebrow": "O conceito",
-    "conceptTitle": "O encontro começa com uma videochamada",
-    "conceptText": "Karea é uma app de encontros centrada na videochamada. Em vez de trocar mensagens durante dias, você vê a pessoa e conversa com ela, ao vivo.",
-    "galleryTitle": "Uma galeria de perfis",
-    "galleryText": "Explore os perfis e as fotos, e escolha com quem quer conversar.",
-    "statusTitle": "O status ao vivo",
-    "statusText": "Cada perfil mostra se a pessoa está online, ocupada (já numa chamada) ou offline: você sabe na hora quem pode atender.",
-    "galleryMockup": "Galeria",
-    "stepsEyebrow": "Como funciona",
-    "stepsTitle": "Três passos e você já está em chamada",
-    "step1Title": "Escolha seu gênero e inscreva-se",
-    "step1Text": "Diga se você é homem ou mulher, crie sua conta e adicione suas fotos. Leva só alguns minutos.",
-    "step2Title": "Descubra os perfis online",
-    "step2Text": "A galeria mostra em tempo real quem está disponível para uma chamada.",
-    "step3Title": "Inicie uma videochamada",
-    "step3Text": "Ligue para a pessoa que escolher com um toque, ou experimente o modo Aleatório para um encontro surpresa.",
-    "randomMode": "Modo Aleatório"
+    "inCall": "Em chamada"
   },
   "gender": {
     "title": "Para começar, quem é você?",

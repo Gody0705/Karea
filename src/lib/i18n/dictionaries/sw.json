@@ -5,7 +5,6 @@
   },
   "common": {
     "tagline": "Kukutana kupitia simu za video, moja kwa moja",
-    "getStarted": "Anza",
     "signIn": "Ingia",
     "continue": "Endelea",
     "back": "Rudi",
@@ -20,29 +19,7 @@
     "online": "Mtandaoni",
     "busy": "Ana shughuli",
     "offline": "Nje ya mtandao",
-    "inCall": "Kwenye simu",
-    "live": "Moja kwa moja"
-  },
-  "landing": {
-    "heroText": "Gundua walio mtandaoni, chagua, piga simu: mnaonana na kuzungumza papo hapo.",
-    "heroNote": "Usajili ni bure · Kwa watu wazima pekee (18+)",
-    "conceptEyebrow": "Wazo letu",
-    "conceptTitle": "Kukutana kunaanza na simu ya video",
-    "conceptText": "Karea ni programu ya kuchumbiana inayolenga simu za video. Badala ya kutumiana jumbe kwa siku nyingi, unamwona mtu na kuzungumza naye moja kwa moja.",
-    "galleryTitle": "Matunzio ya wasifu",
-    "galleryText": "Pitia wasifu na picha zao, kisha uchague unayetaka kuzungumza naye.",
-    "statusTitle": "Hali ya moja kwa moja",
-    "statusText": "Kila wasifu unaonyesha kama mtu yuko mtandaoni, ana shughuli (tayari yuko kwenye simu) au yuko nje ya mtandao: unajua mara moja nani anaweza kupokea.",
-    "galleryMockup": "Matunzio",
-    "stepsEyebrow": "Jinsi inavyofanya kazi",
-    "stepsTitle": "Hatua tatu, na uko kwenye simu",
-    "step1Title": "Chagua jinsia yako na ujisajili",
-    "step1Text": "Onyesha kama wewe ni mwanamume au mwanamke, fungua akaunti yako na uongeze picha zako. Inachukua dakika chache tu.",
-    "step2Title": "Gundua wasifu walio mtandaoni",
-    "step2Text": "Matunzio yanakuonyesha kwa wakati halisi nani yuko tayari kwa simu.",
-    "step3Title": "Anzisha simu ya video",
-    "step3Text": "Mpigie simu mtu unayemchagua kwa mguso mmoja, au jaribu Hali ya Nasibu ili kukutana na mtu kwa kushtukiza.",
-    "randomMode": "Hali ya Nasibu"
+    "inCall": "Kwenye simu"
   },
   "gender": {
     "title": "Kwanza, wewe ni nani?",

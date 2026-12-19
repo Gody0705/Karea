@@ -5,7 +5,6 @@
   },
   "common": {
     "tagline": "Rencontres en appel vidéo, en direct",
-    "getStarted": "Commencer",
     "signIn": "Se connecter",
     "continue": "Continuer",
     "back": "Retour",
@@ -20,29 +19,7 @@
     "online": "En ligne",
     "busy": "Occupé",
     "offline": "Hors ligne",
-    "inCall": "En appel",
-    "live": "En direct"
-  },
-  "landing": {
-    "heroText": "Découvre qui est en ligne, choisis, appelle : vous vous voyez et vous vous parlez, tout de suite.",
-    "heroNote": "Inscription gratuite · Réservé aux adultes (18+)",
-    "conceptEyebrow": "Le concept",
-    "conceptTitle": "La rencontre commence par un appel vidéo",
-    "conceptText": "Karea est une appli de rencontre centrée sur l’appel vidéo. Plutôt que d’échanger des messages pendant des jours, tu vois la personne et tu lui parles, en direct.",
-    "galleryTitle": "Une galerie de profils",
-    "galleryText": "Parcours les profils et leurs photos, puis choisis avec qui tu veux parler.",
-    "statusTitle": "Le statut en direct",
-    "statusText": "Chaque profil indique s’il est en ligne, occupé (déjà en appel) ou hors ligne : tu sais tout de suite qui peut décrocher.",
-    "galleryMockup": "Galerie",
-    "stepsEyebrow": "Comment ça marche",
-    "stepsTitle": "Trois étapes, et tu es en appel",
-    "step1Title": "Choisis ton genre et inscris-toi",
-    "step1Text": "Indique si tu es un homme ou une femme, crée ton compte et ajoute tes photos. Quelques minutes suffisent.",
-    "step2Title": "Découvre les profils en ligne",
-    "step2Text": "La galerie te montre en temps réel qui est disponible pour un appel.",
-    "step3Title": "Lance un appel vidéo",
-    "step3Text": "Appelle la personne de ton choix en un geste, ou essaie le mode Hasard pour une rencontre surprise.",
-    "randomMode": "Mode Hasard"
+    "inCall": "En appel"
   },
   "gender": {
     "title": "Pour commencer, qui es-tu ?",
