@@ -395,5 +395,17 @@
     "messages": "Ujumbe",
     "profile": "Wasifu",
     "unread": "haujasomwa: {{count}}"
+  },
+  "random": {
+    "start": "Anza",
+    "stop": "Simamisha",
+    "searching": "Inatafuta…",
+    "price": "Tokeni {{price}} / dakika",
+    "free": "Bure",
+    "balance": "Tokeni {{count}} – fungua duka",
+    "noOne": "Hakuna anayepatikana sasa. Jaribu tena baada ya muda mfupi.",
+    "videoError": "Video haikuweza kuanza. Jaribu tena.",
+    "close": "Funga",
+    "loading": "Inapakia…"
   }
 }

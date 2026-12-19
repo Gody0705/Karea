@@ -395,5 +395,17 @@
     "messages": "Mensajes",
     "profile": "Perfil",
     "unread": "sin leer: {{count}}"
+  },
+  "random": {
+    "start": "Empezar",
+    "stop": "Parar",
+    "searching": "Buscando…",
+    "price": "{{price}} tokens / min",
+    "free": "Gratis",
+    "balance": "{{count}} tokens – abrir la tienda",
+    "noOne": "No hay nadie disponible ahora. Inténtalo dentro de un momento.",
+    "videoError": "El vídeo no pudo empezar. Inténtalo de nuevo.",
+    "close": "Cerrar",
+    "loading": "Cargando…"
   }
 }

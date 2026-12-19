@@ -395,5 +395,17 @@
     "messages": "Hafatra",
     "profile": "Mombamomba",
     "unread": "tsy voavaky: {{count}}"
+  },
+  "random": {
+    "start": "Atombohy",
+    "stop": "Ajanony",
+    "searching": "Mitady…",
+    "price": "{{price}} tokens / min",
+    "free": "Maimaim-poana",
+    "balance": "{{count}} tokens – sokafy ny fivarotana",
+    "noOne": "Tsy misy olona afaka amin’izao. Andramo indray afaka kelikely.",
+    "videoError": "Tsy nety nanomboka ny video. Andramo indray.",
+    "close": "Hidio",
+    "loading": "Mampiditra…"
   }
 }
