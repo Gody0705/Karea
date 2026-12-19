@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowLeft, BadgeCheck, ChartLine, Ellipsis, Flag, LayoutDashboard, ScrollText, Settings, Users, Wallet } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, ChartLine, Ellipsis, Flag, Images, LayoutDashboard, ScrollText, Settings, Users, Wallet } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { BRAND_GRADIENT } from '@/components/brand/styles'
 
@@ -13,6 +13,7 @@ const NAV: NavItem[] = [
   { href: '/admin/users', label: 'Utilisateurs', short: 'Membres', icon: Users, mobile: 'bar' },
   { href: '/admin/verifications', label: 'Vérifications', short: 'Vérif.', icon: BadgeCheck, badge: 'verifications', mobile: 'bar' },
   { href: '/admin/reports', label: 'Signalements', short: 'Signal.', icon: Flag, badge: 'reports', mobile: 'bar' },
+  { href: '/admin/photos', label: 'Photos', short: 'Photos', icon: Images, mobile: 'bar' },
   { href: '/admin/withdrawals', label: 'Retraits', short: 'Retraits', icon: Wallet, soon: true, mobile: 'more' },
   { href: '/admin/finances', label: 'Finances', short: 'Finances', icon: ChartLine, mobile: 'more' },
   { href: '/admin/settings', label: 'Réglages', short: 'Réglages', icon: Settings, mobile: 'more' },
@@ -154,7 +155,7 @@ export function AdminShell({ adminEmail, children }: { adminEmail: string | null
 
       {/* Barre de navigation (mobile) */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-white/[0.08] bg-[#0A0814]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-6 border-t border-white/[0.08] bg-[#0A0814]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
         aria-label="Administration"
       >
         {barItems.map((item) => {

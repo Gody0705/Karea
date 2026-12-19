@@ -258,7 +258,8 @@
     "save": "Guardar",
     "saving": "Guardando…",
     "fallbackHint": "Sin foto de perfil, los demás miembros ven la primera foto de tu galería.",
-    "viewPublic": "Ver mi perfil público"
+    "viewPublic": "Ver mi perfil público",
+    "rules": "Solo fotos correctas: sin lencería ni desnudos."
   },
   "gallery": {
     "online": "En línea",

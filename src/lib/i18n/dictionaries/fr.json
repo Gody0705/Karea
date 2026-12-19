@@ -258,7 +258,8 @@
     "save": "Enregistrer",
     "saving": "Enregistrement…",
     "fallbackHint": "Sans photo de profil, les autres membres voient ta première photo de galerie.",
-    "viewPublic": "Voir mon profil public"
+    "viewPublic": "Voir mon profil public",
+    "rules": "Photo correcte : pas de lingerie, pas de nudité."
   },
   "gallery": {
     "online": "En ligne",

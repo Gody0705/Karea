@@ -258,7 +258,8 @@
     "save": "Hifadhi",
     "saving": "Inahifadhi…",
     "fallbackHint": "Bila picha ya wasifu, wanachama wengine wanaona picha ya kwanza ya matunzio yako.",
-    "viewPublic": "Tazama wasifu wangu wa umma"
+    "viewPublic": "Tazama wasifu wangu wa umma",
+    "rules": "Picha za heshima tu: bila nguo za ndani, bila uchi."
   },
   "gallery": {
     "online": "Mtandaoni",

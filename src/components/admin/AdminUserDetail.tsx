@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { getGalleryPublicUrl } from '@/lib/photos/profilePhotos'
+import { PHOTO_REFUSAL_REASONS, refuseGalleryPhoto, refuseImportedAvatar } from '@/lib/admin/photos'
 import { getSelfieSignedUrl } from '@/lib/verification'
 import { removeStorageFiles } from '@/lib/admin/storage'
 import { configNumber, loadWithdrawalRateUsd } from '@/lib/currency'
@@ -500,8 +501,8 @@ export function AdminUserDetail({ userId }: { userId: string }) {
                   {/* eslint-disable-next-line @next/next/no-img-element -- photo de profil importée */}
                   <img src={p.avatar_url} alt="Photo de profil" className="aspect-[3/4] w-full object-cover" />
                   <span className="absolute start-1 top-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[9px] font-bold">Profil</span>
-                  <button type="button" onClick={() => openDialog({ kind: 'removeAvatar' })} className="absolute inset-x-1 bottom-1 rounded-lg bg-black/75 py-1 text-[10px] font-bold text-red-300 hover:bg-black cursor-pointer">
-                    Retirer
+                  <button type="button" onClick={() => openDialog({ kind: 'removeAvatar' })} className="absolute inset-x-1 bottom-1 rounded-lg bg-red-500/90 py-1.5 text-[11px] font-bold text-white hover:bg-red-600 cursor-pointer" data-testid="admin-avatar-refuse">
+                    Refuser
                   </button>
                 </div>
               )}
@@ -520,8 +521,8 @@ export function AdminUserDetail({ userId }: { userId: string }) {
                           Profil
                         </button>
                       )}
-                      <button type="button" onClick={() => openDialog({ kind: 'removePhoto', photo })} className="flex-1 rounded-lg bg-black/75 py-1 text-[10px] font-bold text-red-300 hover:bg-black cursor-pointer">
-                        Retirer
+                      <button type="button" onClick={() => openDialog({ kind: 'removePhoto', photo })} className="flex-1 rounded-lg bg-red-500/90 py-1.5 text-[11px] font-bold text-white hover:bg-red-600 cursor-pointer" data-testid="admin-photo-refuse">
+                        Refuser
                       </button>
                     </div>
                   </div>
@@ -1007,16 +1008,23 @@ export function AdminUserDetail({ userId }: { userId: string }) {
       )}
       {dialog?.kind === 'removeAvatar' && (
         <ConfirmDialog
-          title="Retirer la photo de profil"
-          description={avatarInGallery ? 'La photo reste dans la galerie ; elle n’est simplement plus la photo de profil.' : 'La photo importée est supprimée définitivement.'}
-          confirmLabel="Retirer"
+          title={avatarInGallery ? 'Retirer la photo de profil' : 'Refuser la photo de profil'}
+          description={avatarInGallery ? 'La photo reste dans la galerie ; elle n’est simplement plus la photo de profil.' : 'La photo importée est supprimée définitivement. L’appli lui en redemandera une. Le refus est inscrit au journal.'}
+          confirmLabel={avatarInGallery ? 'Retirer' : 'Refuser la photo'}
           tone="danger"
-          reason="optional"
+          reason={avatarInGallery ? 'optional' : 'required'}
+          reasonPlaceholder={avatarInGallery ? undefined : 'Motif (ex. lingerie, nudité…)'}
+          reasonSuggestions={avatarInGallery ? undefined : PHOTO_REFUSAL_REASONS}
           onConfirm={async (reason) => {
-            const { data, error: rpcError } = await supabase.rpc('admin_set_profile_photo', { p_user_id: userId, p_photo_id: null, p_public_url: null, p_reason: reason || null })
-            if (rpcError) throw rpcError
-            await removeStorageFiles(supabase, { avatars: data?.remove_avatar_paths })
-            await run(async () => undefined, 'Photo de profil retirée.')
+            if (avatarInGallery) {
+              const { data, error: rpcError } = await supabase.rpc('admin_set_profile_photo', { p_user_id: userId, p_photo_id: null, p_public_url: null, p_reason: reason || null })
+              if (rpcError) throw rpcError
+              await removeStorageFiles(supabase, { avatars: data?.remove_avatar_paths })
+              await run(async () => undefined, 'Photo de profil retirée.')
+            } else {
+              await refuseImportedAvatar(supabase, userId, reason)
+              await run(async () => undefined, 'Photo refusée.')
+            }
           }}
           onClose={() => setDialog(null)}
         />
@@ -1042,17 +1050,16 @@ export function AdminUserDetail({ userId }: { userId: string }) {
       )}
       {dialog?.kind === 'removePhoto' && (
         <ConfirmDialog
-          title="Retirer cette photo"
-          description="La photo est supprimée définitivement de la galerie. Si c’était la photo de profil, la plus ancienne photo restante la remplace."
-          confirmLabel="Retirer la photo"
+          title="Refuser la photo"
+          description="La photo est supprimée définitivement de la galerie. Si c’était la photo de profil, la plus ancienne photo restante la remplace. Le refus est inscrit au journal."
+          confirmLabel="Refuser la photo"
           tone="danger"
           reason="required"
-          reasonPlaceholder="Motif (ex. photo inappropriée)"
+          reasonPlaceholder="Motif (ex. lingerie, nudité…)"
+          reasonSuggestions={PHOTO_REFUSAL_REASONS}
           onConfirm={async (reason) => {
-            const { data, error: rpcError } = await supabase.rpc('admin_remove_photo', { p_photo_id: dialog.photo.id, p_reason: reason })
-            if (rpcError) throw rpcError
-            await removeStorageFiles(supabase, { 'profile-photos': data?.paths })
-            await run(async () => undefined, 'Photo retirée.')
+            await refuseGalleryPhoto(supabase, dialog.photo.id, reason)
+            await run(async () => undefined, 'Photo refusée.')
           }}
           onClose={() => setDialog(null)}
         />

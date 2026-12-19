@@ -20,6 +20,7 @@ import {
 } from '@/lib/photos/profilePhotos'
 import { GALLERY_MAX_PHOTOS, PHOTO_ACCEPT_ATTR } from '@/lib/photos/imageProcessing'
 import { PhotoLightbox } from './PhotoLightbox'
+import { PhotoRulesReminder } from './PhotoRulesReminder'
 
 interface ProfileGalleryProps {
   /** Propriétaire de la galerie affichée */
@@ -298,6 +299,7 @@ export function ProfileGallery({
 
       {editable && (
         <>
+          <PhotoRulesReminder />
           <input
             ref={addInputRef}
             type="file"

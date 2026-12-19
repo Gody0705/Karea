@@ -276,6 +276,8 @@ interface ConfirmDialogProps {
   /** Motif : 'required', 'optional' ou absent */
   reason?: 'required' | 'optional'
   reasonPlaceholder?: string
+  /** Motifs proposés en un clic (ils remplissent le champ, qui reste modifiable) */
+  reasonSuggestions?: string[]
   /** Texte à recopier pour confirmer (actions irréversibles) */
   confirmText?: string
   /** Champs supplémentaires (durée, montant…) ; `valid` empêche la validation tant que c'est faux */
@@ -293,6 +295,7 @@ export function ConfirmDialog({
   tone = 'primary',
   reason,
   reasonPlaceholder = 'Motif (visible dans le journal)',
+  reasonSuggestions,
   confirmText,
   children,
   valid = true,
@@ -339,6 +342,24 @@ export function ConfirmDialog({
         {reason && (
           <label className="block space-y-1.5">
             <span className="text-[11px] font-bold text-white/60">{reason === 'required' ? 'Motif (obligatoire)' : 'Motif (facultatif)'}</span>
+            {reasonSuggestions && reasonSuggestions.length > 0 && (
+              <span className="flex flex-wrap gap-2 pb-1">
+                {reasonSuggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => setValue(suggestion)}
+                    aria-pressed={value === suggestion}
+                    className={`min-h-10 rounded-full border px-4 text-sm font-bold cursor-pointer transition-colors ${
+                      value === suggestion ? 'border-transparent bg-white text-stone-950' : 'border-white/15 bg-white/[0.04] text-white/80 hover:bg-white/[0.1]'
+                    }`}
+                    data-testid="admin-reason-suggestion"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </span>
+            )}
             <textarea
               value={value}
               onChange={(e) => setValue(e.target.value.slice(0, 1000))}
@@ -359,14 +380,14 @@ export function ConfirmDialog({
         )}
         <ErrorBox message={error} />
         <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={onClose} disabled={isBusy} className={`${BTN_GHOST} py-3 text-sm`}>
+          <button type="button" onClick={onClose} disabled={isBusy} className={`${BTN_GHOST} min-h-11 py-3 text-sm`}>
             Annuler
           </button>
           <button
             type="button"
             onClick={() => void submit()}
             disabled={!canConfirm}
-            className={`${BTN} border-transparent py-3 text-sm ${confirmClass}`}
+            className={`${BTN} min-h-11 border-transparent py-3 text-sm ${confirmClass}`}
             data-testid="admin-confirm-submit"
           >
             {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}

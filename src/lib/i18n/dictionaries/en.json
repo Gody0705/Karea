@@ -258,7 +258,8 @@
     "save": "Save",
     "saving": "Saving…",
     "fallbackHint": "Without a profile photo, other members see the first photo of your gallery.",
-    "viewPublic": "View my public profile"
+    "viewPublic": "View my public profile",
+    "rules": "Decent photos only: no lingerie, no nudity."
   },
   "gallery": {
     "online": "Online",

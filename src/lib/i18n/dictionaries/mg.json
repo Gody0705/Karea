@@ -258,7 +258,8 @@
     "save": "Tehirizo",
     "saving": "Mitahiry…",
     "fallbackHint": "Raha tsy misy sarin'ny mombamomba, ny sary voalohany ao amin'ny galerianao no hitan'ny mpikambana hafa.",
-    "viewPublic": "Hijery ny mombamomba ahy ho an’ny besinimaro"
+    "viewPublic": "Hijery ny mombamomba ahy ho an’ny besinimaro",
+    "rules": "Sary mendrika ihany: tsy misy akanjo anatiny, tsy misy fitanjahana."
   },
   "gallery": {
     "online": "Mifandray",

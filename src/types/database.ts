@@ -799,6 +799,11 @@ export interface Database {
         Args: { p_photo_id: string; p_reason: string }
         Returns: { paths: string[] }
       }
+      // Admin › Photos (supabase/sql/admin_photos_recentes.sql)
+      admin_list_recent_photos: {
+        Args: { p_limit?: number; p_before?: string | null }
+        Returns: AdminRecentPhoto[]
+      }
       admin_adjust_credits: {
         Args: { p_user_id: string; p_amount: number; p_reason: string; p_wallet?: 'tokens' | 'earnings' }
         Returns: { wallet: 'tokens' | 'earnings'; before: number; after: number }
@@ -946,6 +951,26 @@ export interface ProfileVisitor {
   is_verified: boolean
   visited_at: string
   total_count: number
+}
+
+// ------------------------------------------------------------------------------
+// Admin › Photos (supabase/sql/admin_photos_recentes.sql)
+// ------------------------------------------------------------------------------
+/**
+ * Une photo récente d'un membre. `gallery` : photo de galerie (photo_id, chemins dans
+ * `profile-photos`) ; `avatar` : photo de profil importée (chemin dans `avatars`, pas de photo_id).
+ */
+export interface AdminRecentPhoto {
+  source: 'gallery' | 'avatar'
+  photo_id: string | null
+  user_id: string
+  first_name: string | null
+  gender: 'male' | 'female'
+  is_verified: boolean
+  avatar_url: string | null
+  storage_path: string
+  thumb_path: string | null
+  uploaded_at: string
 }
 
 // ------------------------------------------------------------------------------

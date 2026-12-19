@@ -38,6 +38,7 @@ import { publishAvatarChange } from '@/lib/photos/avatarSync'
 import { toFriendlyPhotoError, updateMainPhoto } from '@/lib/photos/profilePhotos'
 import { PHOTO_ACCEPT_ATTR, validateImageFile, type CropArea } from '@/lib/photos/imageProcessing'
 import { AvatarCropper } from '@/components/photos/AvatarCropper'
+import { PhotoRulesReminder } from '@/components/photos/PhotoRulesReminder'
 import { BIG_PRIMARY_BUTTON, SelfieCamera } from '@/components/verification/SelfieCamera'
 import { pendingVerificationText, requestAutoVerification, verificationReason } from '@/lib/verification'
 import type { Database, MyVerification } from '@/types/database'
@@ -567,6 +568,8 @@ function PhotoStep({
       >
         <Camera className="w-16 h-16" />
       </button>
+
+      <PhotoRulesReminder className="mx-auto mt-6 max-w-xs" />
 
       <input
         ref={inputRef}

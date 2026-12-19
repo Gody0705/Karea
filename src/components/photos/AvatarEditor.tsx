@@ -16,6 +16,7 @@ import {
 } from '@/lib/photos/profilePhotos'
 import { PHOTO_ACCEPT_ATTR, validateImageFile, type CropArea } from '@/lib/photos/imageProcessing'
 import { AvatarCropper } from './AvatarCropper'
+import { PhotoRulesReminder } from './PhotoRulesReminder'
 import { DefaultAvatar } from './DefaultAvatar'
 
 interface AvatarEditorProps {
@@ -198,6 +199,10 @@ export function AvatarEditor({ userId, avatarUrl, displayName, onAvatarChange }:
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {panel === 'menu' && (
+              <PhotoRulesReminder className="mx-4 mb-2" />
+            )}
 
             {panel === 'menu' && (
               <div className="divide-y divide-[var(--app-border-subtle)] pb-2">
