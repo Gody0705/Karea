@@ -427,5 +427,18 @@
     "back": "Hiverina",
     "loading": "Mampiditra…",
     "close": "Hidio"
+  },
+  "inbox": {
+    "title": "Hafatra",
+    "visitors": "Mpitsidika",
+    "noVisitors": "Mbola tsy nisy nijery ny mombamomba anao.",
+    "visitorsError": "Tsy azo aseho izao ireo mpitsidika. Andramo indray any aoriana.",
+    "empty": "Mbola tsy misy hafatra.",
+    "newChat": "Resaka vaovao",
+    "you": "Ianao: {{text}}",
+    "yesterday": "Omaly",
+    "locked": "Resaka mihidy",
+    "loading": "Mampiditra…",
+    "opening": "Manokatra ny resaka…"
   }
 }

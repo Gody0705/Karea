@@ -427,5 +427,18 @@
     "back": "Rudi",
     "loading": "Inapakia…",
     "close": "Funga"
+  },
+  "inbox": {
+    "title": "Ujumbe",
+    "visitors": "Wageni",
+    "noVisitors": "Bado hakuna aliyetazama wasifu wako.",
+    "visitorsError": "Wageni hawawezi kuonyeshwa sasa. Jaribu tena baadaye.",
+    "empty": "Bado hakuna ujumbe.",
+    "newChat": "Mazungumzo mapya",
+    "you": "Wewe: {{text}}",
+    "yesterday": "Jana",
+    "locked": "Mazungumzo yamefungwa",
+    "loading": "Inapakia…",
+    "opening": "Inafungua mazungumzo…"
   }
 }

@@ -1,14 +1,12 @@
 'use client'
 
-import React from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
-import { Lock, Check, CheckCheck } from 'lucide-react'
-import { formatConversationDate } from '@/lib/utils/date'
-import { useTheme } from '@/contexts/ThemeContext'
+import { Lock } from 'lucide-react'
+import { formatListDate } from '@/lib/utils/date'
 import type { ConversationListItem } from '@/types/messaging'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
+import { useI18n } from '@/components/i18n/I18nProvider'
 
 interface ConversationRowProps {
   conversation: ConversationListItem
@@ -16,110 +14,81 @@ interface ConversationRowProps {
   isMan: boolean
 }
 
-export const ConversationRow: React.FC<ConversationRowProps> = ({
-  conversation,
-  currentUserId,
-  isMan,
-}) => {
-  const { currentTheme } = useTheme()
-  const { partner, lastMessage, unreadCount, is_unlocked_by_man } = conversation
-  const displayName = partner.first_name || 'Utilisateur'
+/** Une discussion : photo ronde, prénom, dernier message, heure et pastille rouge des non-lus. */
+export function ConversationRow({ conversation, currentUserId, isMan }: ConversationRowProps) {
+  const { t, locale } = useI18n()
   const onlineIds = useOnlineIds()
-  const isOccupied = isProfileOccupied(partner, onlineIds)
-  const isOnline = isProfileOnline(partner, onlineIds)
+  const { partner, lastMessage, unreadCount, is_unlocked_by_man } = conversation
 
-  const isLastMessageFromMe = lastMessage?.sender_id === currentUserId
-  const formattedDate = formatConversationDate(lastMessage?.created_at || conversation.updated_at)
+  const displayName = partner.first_name || t('gallery.noName')
+  const isOccupied = isProfileOccupied(partner, onlineIds)
+  const isOnline = !isOccupied && isProfileOnline(partner, onlineIds)
+  const isFromMe = lastMessage?.sender_id === currentUserId
   const isLockedForMe = isMan && !is_unlocked_by_man
+  const date = formatListDate(lastMessage?.created_at || conversation.updated_at, locale, t('inbox.yesterday'))
+  const hasUnread = unreadCount > 0
 
   return (
     <Link
       href={`/messages/${conversation.id}`}
-      className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[var(--app-surface)] hover:bg-[var(--app-surface-subtle)] border border-[var(--app-border)] hover:border-[var(--app-primary)] transition-all duration-200 group cursor-pointer active:scale-[0.99] shadow-sm"
+      className="flex min-h-20 items-center gap-3 px-4 py-2.5 cursor-pointer touch-manipulation active:bg-[var(--app-surface-hover)] transition-colors"
+      data-testid="conversation-row"
     >
-      {/* Avatar avec badge de statut */}
-      <div className="relative w-13 h-13 rounded-full shrink-0">
-        <div className="w-full h-full rounded-full overflow-hidden border border-[var(--app-border)] bg-[var(--app-surface-subtle)]">
+      {/* Photo ronde, avec le point vert (en ligne) ou rose (occupé) */}
+      <span className="relative h-14 w-14 shrink-0">
+        <span className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#FE2B72] to-[#FD6C5D] text-xl font-bold text-white">
           {partner.avatar_url ? (
-            <Image
-              src={partner.avatar_url}
-              alt={displayName}
-              width={52}
-              height={52}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            />
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={partner.avatar_url} alt="" className="h-full w-full object-cover" />
           ) : (
-            <div
-              className="w-full h-full flex items-center justify-center text-lg font-bold text-white"
-              style={{ backgroundImage: currentTheme.buttonGradient }}
-            >
-              {displayName.charAt(0).toUpperCase()}
-            </div>
+            <span aria-hidden="true">{displayName.charAt(0).toUpperCase()}</span>
           )}
-        </div>
+        </span>
+        {(isOnline || isOccupied) && (
+          <span
+            className={`absolute bottom-0 end-0 h-4 w-4 rounded-full border-2 border-[var(--app-surface)] ${isOccupied ? 'bg-pink-400' : 'bg-emerald-400'}`}
+            role="img"
+            aria-label={t(isOccupied ? 'gallery.busy' : 'gallery.online')}
+            data-testid="conversation-status"
+          />
+        )}
+      </span>
 
-        {/* Indicateur de statut en ligne / hors ligne */}
-        <span
-          className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-[var(--app-surface)] ${
-            isOccupied
-              ? 'bg-rose-500'
-              : isOnline
-              ? 'bg-emerald-400 animate-pulse'
-              : 'bg-stone-400'
-          }`}
-          title={isOccupied ? 'Occupé' : isOnline ? 'En ligne' : 'Hors ligne'}
-        />
-      </div>
-
-      {/* Détails de la conversation */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-2 mb-1">
-          <h3 className="text-sm font-bold text-[var(--app-text-primary)] truncate group-hover:text-[var(--app-primary)] flex items-center gap-1.5 transition-colors">
-            <span className="truncate">{displayName}</span>
-            {isLockedForMe && (
-              <span title="Discussion verrouillée" className="inline-flex items-center">
-                <Lock className="w-3 h-3 text-[var(--app-accent)] shrink-0" />
-              </span>
-            )}
-          </h3>
-
-          <span className="text-[11px] text-[var(--app-text-muted)] shrink-0 font-medium">
-            {formattedDate}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center gap-2">
+          <span className="truncate text-lg font-semibold text-[var(--app-text-primary)]" data-testid="conversation-name">
+            {displayName}
           </span>
-        </div>
-
-        {/* Aperçu du dernier message */}
-        <div className="flex items-center justify-between gap-2">
-          <p
-            className={`text-xs truncate font-medium flex items-center gap-1 ${
-              unreadCount > 0
-                ? 'text-[var(--app-text-primary)] font-bold'
-                : 'text-[var(--app-text-muted)]'
-            }`}
+          {isLockedForMe && (
+            <Lock aria-label={t('inbox.locked')} role="img" className="h-4 w-4 shrink-0 text-[var(--app-text-muted)]" />
+          )}
+          <span
+            className={`ms-auto shrink-0 text-sm ${hasUnread ? 'font-semibold text-red-500' : 'text-[var(--app-text-muted)]'}`}
+            data-testid="conversation-time"
           >
-            {isLastMessageFromMe && (
-              <span className="text-[var(--app-text-muted)] shrink-0 inline-flex items-center">
-                {lastMessage?.is_read ? (
-                  <CheckCheck className="w-3.5 h-3.5 text-[var(--app-primary)]" />
-                ) : (
-                  <Check className="w-3.5 h-3.5 text-[var(--app-text-muted)]" />
-                )}
-                <span className="ml-0.5">Vous :</span>
-              </span>
-            )}
-            <span className="truncate">
-              {lastMessage ? lastMessage.content : 'Nouvelle conversation'}
-            </span>
-          </p>
+            {date}
+          </span>
+        </span>
 
-          {/* Badge de non-lus harmonisé avec le thème */}
-          {unreadCount > 0 && (
-            <span className="min-w-[19px] h-[19px] px-1.5 bg-[var(--app-primary)] text-white text-[10px] font-black rounded-full flex items-center justify-center shrink-0 shadow-sm animate-pulse">
+        <span className="flex items-center gap-2">
+          <span
+            className={`truncate text-base ${hasUnread ? 'font-semibold text-[var(--app-text-primary)]' : 'text-[var(--app-text-muted)]'}`}
+            data-testid="conversation-last"
+          >
+            {lastMessage ? (isFromMe ? t('inbox.you', { text: lastMessage.content }) : lastMessage.content) : t('inbox.newChat')}
+          </span>
+          {hasUnread && (
+            <span
+              className="ms-auto flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-bold text-white"
+              aria-label={t('nav.unread', { count: unreadCount })}
+              role="img"
+              data-testid="conversation-unread"
+            >
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}
-        </div>
-      </div>
+        </span>
+      </span>
     </Link>
   )
 }

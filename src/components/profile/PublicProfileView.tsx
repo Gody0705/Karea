@@ -29,6 +29,7 @@ import { fetchGalleryPhotos, isProfilePhoto, type GalleryPhoto } from '@/lib/pho
 import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { needsVerification } from '@/lib/verification'
+import { recordProfileVisit } from '@/lib/visitors'
 import { calculateAge } from '@/lib/utils/age'
 import { getLocalizedCountry } from '@/lib/utils/country'
 import { getInterestEmoji, getProfileInterests } from '@/lib/profile/interests'
@@ -101,6 +102,11 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
       setProfile(target.data)
       setIsFollowed(Boolean(follow.data))
       setState('ready')
+
+      // Visiteurs : homme ↔ femme seulement (la base vérifie aussi le reste)
+      if (target.data.id !== user.id && target.data.gender !== mine.data.gender) {
+        recordProfileVisit(supabase, target.data.id)
+      }
 
       fetchGalleryPhotos(supabase, profileId)
         .then((list) => !cancelled && setPhotos(list))

@@ -25,16 +25,8 @@ import type { MessageKey } from '@/lib/i18n/translate'
 import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { countryName, toCountryCode } from '@/lib/utils/country'
 import { needsVerification } from '@/lib/verification'
+import { fetchSupportWhatsapp, whatsappHref } from '@/lib/support'
 import type { Profile } from '@/types/database'
-
-/** Numéro WhatsApp du service client, réglable dans Admin › Réglages (app_config). */
-const SUPPORT_WHATSAPP_KEY = 'support_whatsapp'
-
-/** Garde seulement les chiffres d'un numéro (« +243 81 234 » → « 24381234 »), ou null s'il est vide. */
-function whatsappDigits(value: unknown): string | null {
-  const digits = typeof value === 'string' ? value.replace(/\D/g, '') : ''
-  return digits.length >= 6 ? digits : null
-}
 
 /** Profil : photo, prénom, identifiant, pays, Fans / Suivis, Tokens (et Crédits pour les femmes), liste courte. */
 export default function ProfilePage() {
@@ -76,11 +68,11 @@ export default function ProfilePage() {
           return
         }
 
-        const [{ data: p }, fans, following, { data: support }] = await Promise.all([
+        const [{ data: p }, fans, following, support] = await Promise.all([
           supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>(),
           supabase.from('follows').select('id', { count: 'exact', head: true }).eq('following_id', user.id),
           supabase.from('follows').select('id', { count: 'exact', head: true }).eq('follower_id', user.id),
-          supabase.from('app_config').select('value').eq('key', SUPPORT_WHATSAPP_KEY).maybeSingle(),
+          fetchSupportWhatsapp(supabase),
         ])
         if (!isMounted) return
 
@@ -91,7 +83,7 @@ export default function ProfilePage() {
         setProfile(p)
         if (fans.error || following.error) console.error('[profil] Fans / Suivis indisponibles :', fans.error ?? following.error)
         else setCounts({ fans: fans.count ?? 0, following: following.count ?? 0 })
-        setSupportNumber(whatsappDigits(support?.value))
+        setSupportNumber(support)
       } catch (err) {
         console.error('[profil] Chargement impossible :', err)
       } finally {
@@ -332,7 +324,7 @@ export default function ProfilePage() {
           <li>
             {supportNumber ? (
               <a
-                href={`https://wa.me/${supportNumber}`}
+                href={whatsappHref(supportNumber)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={ROW}

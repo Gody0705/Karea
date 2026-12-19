@@ -579,6 +579,15 @@ export interface Database {
         }
         Returns: boolean
       }
+      // ---- Visiteurs du profil (supabase/sql/visiteurs_profil.sql) ----
+      record_profile_visit: {
+        Args: { p_visited: string }
+        Returns: undefined
+      }
+      get_my_profile_visitors: {
+        Args: { p_limit?: number }
+        Returns: ProfileVisitor[]
+      }
       mark_messages_as_read: {
         Args: {
           p_conversation_id: string
@@ -922,6 +931,21 @@ export interface PendingVerification {
   birthdate: string | null
   selfie_path: string
   submitted_at: string
+}
+
+// ------------------------------------------------------------------------------
+// Visiteurs du profil (supabase/sql/visiteurs_profil.sql)
+// ------------------------------------------------------------------------------
+/** Une personne qui a vu mon profil (dernière visite). total_count = nombre total de mes visiteurs. */
+export interface ProfileVisitor {
+  visitor_id: string
+  first_name: string | null
+  avatar_url: string | null
+  country: string | null
+  gender: 'male' | 'female'
+  is_verified: boolean
+  visited_at: string
+  total_count: number
 }
 
 // ------------------------------------------------------------------------------

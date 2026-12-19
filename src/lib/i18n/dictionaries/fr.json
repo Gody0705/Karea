@@ -427,5 +427,18 @@
     "back": "Retour",
     "loading": "Chargement…",
     "close": "Fermer"
+  },
+  "inbox": {
+    "title": "Messages",
+    "visitors": "Visiteurs",
+    "noVisitors": "Personne n'a encore vu votre profil.",
+    "visitorsError": "Impossible d'afficher les visiteurs. Réessayez plus tard.",
+    "empty": "Aucun message pour l'instant.",
+    "newChat": "Nouvelle discussion",
+    "you": "Vous : {{text}}",
+    "yesterday": "Hier",
+    "locked": "Discussion verrouillée",
+    "loading": "Chargement…",
+    "opening": "Ouverture de la discussion…"
   }
 }

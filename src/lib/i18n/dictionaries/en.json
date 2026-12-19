@@ -427,5 +427,18 @@
     "back": "Back",
     "loading": "Loading…",
     "close": "Close"
+  },
+  "inbox": {
+    "title": "Messages",
+    "visitors": "Visitors",
+    "noVisitors": "No one has viewed your profile yet.",
+    "visitorsError": "Visitors can't be shown right now. Please try again later.",
+    "empty": "No messages yet.",
+    "newChat": "New conversation",
+    "you": "You: {{text}}",
+    "yesterday": "Yesterday",
+    "locked": "Conversation locked",
+    "loading": "Loading…",
+    "opening": "Opening the conversation…"
   }
 }

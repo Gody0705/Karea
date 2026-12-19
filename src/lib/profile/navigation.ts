@@ -4,7 +4,10 @@ const FROM_DISCOVER_KEY = 'karea:profile-from-discover'
 export const profileHref = (id: string) => `/profile/${id}`
 export const discoverCallHref = (id: string) => `/discover?call=${encodeURIComponent(id)}`
 
-/** Discover ouvre un profil : le bouton retour reviendra à la même position de la grille. */
+/**
+ * Une liste (Discover, Visiteurs) ouvre un profil : le bouton retour du profil y reviendra
+ * (à la même position de la grille pour Discover).
+ */
 export function rememberOpenedFromDiscover(id: string) {
   try {
     sessionStorage.setItem(FROM_DISCOVER_KEY, id)
