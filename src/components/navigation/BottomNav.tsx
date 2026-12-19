@@ -1,119 +1,97 @@
-import React, { useEffect, useState } from 'react'
+'use client'
+
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Tv, Globe, MessageCircle, User } from 'lucide-react'
+import { LayoutGrid, MessageCircle, Shuffle, UserRound, type LucideIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useUnreadMessagesCount } from '@/lib/hooks/useUnreadMessagesCount'
+import { useI18n } from '@/components/i18n/I18nProvider'
+import type { MessageKey } from '@/lib/i18n/translate'
 
-import { useTheme } from '@/contexts/ThemeContext'
-
-interface BottomNavProps {
-  unreadMessagesCount?: number
+interface NavItem {
+  href: string
+  label: MessageKey
+  icon: LucideIcon
+  /** Pages qui allument ce bouton */
+  match: string[]
 }
 
-export const BottomNav: React.FC<BottomNavProps> = ({ unreadMessagesCount }) => {
+const NAV_ITEMS: NavItem[] = [
+  { href: '/discover', label: 'nav.gallery', icon: LayoutGrid, match: ['/discover'] },
+  { href: '/random', label: 'nav.random', icon: Shuffle, match: ['/random'] },
+  { href: '/messages', label: 'nav.messages', icon: MessageCircle, match: ['/messages'] },
+  { href: '/profile', label: 'nav.profile', icon: UserRound, match: ['/profile', '/settings'] },
+]
+
+/**
+ * Barre du bas : 4 icônes, sans texte à l'écran (le nom de chaque bouton reste lu par les
+ * lecteurs d'écran). Pastille rouge sur Messages tant qu'il reste des messages non lus.
+ */
+export function BottomNav({ unreadMessagesCount }: { unreadMessagesCount?: number }) {
   const pathname = usePathname()
-  const { currentTheme } = useTheme()
+  const { t, locale, dir } = useI18n()
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
 
   useEffect(() => {
-    const supabase = createClient()
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setCurrentUserId(user.id)
-    })
+    createClient()
+      .auth.getUser()
+      .then(({ data: { user } }) => {
+        if (user) setCurrentUserId(user.id)
+      })
   }, [])
 
   const liveUnreadCount = useUnreadMessagesCount(currentUserId)
-  const finalBadgeCount = unreadMessagesCount !== undefined ? unreadMessagesCount : liveUnreadCount
-
-  const navItems = [
-    {
-      label: 'Galerie',
-      href: '/discover',
-      icon: Tv,
-      active: pathname.startsWith('/discover'),
-    },
-    {
-      label: 'Hasard',
-      href: '/random',
-      icon: Globe,
-      active: pathname.startsWith('/random'),
-    },
-    {
-      label: 'Messages',
-      href: '/messages',
-      icon: MessageCircle,
-      active: pathname.startsWith('/messages'),
-      badge: finalBadgeCount > 0 ? finalBadgeCount : undefined,
-    },
-    {
-      label: 'Profil',
-      href: '/profile',
-      icon: User,
-      active: pathname.startsWith('/profile') || pathname.startsWith('/settings'),
-    },
-  ]
+  const unread = unreadMessagesCount ?? liveUnreadCount
 
   return (
     <nav
-      className="fixed bottom-0 inset-x-0 max-w-md mx-auto z-40 backdrop-blur-xl border-t px-2 py-1.5 pb-2 transition-all duration-300 bg-[var(--app-nav-bg)] border-[var(--app-border)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
-      aria-label="Navigation principale"
+      lang={locale}
+      dir={dir}
+      aria-label={t('nav.label')}
+      className="fixed bottom-0 inset-x-0 z-40 mx-auto max-w-md border-t border-[var(--app-border)] bg-[var(--app-nav-bg)] backdrop-blur-xl shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom)] transition-colors duration-200"
+      data-testid="bottom-nav"
     >
-      <div className="grid grid-cols-4 items-center">
-        {navItems.map((item) => {
-          const Icon = item.icon
-          const isActive = item.active
+      <ul className="grid h-16 grid-cols-4">
+        {NAV_ITEMS.map(({ href, label, icon: Icon, match }) => {
+          const active = match.some((path) => pathname.startsWith(path))
+          const badge = href === '/messages' ? unread : 0
+          const name = t(label)
 
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex flex-col items-center justify-center py-1 rounded-2xl transition-all duration-200 relative group cursor-pointer ${
-                isActive
-                  ? 'text-[var(--app-primary)]'
-                  : 'text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)]'
-              }`}
-            >
-              {/* Conteneur d'icône avec badge */}
-              <div className="relative flex items-center justify-center">
-                <div
-                  className={`w-10 h-7 rounded-xl flex items-center justify-center transition-all duration-200 ${
-                    isActive
-                      ? 'bg-[var(--app-primary-subtle)] text-[var(--app-primary)] shadow-sm'
-                      : 'text-[var(--app-text-muted)] group-hover:bg-[var(--app-surface-subtle)] group-hover:text-[var(--app-text-primary)]'
+            <li key={href} className="flex">
+              <Link
+                href={href}
+                aria-label={badge > 0 ? `${name} — ${t('nav.unread', { count: badge })}` : name}
+                aria-current={active ? 'page' : undefined}
+                title={name}
+                className="group flex flex-1 items-center justify-center cursor-pointer touch-manipulation"
+                data-testid={`nav-${href.slice(1)}`}
+              >
+                <span
+                  className={`relative flex h-12 w-16 items-center justify-center rounded-2xl transition-colors duration-200 ${
+                    active
+                      ? 'bg-[var(--app-primary-subtle)] text-[var(--app-primary)]'
+                      : 'text-[var(--app-text-muted)] group-hover:text-[var(--app-text-primary)]'
                   }`}
                 >
-                  <Icon
-                    className={`w-5 h-5 transition-transform duration-200 ${
-                      isActive ? 'scale-110 stroke-[2.3]' : 'stroke-[1.8]'
-                    }`}
-                  />
-                </div>
+                  <Icon aria-hidden="true" className={`h-7 w-7 ${active ? 'stroke-[2.4]' : 'stroke-2'}`} />
 
-                {/* Badge compteur non-lus (Messages) */}
-                {item.badge !== undefined && item.badge > 0 && (
-                  <span
-                    className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse shadow-md bg-[var(--app-primary)] border-2 border-[var(--app-surface)]"
-                  >
-                    {item.badge > 99 ? '99+' : item.badge}
-                  </span>
-                )}
-              </div>
-
-              {/* Libellé */}
-              <span
-                className={`text-[10px] tracking-tight mt-0.5 transition-all duration-200 ${
-                  isActive
-                    ? 'font-bold text-[var(--app-primary)]'
-                    : 'font-medium text-[var(--app-text-muted)] group-hover:text-[var(--app-text-primary)]'
-                }`}
-              >
-                {item.label}
-              </span>
-            </Link>
+                  {badge > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0.5 end-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-[var(--app-surface)]"
+                      data-testid="nav-unread-badge"
+                    >
+                      {badge > 99 ? '99+' : badge}
+                    </span>
+                  )}
+                </span>
+              </Link>
+            </li>
           )
         })}
-      </div>
+      </ul>
     </nav>
   )
 }

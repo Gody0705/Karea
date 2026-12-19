@@ -366,5 +366,13 @@
     "restrictedError": "This account is not available right now.",
     "deviceBlockedTitle": "Device blocked",
     "deviceBlockedText": "This device has been blocked by the Karea team following a ban. You can’t use the app from this device."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "gallery": "Gallery",
+    "random": "Random",
+    "messages": "Messages",
+    "profile": "Profile",
+    "unread": "unread: {{count}}"
   }
 }

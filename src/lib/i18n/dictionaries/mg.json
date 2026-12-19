@@ -366,5 +366,13 @@
     "restrictedError": "Tsy azo ampiasaina amin’izao fotoana izao ity kaonty ity.",
     "deviceBlockedTitle": "Fitaovana voasakana",
     "deviceBlockedText": "Nosakanan’ny ekipan’i Karea ity fitaovana ity taorian’ny fandroahana. Tsy afaka mampiasa ny fampiharana amin’ity fitaovana ity ianao."
+  },
+  "nav": {
+    "label": "Menio fototra",
+    "gallery": "Galeria",
+    "random": "Kisendrasendra",
+    "messages": "Hafatra",
+    "profile": "Mombamomba",
+    "unread": "tsy voavaky: {{count}}"
   }
 }

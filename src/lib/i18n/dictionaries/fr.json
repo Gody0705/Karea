@@ -366,5 +366,13 @@
     "restrictedError": "Ce compte n’est pas disponible pour le moment.",
     "deviceBlockedTitle": "Appareil bloqué",
     "deviceBlockedText": "Cet appareil a été bloqué par l’équipe Karea suite à un bannissement. Tu ne peux pas utiliser l’application depuis cet appareil."
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "gallery": "Galerie",
+    "random": "Hasard",
+    "messages": "Messages",
+    "profile": "Profil",
+    "unread": "non lus : {{count}}"
   }
 }

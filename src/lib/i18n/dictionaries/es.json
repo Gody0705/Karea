@@ -366,5 +366,13 @@
     "restrictedError": "Esta cuenta no está disponible en este momento.",
     "deviceBlockedTitle": "Dispositivo bloqueado",
     "deviceBlockedText": "El equipo de Karea ha bloqueado este dispositivo tras una expulsión. No puedes usar la aplicación desde este dispositivo."
+  },
+  "nav": {
+    "label": "Navegación principal",
+    "gallery": "Galería",
+    "random": "Azar",
+    "messages": "Mensajes",
+    "profile": "Perfil",
+    "unread": "sin leer: {{count}}"
   }
 }

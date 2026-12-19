@@ -366,5 +366,13 @@
     "restrictedError": "Akaunti hii haipatikani kwa sasa.",
     "deviceBlockedTitle": "Kifaa kimezuiwa",
     "deviceBlockedText": "Kifaa hiki kimezuiwa na timu ya Karea baada ya akaunti kufungiwa. Huwezi kutumia programu kwenye kifaa hiki."
+  },
+  "nav": {
+    "label": "Menyu kuu",
+    "gallery": "Galeri",
+    "random": "Bahati nasibu",
+    "messages": "Ujumbe",
+    "profile": "Wasifu",
+    "unread": "haujasomwa: {{count}}"
   }
 }
