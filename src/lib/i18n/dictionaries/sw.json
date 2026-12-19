@@ -407,5 +407,25 @@
     "videoError": "Video haikuweza kuanza. Jaribu tena.",
     "close": "Funga",
     "loading": "Inapakia…"
+  },
+  "me": {
+    "title": "Wasifu wangu",
+    "settings": "Mipangilio",
+    "edit": "Hariri wasifu wangu",
+    "id": "Kitambulisho {{id}}",
+    "fans": "Mashabiki",
+    "following": "Unaowafuata",
+    "tokens": "Tokeni",
+    "credits": "Krediti",
+    "bonus": "Bonasi",
+    "invite": "Alika",
+    "verification": "Uthibitishaji",
+    "support": "Huduma kwa wateja",
+    "inviteText": "Jiunge nami kwenye Karea: simu za video na kukutana.",
+    "linkCopied": "Kiungo kimenakiliwa. Kibandike kwenye ujumbe.",
+    "supportSoon": "Huduma kwa wateja inakuja hivi karibuni.",
+    "back": "Rudi",
+    "loading": "Inapakia…",
+    "close": "Funga"
   }
 }

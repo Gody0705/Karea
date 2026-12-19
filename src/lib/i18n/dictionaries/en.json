@@ -407,5 +407,25 @@
     "videoError": "The video couldn’t start. Please try again.",
     "close": "Close",
     "loading": "Loading…"
+  },
+  "me": {
+    "title": "My profile",
+    "settings": "Settings",
+    "edit": "Edit my profile",
+    "id": "ID {{id}}",
+    "fans": "Fans",
+    "following": "Following",
+    "tokens": "Tokens",
+    "credits": "Credits",
+    "bonus": "Bonus",
+    "invite": "Invite",
+    "verification": "Verification",
+    "support": "Customer service",
+    "inviteText": "Join me on Karea: video calls and dating.",
+    "linkCopied": "Link copied. Paste it in a message.",
+    "supportSoon": "Customer service is coming soon.",
+    "back": "Back",
+    "loading": "Loading…",
+    "close": "Close"
   }
 }

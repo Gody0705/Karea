@@ -407,5 +407,25 @@
     "videoError": "O vídeo não pôde começar. Tente de novo.",
     "close": "Fechar",
     "loading": "Carregando…"
+  },
+  "me": {
+    "title": "Meu perfil",
+    "settings": "Configurações",
+    "edit": "Editar meu perfil",
+    "id": "ID {{id}}",
+    "fans": "Fãs",
+    "following": "Seguindo",
+    "tokens": "Tokens",
+    "credits": "Créditos",
+    "bonus": "Bônus",
+    "invite": "Convidar",
+    "verification": "Verificação",
+    "support": "Atendimento",
+    "inviteText": "Junte-se a mim no Karea: chamadas de vídeo e encontros.",
+    "linkCopied": "Link copiado. Cole-o numa mensagem.",
+    "supportSoon": "O atendimento chega em breve.",
+    "back": "Voltar",
+    "loading": "Carregando…",
+    "close": "Fechar"
   }
 }

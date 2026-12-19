@@ -449,7 +449,7 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
           {isSelf ? (
             <button
               type="button"
-              onClick={() => router.push('/profile')}
+              onClick={() => router.push('/profile/edit')}
               className="w-full py-3.5 rounded-2xl text-white text-sm font-bold flex items-center justify-center gap-2 shadow-xl cursor-pointer active:scale-[0.98] transition-transform"
               style={{ backgroundImage: currentTheme.buttonGradient }}
             >

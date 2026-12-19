@@ -1,392 +1,379 @@
 'use client'
 
-import React, { useCallback, useEffect, useState, useMemo } from 'react'
-import Link from 'next/link'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import {
+  BadgeCheck,
+  ChevronRight,
+  Coins,
+  Gift,
+  Headset,
+  Loader2,
+  Pencil,
+  Settings,
+  UserPlus,
+  UserRound,
+  Wallet,
+  X,
+} from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { BottomNav } from '@/components/navigation/BottomNav'
-import { SignOutButton } from '@/components/auth/SignOutButton'
-import { getCountryFlag } from '@/lib/utils/country'
-import { useTheme } from '@/contexts/ThemeContext'
-import { ProfileGallery } from '@/components/photos/ProfileGallery'
-import { AvatarEditor } from '@/components/photos/AvatarEditor'
-import { ProfileAboutEditor } from '@/components/profile/ProfileAboutEditor'
-import { publishAvatarChange, subscribeAvatarChanges } from '@/lib/photos/avatarSync'
-import { profileHref } from '@/lib/profile/navigation'
-import { useI18n } from '@/components/i18n/I18nProvider'
+import { CountryFlag } from '@/components/gallery/CountryFlag'
 import { VerifiedBadge } from '@/components/verification/VerifiedBadge'
-import { VerificationStatusCard } from '@/components/verification/VerificationStatusCard'
-import { useMyVerification } from '@/lib/hooks/useMyVerification'
-import {
-  User,
-  Coins,
-  Wallet,
-  Sparkles,
-  MapPin,
-  Lock,
-  ArrowUpRight,
-  TrendingUp,
-  CreditCard,
-  Settings,
-  Palette,
-  ChevronRight,
-  Eye,
-} from 'lucide-react'
+import { useI18n } from '@/components/i18n/I18nProvider'
+import type { MessageKey } from '@/lib/i18n/translate'
+import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
+import { countryName, toCountryCode } from '@/lib/utils/country'
+import { needsVerification } from '@/lib/verification'
 import type { Profile } from '@/types/database'
 
+/** Numéro WhatsApp du service client, réglable dans Admin › Réglages (app_config). */
+const SUPPORT_WHATSAPP_KEY = 'support_whatsapp'
+
+/** Garde seulement les chiffres d'un numéro (« +243 81 234 » → « 24381234 »), ou null s'il est vide. */
+function whatsappDigits(value: unknown): string | null {
+  const digits = typeof value === 'string' ? value.replace(/\D/g, '') : ''
+  return digits.length >= 6 ? digits : null
+}
+
+/** Profil : photo, prénom, identifiant, pays, Fans / Suivis, Tokens (et Crédits pour les femmes), liste courte. */
 export default function ProfilePage() {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
-  const { currentTheme } = useTheme()
-  const { t } = useI18n()
+  const { t, locale, dir } = useI18n()
 
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [counts, setCounts] = useState<{ fans: number; following: number } | null>(null)
+  const [supportNumber, setSupportNumber] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const { verification, refresh: refreshVerification } = useMyVerification(profile?.gender === 'female')
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message)
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setToastMessage(null), 4000)
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current)
+    },
+    []
+  )
+
+  // 1. Chargement : mon profil, mes Fans / Suivis et le numéro du service client
   useEffect(() => {
     let isMounted = true
 
-    async function loadProfile() {
+    async function load() {
       try {
         const {
           data: { user },
         } = await supabase.auth.getUser()
-
         if (!user) {
           router.push('/login')
           return
         }
 
-        const { data: p } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .maybeSingle<Profile>()
+        const [{ data: p }, fans, following, { data: support }] = await Promise.all([
+          supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>(),
+          supabase.from('follows').select('id', { count: 'exact', head: true }).eq('following_id', user.id),
+          supabase.from('follows').select('id', { count: 'exact', head: true }).eq('follower_id', user.id),
+          supabase.from('app_config').select('value').eq('key', SUPPORT_WHATSAPP_KEY).maybeSingle(),
+        ])
+        if (!isMounted) return
 
         if (!p?.gender) {
           router.push('/onboarding')
           return
         }
-
-        if (isMounted) {
-          setProfile(p)
-          setIsLoading(false)
-        }
-      } catch {
+        setProfile(p)
+        if (fans.error || following.error) console.error('[profil] Fans / Suivis indisponibles :', fans.error ?? following.error)
+        else setCounts({ fans: fans.count ?? 0, following: following.count ?? 0 })
+        setSupportNumber(whatsappDigits(support?.value))
+      } catch (err) {
+        console.error('[profil] Chargement impossible :', err)
+      } finally {
         if (isMounted) setIsLoading(false)
       }
     }
 
-    loadProfile()
-
+    load()
     return () => {
       isMounted = false
     }
   }, [router, supabase])
 
-  // Photo de profil modifiée ailleurs (autre onglet, galerie…) : affichage à jour sans rechargement
-  useEffect(
-    () =>
-      subscribeAvatarChanges((userId, avatarUrl) => {
-        setProfile((prev) => (prev && prev.id === userId && prev.avatar_url !== avatarUrl ? { ...prev, avatar_url: avatarUrl } : prev))
-      }),
-    []
-  )
-
-  // Nouvelle photo de profil : écran à jour et annonce aux autres écrans (en-tête, Discover…)
+  // 2. Solde, gains et photo à jour en direct
   const profileId = profile?.id
-  const handleAvatarChange = useCallback(
-    (avatarUrl: string | null) => {
-      setProfile((prev) => (prev ? { ...prev, avatar_url: avatarUrl } : prev))
-      if (profileId) publishAvatarChange(profileId, avatarUrl)
-    },
-    [profileId]
-  )
+  useEffect(() => {
+    if (!profileId) return
+    const channel = supabase
+      .channel(`karea_my_profile_${profileId}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${profileId}` }, (payload) => {
+        if (payload.new) setProfile((prev) => (prev ? { ...prev, ...(payload.new as Profile) } : prev))
+      })
+      .subscribe()
+    const unsubscribe = subscribeAvatarChanges((userId, avatarUrl) => {
+      if (userId === profileId) setProfile((prev) => (prev ? { ...prev, avatar_url: avatarUrl } : prev))
+    })
+    return () => {
+      unsubscribe()
+      supabase.removeChannel(channel)
+    }
+  }, [supabase, profileId])
 
-  if (isLoading) {
+  // Inviter : partager le lien du site (aucune récompense pour l'instant)
+  const invite = async () => {
+    const url = window.location.origin
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ title: 'Karea', text: t('me.inviteText'), url })
+        return
+      }
+      await navigator.clipboard.writeText(url)
+      showToast(t('me.linkCopied'))
+    } catch (err) {
+      // Partage annulé par la personne : rien à signaler
+      if (err instanceof DOMException && err.name === 'AbortError') return
+      showToast(url)
+    }
+  }
+
+  if (isLoading || !profile) {
     return (
-      <div className="min-h-screen bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col items-center justify-center gap-3">
-        <div className="w-9 h-9 rounded-full border-2 border-[var(--app-primary)] border-t-transparent animate-spin" />
-        <p className="text-xs text-[var(--app-text-muted)] font-medium">Chargement du profil...</p>
+      <div
+        lang={locale}
+        dir={dir}
+        role="status"
+        className="min-h-screen bg-[var(--app-surface)] text-[var(--app-text-primary)] flex flex-col items-center justify-center gap-3"
+      >
+        <Loader2 aria-hidden="true" className="h-10 w-10 animate-spin text-[var(--app-primary)]" />
+        <p className="text-base text-[var(--app-text-muted)]">{t('me.loading')}</p>
+        <BottomNav />
       </div>
     )
   }
 
-  const displayName = profile?.first_name || 'Utilisateur'
-  const isFemale = profile?.gender === 'female'
-  const countryInfo = getCountryFlag(profile?.country || profile?.city || 'CI')
-  const formattedId = profile?.id ? `ID-${profile.id.slice(0, 8).toUpperCase()}` : 'ID-000000'
+  const isFemale = profile.gender === 'female'
+  const isMan = profile.gender === 'male'
+  const displayName = profile.first_name || t('gallery.noName')
+  const shortId = profile.id.slice(0, 8).toUpperCase()
+  const countryCode = toCountryCode(profile.country)
+  const country = countryCode ? countryName(countryCode, locale, (key) => t(key as MessageKey)) : null
+  const formatNumber = (n: number) => new Intl.NumberFormat(locale).format(n)
+  const tokenBalance = Math.floor(Number(profile.token_balance ?? 0))
+  const credits = Math.floor(Number(profile.earned_tokens ?? 0))
 
-  // Soldes réels en base Supabase (entiers stricts)
-  const tokenBalance = Math.floor(Number(profile?.token_balance || 0))
-  const femaleEarnedTokens = Math.floor(Number(profile?.earned_tokens || 0))
-  // Conversion illustrative en FCFA (par exemple 1 token = 20 FCFA ou affichage tokens)
-  const femaleEarningsFCFA = Math.round(femaleEarnedTokens * 20)
+  const ROW = 'flex min-h-14 w-full items-center gap-4 px-4 py-2 text-start text-lg font-medium text-[var(--app-text-primary)] cursor-pointer touch-manipulation active:bg-[var(--app-surface-hover)] transition-colors'
+  const ICON = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full'
+  const CARD = 'flex min-h-24 flex-col justify-between gap-2 rounded-2xl bg-[var(--app-surface-subtle)] p-4 text-start'
+  const chevron = <ChevronRight aria-hidden="true" className="ms-auto h-5 w-5 shrink-0 text-[var(--app-text-muted)] rtl:rotate-180" />
 
   return (
-    <main className="min-h-screen w-full max-w-md mx-auto bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col relative pb-32 sm:pb-36 transition-colors duration-200">
-      {/* Halos lumineux d'ambiance adaptés au thème */}
-      <div className="absolute top-0 -left-20 w-72 h-72 bg-[var(--app-halo-1)] rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/3 -right-20 w-72 h-72 bg-[var(--app-halo-2)] rounded-full blur-3xl pointer-events-none" />
+    <main
+      lang={locale}
+      dir={dir}
+      className="min-h-screen w-full max-w-md mx-auto bg-[var(--app-surface)] text-[var(--app-text-primary)] flex flex-col pb-[calc(5rem+env(safe-area-inset-bottom))]"
+    >
+      <h1 className="sr-only">{t('me.title')}</h1>
 
-      {/* En-tête */}
-      <header className="sticky top-0 z-30 bg-[var(--app-header-bg)] backdrop-blur-md px-5 pt-4 pb-3 border-b border-[var(--app-border)] flex items-center justify-between transition-colors duration-200">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-2xl bg-[var(--app-primary-subtle)] text-[var(--app-primary)] border border-[var(--app-primary)] flex items-center justify-center shadow-sm">
-            <User className="w-4 h-4" />
-          </div>
-          <div>
-            <h1 className="text-lg font-extrabold tracking-tight text-[var(--app-text-primary)]">
-              Mon Profil
-            </h1>
-            <p className="text-[10px] text-[var(--app-text-muted)] font-medium">
-              Paramètres du compte et portefeuille
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Bouton Paramètres (identique et disponible pour hommes et femmes) */}
-          <button
-            type="button"
-            onClick={() => router.push('/settings')}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text-secondary)] hover:text-[var(--app-primary)] hover:border-[var(--app-primary)] flex items-center justify-center shadow-sm transition-all duration-200 active:scale-95 cursor-pointer"
-            title="Paramètres de l'application"
-            aria-label="Accéder aux paramètres de l'application"
-          >
-            <Settings className="w-5 h-5 transition-transform duration-200 hover:rotate-45" />
-          </button>
-
-          <SignOutButton />
-        </div>
-      </header>
-
-      {/* Contenu principal */}
-      <div className="p-5 space-y-5 flex-1">
-        {/* Carte d'identité principale */}
-        <div className="p-5 rounded-3xl bg-[var(--app-card-gradient)] border border-[var(--app-border)] shadow-xl relative overflow-hidden space-y-4 transition-colors duration-200">
-          <div className="flex items-center gap-4">
-            {/* Photo de profil : choisir dans la galerie, importer (recadrage) ou supprimer */}
-            {profile && (
-              <AvatarEditor
-                userId={profile.id}
-                avatarUrl={profile.avatar_url}
-                displayName={displayName}
-                onAvatarChange={handleAvatarChange}
-              />
-            )}
-
-            {/* Infos texte */}
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-lg font-extrabold text-[var(--app-text-primary)] truncate drop-shadow">
-                  {displayName}
-                </h2>
-                {isFemale && profile?.is_verified && <VerifiedBadge variant="icon" className="w-5 h-5" />}
-              </div>
-
-              <p className="text-xs font-mono text-[var(--app-text-muted)]">{formattedId}</p>
-
-              {/* Pays avec drapeau */}
-              <div className="flex items-center gap-1.5 pt-0.5">
-                <span className="text-base leading-none">{countryInfo.flag}</span>
-                <span className="text-xs text-[var(--app-text-secondary)] font-medium">
-                  {profile?.city ? `${profile.city}, ` : ''}
-                  {countryInfo.name}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {!profile?.avatar_url && (
-            <p className="text-[11px] text-[var(--app-text-muted)] leading-snug">{t('photos.fallbackHint')}</p>
-          )}
-
-          {profile?.id && (
-            <Link
-              href={profileHref(profile.id)}
-              className="flex items-center justify-center gap-1.5 w-full py-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-subtle)] text-xs font-bold text-[var(--app-text-secondary)] hover:text-[var(--app-primary)] hover:border-[var(--app-primary)] transition-colors"
-              data-testid="view-public-profile"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              {t('photos.viewPublic')}
-            </Link>
-          )}
-
-          {/* Badge Genre verrouillé */}
-          <div className="pt-2 border-t border-[var(--app-border-subtle)] flex items-center justify-between text-xs">
-            <span className="text-[var(--app-text-muted)]">Genre (verrouillé)</span>
-            <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--app-surface-subtle)] border border-[var(--app-border)] text-[var(--app-text-secondary)] font-semibold text-[11px]">
-              <Lock className="w-3 h-3 text-[var(--app-accent)]" />
-              <span>{isFemale ? 'Femme' : 'Homme'}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Vérification du profil (femmes uniquement) */}
-        {isFemale && <VerificationStatusCard verification={verification} />}
-
-        {/* Section Ma galerie de photos */}
-        {profile?.id && (
-          <ProfileGallery
-            userId={profile.id}
-            editable
-            avatarUrl={profile.avatar_url}
-            onAvatarChange={handleAvatarChange}
-            onPhotosChange={isFemale ? () => void refreshVerification() : undefined}
-          />
-        )}
-
-        {/* À propos de moi : bio et centres d'intérêt (visibles sur le profil public) */}
-        {profile && (
-          <ProfileAboutEditor
-            profile={profile}
-            onSaved={(patch) => setProfile((prev) => (prev ? { ...prev, ...patch } : prev))}
-          />
-        )}
-
-        {/* Section Portefeuille / Tokens */}
-        <div className="space-y-3">
-          <h3 className="text-xs uppercase tracking-wider font-bold text-[var(--app-text-muted)] px-1 flex items-center gap-1.5">
-            <Wallet className="w-3.5 h-3.5 text-[var(--app-primary)]" />
-            <span>Portefeuille & Soldes</span>
-          </h3>
-
-          <div className="grid grid-cols-1 gap-3">
-            {/* CÔTÉ HOMME : Solde de Tokens + Bouton Recharger */}
-            {!isFemale && (
-              <>
-                <div className="p-4 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] flex items-center justify-between shadow-sm transition-colors duration-200">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[var(--app-primary-subtle)] border border-[var(--app-primary)]/30 flex items-center justify-center text-[var(--app-primary)]">
-                      <Coins className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-[var(--app-text-muted)] font-medium">Solde de Tokens</span>
-                      <p className="text-lg font-black text-[var(--app-text-primary)]">{tokenBalance} Tokens</p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => router.push('/recharge')}
-                    className="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                    style={{ backgroundImage: currentTheme.buttonGradient }}
-                  >
-                    Recharger
-                  </button>
-                </div>
-
-                {/* Raccourci 🎁 Bonus Quotidien */}
-                <div
-                  onClick={() => router.push('/bonus')}
-                  className="p-4 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] hover:border-[var(--app-primary)] transition-all flex items-center justify-between shadow-sm cursor-pointer group active:scale-[0.99]"
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition-transform text-white"
-                      style={{ backgroundImage: currentTheme.buttonGradient }}
-                    >
-                      🎁
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-extrabold text-[var(--app-text-primary)]">Bonus</span>
-                        <span className="px-1.5 py-0.5 rounded-md bg-[var(--app-primary-subtle)] text-[var(--app-primary)] text-[10px] font-black border border-[var(--app-primary)]/30">
-                          Quotidien
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[var(--app-text-muted)] font-medium">
-                        Récupérez vos pièces gratuites
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="px-3.5 py-1.5 rounded-xl bg-[var(--app-surface-subtle)] border border-[var(--app-border)] group-hover:bg-[var(--app-primary)] group-hover:border-[var(--app-primary)] group-hover:text-white text-[var(--app-text-secondary)] text-xs font-bold transition-all flex items-center gap-1">
-                    <span>Récupérer</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* CÔTÉ FEMME : Gains Vidéo Générés + Bouton Retirer mes gains */}
-            {isFemale && (
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-950/20 via-[var(--app-surface)] to-[var(--app-surface)] border border-emerald-500/30 flex items-center justify-between shadow-sm transition-colors duration-200">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-500">
-                    <TrendingUp className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] text-emerald-500 font-bold uppercase tracking-wider flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-emerald-500" />
-                      Gains Vidéo Générés
-                    </span>
-                    <p className="text-xl font-black text-emerald-500">
-                      {femaleEarnedTokens} <span className="text-sm font-semibold">tokens</span>
-                    </p>
-                    <p className="text-[11px] text-emerald-600 font-medium">
-                      ≈ {femaleEarningsFCFA.toLocaleString('fr-FR')} FCFA
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => router.push('/retrait')}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-950/40 transition-all cursor-pointer flex items-center gap-1.5"
-                >
-                  <span>Retirer mes gains</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Section Accès Paramètres & Thèmes (visible et accessible pour Hommes et Femmes) */}
-        <div className="space-y-3">
-          <h3 className="text-xs uppercase tracking-wider font-bold text-[var(--app-text-muted)] px-1 flex items-center gap-1.5">
-            <Settings className="w-3.5 h-3.5 text-[var(--app-primary)]" />
-            <span>Paramètres & Personnalisation</span>
-          </h3>
-
-          <div
-            onClick={() => router.push('/settings')}
-            className="p-4 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] hover:border-[var(--app-primary)] transition-all flex items-center justify-between shadow-sm cursor-pointer group active:scale-[0.99]"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[var(--app-primary-subtle)] text-[var(--app-primary)] flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition-transform">
-                <Palette className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-extrabold text-[var(--app-text-primary)]">
-                    Thème & Apparence
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-[var(--app-primary)] bg-[var(--app-primary-subtle)] text-[var(--app-primary)] flex items-center gap-1">
-                    <span
-                      className="w-2 h-2 rounded-full inline-block"
-                      style={{ backgroundColor: currentTheme.primaryColor }}
-                    />
-                    {currentTheme.name}
-                  </span>
-                </div>
-                <p className="text-[11px] text-[var(--app-text-muted)] font-medium">
-                  Personnalisez l’ambiance parmi les 4 thèmes Karea
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1 text-[var(--app-text-muted)] group-hover:text-[var(--app-primary)] transition-colors">
-              <ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
-            </div>
-          </div>
-        </div>
+      {/* Roue des réglages en haut à droite */}
+      <div className="flex justify-end px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <button
+          type="button"
+          onClick={() => router.push('/settings')}
+          aria-label={t('me.settings')}
+          className="flex h-12 w-12 items-center justify-center rounded-full text-[var(--app-text-primary)] cursor-pointer touch-manipulation"
+          data-testid="profile-settings"
+        >
+          <Settings aria-hidden="true" className="h-7 w-7" strokeWidth={1.5} />
+        </button>
       </div>
 
-      {/* Barre de navigation du bas */}
+      {/* En haut : photo ronde (crayon → modifier), prénom, identifiant court, drapeau + pays */}
+      <section className="flex flex-col items-center px-6 text-center">
+        <button
+          type="button"
+          onClick={() => router.push('/profile/edit')}
+          aria-label={t('me.edit')}
+          className="relative h-28 w-28 shrink-0 cursor-pointer touch-manipulation"
+          data-testid="profile-edit"
+        >
+          <span className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-[var(--app-surface-subtle)]">
+            {profile.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" data-testid="profile-avatar" />
+            ) : (
+              <UserRound aria-hidden="true" className="h-14 w-14 text-[var(--app-text-muted)]" strokeWidth={1.5} />
+            )}
+          </span>
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-1 -end-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-[var(--app-surface)] bg-[#FE2B72] text-white shadow-md"
+          >
+            <Pencil className="h-4 w-4" strokeWidth={2.5} />
+          </span>
+        </button>
+
+        <h2 className="mt-4 flex max-w-full items-center gap-1.5 text-2xl font-bold" data-testid="profile-name">
+          <span className="truncate">{displayName}</span>
+          {isFemale && profile.is_verified && <VerifiedBadge variant="icon" className="h-6 w-6 shrink-0" />}
+        </h2>
+        <p className="mt-1 font-mono text-sm text-[var(--app-text-muted)]" data-testid="profile-id">
+          {t('me.id', { id: shortId })}
+        </p>
+        {countryCode && country && (
+          <p className="mt-2 flex items-center gap-2 text-base text-[var(--app-text-primary)]" data-testid="profile-country">
+            <CountryFlag code={countryCode} round className="h-5 w-5" />
+            <span>{country}</span>
+          </p>
+        )}
+
+        {/* Deux chiffres : Fans et Suivis */}
+        <dl className="mt-6 grid w-full max-w-xs grid-cols-2" data-testid="profile-counts">
+          {(
+            [
+              ['fans', 'me.fans', counts?.fans],
+              ['following', 'me.following', counts?.following],
+            ] as const
+          ).map(([id, label, value]) => (
+            <div key={id} className="flex flex-col-reverse items-center gap-0.5" data-testid={`profile-${id}`}>
+              <dt className="text-sm text-[var(--app-text-muted)]">{t(label)}</dt>
+              <dd className="text-2xl font-bold">{value === undefined ? '–' : formatNumber(value)}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {/* Deux cartes : Tokens (boutique, hommes) et Crédits (gains des femmes → retrait) */}
+      <section className={`mt-6 grid gap-3 px-4 ${isFemale ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {isMan ? (
+          <button
+            type="button"
+            onClick={() => router.push('/recharge')}
+            className={`${CARD} cursor-pointer touch-manipulation active:scale-[0.98] transition-transform`}
+            data-testid="profile-tokens"
+          >
+            <span className="flex w-full items-center gap-2 text-base font-medium text-[var(--app-text-muted)]">
+              <Coins aria-hidden="true" className="h-5 w-5 text-amber-500" />
+              {t('me.tokens')}
+              {chevron}
+            </span>
+            <span className="text-3xl font-bold text-[var(--app-text-primary)]" data-testid="profile-tokens-value">
+              {formatNumber(tokenBalance)}
+            </span>
+          </button>
+        ) : (
+          <div className={CARD} data-testid="profile-tokens">
+            <span className="flex items-center gap-2 text-base font-medium text-[var(--app-text-muted)]">
+              <Coins aria-hidden="true" className="h-5 w-5 text-amber-500" />
+              {t('me.tokens')}
+            </span>
+            <span className="text-3xl font-bold text-[var(--app-text-primary)]" data-testid="profile-tokens-value">
+              {formatNumber(tokenBalance)}
+            </span>
+          </div>
+        )}
+        {isFemale && (
+          <button
+            type="button"
+            onClick={() => router.push('/retrait')}
+            className={`${CARD} cursor-pointer touch-manipulation active:scale-[0.98] transition-transform`}
+            data-testid="profile-credits"
+          >
+            <span className="flex w-full items-center gap-2 text-base font-medium text-[var(--app-text-muted)]">
+              <Wallet aria-hidden="true" className="h-5 w-5 text-emerald-500" />
+              {t('me.credits')}
+              {chevron}
+            </span>
+            <span className="text-3xl font-bold text-[var(--app-text-primary)]" data-testid="profile-credits-value">
+              {formatNumber(credits)}
+            </span>
+          </button>
+        )}
+      </section>
+
+      {/* Liste courte : une icône + un mot */}
+      <nav aria-label={t('me.title')} className="mt-6 px-4">
+        <ul className="divide-y divide-[var(--app-border-subtle)] overflow-hidden rounded-2xl bg-[var(--app-surface-subtle)]" data-testid="profile-list">
+          {isMan && (
+            <li>
+              <button type="button" onClick={() => router.push('/bonus')} className={ROW} data-testid="profile-bonus">
+                <span className={`${ICON} bg-[#FE2B72]/10 text-[#FE2B72]`}>
+                  <Gift aria-hidden="true" className="h-5 w-5" />
+                </span>
+                {t('me.bonus')}
+                {chevron}
+              </button>
+            </li>
+          )}
+          <li>
+            <button type="button" onClick={() => void invite()} className={ROW} data-testid="profile-invite">
+              <span className={`${ICON} bg-sky-500/10 text-sky-600`}>
+                <UserPlus aria-hidden="true" className="h-5 w-5" />
+              </span>
+              {t('me.invite')}
+              {chevron}
+            </button>
+          </li>
+          {needsVerification(profile) && (
+            <li>
+              <button type="button" onClick={() => router.push('/verification')} className={ROW} data-testid="profile-verification">
+                <span className={`${ICON} bg-amber-500/10 text-amber-600`}>
+                  <BadgeCheck aria-hidden="true" className="h-5 w-5" />
+                </span>
+                {t('me.verification')}
+                {chevron}
+              </button>
+            </li>
+          )}
+          <li>
+            {supportNumber ? (
+              <a
+                href={`https://wa.me/${supportNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={ROW}
+                data-testid="profile-support"
+              >
+                <span className={`${ICON} bg-emerald-500/10 text-emerald-600`}>
+                  <Headset aria-hidden="true" className="h-5 w-5" />
+                </span>
+                {t('me.support')}
+                {chevron}
+              </a>
+            ) : (
+              <button type="button" onClick={() => showToast(t('me.supportSoon'))} className={ROW} data-testid="profile-support">
+                <span className={`${ICON} bg-emerald-500/10 text-emerald-600`}>
+                  <Headset aria-hidden="true" className="h-5 w-5" />
+                </span>
+                {t('me.support')}
+                {chevron}
+              </button>
+            )}
+          </li>
+        </ul>
+      </nav>
+
+      {/* Message passager : en bas, au-dessus de la barre */}
+      {toastMessage && (
+        <div className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md" role="status" data-testid="profile-toast">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-3 ps-4 text-base text-[var(--app-text-primary)] shadow-2xl">
+            <span className="font-medium [overflow-wrap:anywhere]">{toastMessage}</span>
+            <button
+              type="button"
+              onClick={() => setToastMessage(null)}
+              aria-label={t('me.close')}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--app-text-muted)] cursor-pointer"
+            >
+              <X aria-hidden="true" className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       <BottomNav />
     </main>
   )

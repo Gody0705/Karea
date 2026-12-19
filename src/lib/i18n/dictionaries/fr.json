@@ -407,5 +407,25 @@
     "videoError": "La vidéo n’a pas pu démarrer. Réessayez.",
     "close": "Fermer",
     "loading": "Chargement…"
+  },
+  "me": {
+    "title": "Mon profil",
+    "settings": "Réglages",
+    "edit": "Modifier mon profil",
+    "id": "ID {{id}}",
+    "fans": "Fans",
+    "following": "Suivis",
+    "tokens": "Tokens",
+    "credits": "Crédits",
+    "bonus": "Bonus",
+    "invite": "Inviter",
+    "verification": "Vérification",
+    "support": "Service client",
+    "inviteText": "Rejoins-moi sur Karea : appels vidéo et rencontres.",
+    "linkCopied": "Lien copié. Collez-le dans un message.",
+    "supportSoon": "Le service client arrive bientôt.",
+    "back": "Retour",
+    "loading": "Chargement…",
+    "close": "Fermer"
   }
 }
