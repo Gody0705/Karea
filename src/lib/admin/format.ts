@@ -159,11 +159,8 @@ export const SUSPENSION_MAX_DAYS = 365
 /** Libellé d'une durée de suspension (« 1 jour », « 12 jours »). */
 export const formatDays = (days: number) => (days === 1 ? '1 jour' : `${days} jours`)
 
-/** Drapeau d'un pays (image : les drapeaux emoji ne s'affichent pas sous Windows). */
-export function countryFlagUrl(code: string | null | undefined): string | null {
-  const upper = (code ?? '').trim().toUpperCase()
-  return /^[A-Z]{2}$/.test(upper) ? `https://flagcdn.com/${upper.toLowerCase()}.svg` : null
-}
+/** Drapeau d'un pays (image) : voir src/lib/utils/country.ts */
+export { countryFlagUrl } from '@/lib/utils/country'
 
 /** Pays proposés dans le formulaire de modification (codes ISO) */
 export const COUNTRY_CODES = [

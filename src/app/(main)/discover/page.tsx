@@ -1,40 +1,28 @@
 'use client'
 
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react'
-import Image from 'next/image'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { GalleryProfileCard } from '@/components/gallery/GalleryProfileCard'
-import { DefaultAvatar } from '@/components/photos/DefaultAvatar'
-import { SignOutButton } from '@/components/auth/SignOutButton'
+import { CountryFilterSheet } from '@/components/gallery/CountryFilterSheet'
+import { CountryFlag } from '@/components/gallery/CountryFlag'
 import { VideoCallRoom } from '@/components/video/VideoCallRoom'
-import { IncomingCallModal } from '@/components/video/IncomingCallModal'
 import { BottomNav } from '@/components/navigation/BottomNav'
-import { useTheme } from '@/contexts/ThemeContext'
 import { fetchAgoraToken } from '@/lib/agora/token'
-import {
-  Users,
-  Video,
-  Flame,
-  Radio,
-  Search,
-  X,
-  Loader2,
-  Heart,
-  Sparkles,
-} from 'lucide-react'
+import { Users, X, Loader2, Heart, Earth } from 'lucide-react'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
-import type { Profile, CallSession, Follow } from '@/types/database'
+import type { Profile, CallSession } from '@/types/database'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
 import { useI18n } from '@/components/i18n/I18nProvider'
+import type { MessageKey } from '@/lib/i18n/translate'
 import { VerificationBanner } from '@/components/verification/VerificationBanner'
 import { getVerificationErrorCode, isListedInGallery, needsVerification } from '@/lib/verification'
 import { fetchCoverPhotoUrls } from '@/lib/photos/profilePhotos'
 import { subscribeAvatarChanges, withAvatar } from '@/lib/photos/avatarSync'
 import { profileHref, rememberOpenedFromDiscover } from '@/lib/profile/navigation'
 import { isAccountRestricted, isAccountRestrictedError } from '@/lib/account'
+import { countryName, toCountryCode } from '@/lib/utils/country'
 
 interface ActiveCallState {
   session: CallSession
@@ -51,6 +39,27 @@ interface IncomingCallState {
 }
 
 type GallerySubTab = 'popular' | 'following'
+
+// Pays choisi avec le globe : gardé pendant la visite (retour depuis un profil, etc.)
+const COUNTRY_FILTER_KEY = 'karea:gallery-country'
+
+function readCountryFilter(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    return toCountryCode(window.sessionStorage.getItem(COUNTRY_FILTER_KEY))
+  } catch {
+    return null
+  }
+}
+
+function saveCountryFilter(code: string | null) {
+  try {
+    if (code) window.sessionStorage.setItem(COUNTRY_FILTER_KEY, code)
+    else window.sessionStorage.removeItem(COUNTRY_FILTER_KEY)
+  } catch {
+    // Stockage indisponible (navigation privée) : le filtre reste pour cette page seulement
+  }
+}
 
 // Tri intelligent : En ligne et libre en premier, puis Occupé, puis Hors ligne
 function sortProfilesByPresence(list: Profile[], onlineIds: Set<string> | null): Profile[] {
@@ -77,13 +86,14 @@ function sortProfilesByPresence(list: Profile[], onlineIds: Set<string> | null):
 export default function DiscoverGalleryPage() {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
-  const { t } = useI18n()
+  const { t, locale, dir } = useI18n()
 
   const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
   const [myProfile, setMyProfile] = useState<Profile | null>(null)
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [followedUserIds, setFollowedUserIds] = useState<Set<string>>(new Set())
-  const [searchQuery, setSearchQuery] = useState('')
+  const [countryFilter, setCountryFilter] = useState<string | null>(readCountryFilter)
+  const [isCountrySheetOpen, setIsCountrySheetOpen] = useState(false)
   const [activeSubTab, setActiveSubTab] = useState<GallerySubTab>('popular')
   const [isLoading, setIsLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -402,7 +412,7 @@ export default function DiscoverGalleryPage() {
             ['ended', 'rejected', 'missed', 'busy'].includes(session.status)
           ) {
             console.log(`FIN APPEL (discover): session d'appel terminée côté serveur via Realtime avec statut '${session.status}'`)
-            showToast('L’appel est terminé.')
+            showToast(t('gallery.callEnded'))
             setActiveCall(null)
           }
 
@@ -433,61 +443,13 @@ export default function DiscoverGalleryPage() {
     return () => {
       supabase.removeChannel(callChannel)
     }
-  }, [currentUser, supabase, showToast])
-
-  // 4. Suivre / Ne plus suivre un profil
-  const handleToggleFollow = async (targetProfile: Profile) => {
-    if (!currentUser) return
-
-    const isCurrentlyFollowed = followedUserIds.has(targetProfile.id)
-    const targetName = targetProfile.first_name || 'cet utilisateur'
-
-    // Mise à jour optimiste de l'état
-    setFollowedUserIds((prev) => {
-      const next = new Set(prev)
-      if (isCurrentlyFollowed) {
-        next.delete(targetProfile.id)
-      } else {
-        next.add(targetProfile.id)
-      }
-      return next
-    })
-
-    try {
-      if (isCurrentlyFollowed) {
-        await supabase
-          .from('follows')
-          .delete()
-          .match({ follower_id: currentUser.id, following_id: targetProfile.id })
-
-        showToast(`Vous ne suivez plus ${targetName}.`)
-      } else {
-        await supabase
-          .from('follows')
-          .insert({ follower_id: currentUser.id, following_id: targetProfile.id })
-
-        showToast(`Vous suivez désormais ${targetName} !`)
-      }
-    } catch (err) {
-      console.error('Erreur follow:', err)
-      // Rollback
-      setFollowedUserIds((prev) => {
-        const rollback = new Set(prev)
-        if (isCurrentlyFollowed) {
-          rollback.add(targetProfile.id)
-        } else {
-          rollback.delete(targetProfile.id)
-        }
-        return rollback
-      })
-    }
-  }
+  }, [currentUser, supabase, showToast, t])
 
   // 5. Lancer un appel vidéo vers un profil (réservé aux comptes hommes)
   const handleCallClick = async (callee: Profile) => {
     if (!currentUser || !myProfile) return
 
-    const calleeName = callee.first_name || 'cet utilisateur'
+    const calleeName = callee.first_name || t('gallery.noName')
 
     // Une femme dont le profil n'est pas vérifié ne peut pas recevoir d'appels
     if (needsVerification(callee)) {
@@ -497,12 +459,12 @@ export default function DiscoverGalleryPage() {
 
     // Vérifier si le profil est occupé ou hors ligne
     if (isProfileOccupied(callee, onlineIds)) {
-      showToast(`${calleeName} est actuellement déjà en appel.`)
+      showToast(t('gallery.partnerBusy', { name: calleeName }))
       return
     }
 
     if (!isProfileOnline(callee, onlineIds)) {
-      showToast(`${calleeName} n'est pas en ligne pour le moment.`)
+      showToast(t('gallery.partnerOffline', { name: calleeName }))
       return
     }
 
@@ -529,7 +491,7 @@ export default function DiscoverGalleryPage() {
       )
 
       if (sessionError || !sessionData) {
-        throw new Error(sessionError?.message || 'Impossible d’initialiser l’appel.')
+        throw new Error(sessionError?.message || t('gallery.callFailed'))
       }
 
       const createdSession = sessionData as CallSession
@@ -557,7 +519,7 @@ export default function DiscoverGalleryPage() {
           ? t('verification.partnerUnavailable')
           : verificationCode === 'self'
             ? t('verification.callBlockedSelf')
-            : err?.message || 'Échec de la connexion à l’appel vidéo.'
+            : err?.message || t('gallery.callFailed')
       )
     } finally {
       setIsCalling(false)
@@ -582,7 +544,7 @@ export default function DiscoverGalleryPage() {
       )
 
       if (acceptError || !sessionData) {
-        throw new Error(acceptError?.message || 'Cet appel n’est plus disponible.')
+        throw new Error(acceptError?.message || t('gallery.joinFailed'))
       }
 
       const activeSession = sessionData as CallSession
@@ -603,7 +565,7 @@ export default function DiscoverGalleryPage() {
       showToast(
         getVerificationErrorCode(err?.message)
           ? t('verification.callBlockedSelf')
-          : err?.message || 'Impossible de rejoindre l’appel.'
+          : err?.message || t('gallery.joinFailed')
       )
     } finally {
       setIsCalling(false)
@@ -685,42 +647,46 @@ export default function DiscoverGalleryPage() {
     }
   }, [pendingCallId, isLoading, myProfile, currentUser, profiles, supabase])
 
-  // Filtrage par recherche
-  const filterList = (list: Profile[]) => {
-    return list.filter((p) => {
-      const query = searchQuery.toLowerCase().trim()
-      if (!query) return true
-      const nameMatch = p.first_name?.toLowerCase().includes(query)
-      const cityMatch = p.city?.toLowerCase().includes(query)
-      const countryMatch = p.country?.toLowerCase().includes(query)
-      return nameMatch || cityMatch || countryMatch
-    })
-  }
+  // Filtre par pays (globe) : s'applique aux deux onglets
+  const chooseCountry = useCallback((code: string | null) => {
+    setCountryFilter(code)
+    saveCountryFilter(code)
+  }, [])
+  const closeCountrySheet = useCallback(() => setIsCountrySheetOpen(false), [])
 
-  const filteredPopularProfiles = filterList(sortedProfiles)
-  const followedProfiles = sortedProfiles.filter((p) => followedUserIds.has(p.id))
-  const filteredFollowedProfiles = filterList(followedProfiles)
+  const inSelectedCountry = (p: Profile) => !countryFilter || toCountryCode(p.country) === countryFilter
+  const tabProfiles = activeSubTab === 'following' ? sortedProfiles.filter((p) => followedUserIds.has(p.id)) : sortedProfiles
+  const visibleProfiles = tabProfiles.filter(inSelectedCountry)
+  const selectedCountryName = countryFilter ? countryName(countryFilter, locale, (key) => t(key as MessageKey)) : null
 
-  const onlineCount = profiles.filter((p) => isProfileOnline(p, onlineIds)).length
-  const oppositeGenderLabel = myProfile?.gender === 'female' ? 'Hommes' : 'Femmes'
-  const isMan = myProfile?.gender === 'male' // Les hommes voient le bouton d'appel, les femmes non
-
-  const { currentTheme } = useTheme()
+  const isMan = myProfile?.gender === 'male' // Les hommes peuvent appeler, les femmes écrivent
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col items-center justify-center gap-3">
-        <div className="w-9 h-9 rounded-full border-2 border-[var(--app-primary)] border-t-transparent animate-spin" />
-        <p className="text-xs text-[var(--app-text-muted)] font-medium tracking-wide">
-          Chargement de la galerie en direct...
-        </p>
+      <div
+        lang={locale}
+        dir={dir}
+        className="min-h-screen bg-[var(--app-surface)] text-[var(--app-text-primary)] flex flex-col items-center justify-center gap-3"
+        role="status"
+      >
+        <Loader2 aria-hidden="true" className="h-10 w-10 animate-spin text-[var(--app-primary)]" />
+        <p className="text-base text-[var(--app-text-muted)]">{t('gallery.loading')}</p>
       </div>
     )
   }
 
+  const tabs: { id: GallerySubTab; label: MessageKey }[] = [
+    { id: 'popular', label: 'gallery.popular' },
+    { id: 'following', label: 'gallery.following' },
+  ]
+
   return (
-    <main className="min-h-screen w-full max-w-md mx-auto bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col relative pb-32 sm:pb-36 transition-colors duration-200">
-      {/* 1. ÉCRAN D'APPEL VIDÉO EN COURS (AGORA RTC) */}
+    <main
+      lang={locale}
+      dir={dir}
+      className="min-h-screen w-full max-w-md mx-auto bg-[var(--app-surface)] text-[var(--app-text-primary)] flex flex-col relative pb-24 transition-colors duration-200"
+    >
+      {/* ÉCRAN D'APPEL VIDÉO EN COURS (AGORA RTC) */}
       {activeCall && currentUser && myProfile && (
         <VideoCallRoom
           session={activeCall.session}
@@ -735,263 +701,133 @@ export default function DiscoverGalleryPage() {
         />
       )}
 
-      {/* MODAL D'APPEL ENTRANT géré globalement par layout.tsx */}
+      {/* Les appels entrants sont gérés globalement par le layout */}
 
-      {/* Halos lumineux d'ambiance adaptés au thème */}
-      <div className="absolute top-0 -left-20 w-72 h-72 bg-[var(--app-halo-1)] rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 -right-20 w-72 h-72 bg-[var(--app-halo-2)] rounded-full blur-3xl pointer-events-none" />
-
-      {/* Overlay de chargement pendant l'initialisation de l'appel */}
+      {/* Connexion à l'appel en cours */}
       {isCalling && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-10 h-10 text-[var(--app-primary)] animate-spin" />
-          <p className="text-xs font-semibold text-white">
-            Connexion au serveur vidéo en cours...
-          </p>
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-3" role="status">
+          <Loader2 aria-hidden="true" className="w-12 h-12 text-[var(--app-primary)] animate-spin" />
+          <p className="text-base font-semibold text-white">{t('gallery.connecting')}</p>
         </div>
       )}
 
-      {/* Notification Toast */}
+      {/* Message passager : en bas, au-dessus de la barre (ne cache pas les onglets) */}
       {toastMessage && (
-        <div className="fixed top-5 inset-x-4 max-w-md mx-auto z-50 animate-in fade-in slide-in-from-top duration-300">
-          <div className="p-3.5 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-primary)] text-[var(--app-text-primary)] text-xs flex items-center justify-between shadow-2xl backdrop-blur-xl gap-3">
-            <div className="flex items-center gap-2.5">
-              <div
-                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-white"
-                style={{ backgroundImage: currentTheme.buttonGradient }}
-              >
-                <Video className="w-3.5 h-3.5" />
-              </div>
-              <span className="font-medium">{toastMessage}</span>
-            </div>
+        <div className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md" role="status" data-testid="gallery-toast">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-3 ps-4 text-base text-[var(--app-text-primary)] shadow-2xl">
+            <span className="font-medium">{toastMessage}</span>
             <button
               type="button"
               onClick={() => setToastMessage(null)}
-              className="text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] p-1 cursor-pointer"
+              aria-label={t('gallery.close')}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X aria-hidden="true" className="h-5 w-5" />
             </button>
           </div>
         </div>
       )}
 
-      {/* En-tête de la Galerie */}
-      <header className="sticky top-0 z-30 bg-[var(--app-header-bg)] backdrop-blur-md px-5 pt-4 pb-2 border-b border-[var(--app-border)] space-y-3 transition-colors duration-200">
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-2.5">
-            <div
-              className="w-8 h-8 rounded-2xl flex items-center justify-center shadow-md text-white"
-              style={{ backgroundImage: currentTheme.buttonGradient }}
-            >
-              <Flame className="w-4 h-4" />
-            </div>
-            <div>
-              <h1 className="text-lg font-extrabold tracking-tight text-[var(--app-text-primary)]">
-                Karea
-              </h1>
-              <div className="flex items-center gap-1.5 text-[10px] text-[var(--app-text-muted)] font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Vous êtes en ligne ({myProfile?.first_name || 'Moi'})</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Ma photo de profil : accès direct à mon profil */}
-            <Link
-              href="/profile"
-              className="relative w-9 h-9 rounded-full overflow-hidden border-2 border-[var(--app-primary)] shadow-sm shrink-0"
-              aria-label={myProfile?.first_name || 'Mon profil'}
-              data-testid="header-avatar"
-            >
-              {myProfile?.avatar_url ? (
-                <Image src={myProfile.avatar_url} alt="" fill sizes="36px" className="object-cover" />
-              ) : (
-                <DefaultAvatar label={myProfile?.first_name || ''} />
-              )}
-            </Link>
-            <SignOutButton />
-          </div>
+      {/* En-tête : « Populaire » et « Suivis » en gros (actif en noir, l'autre en gris clair), globe fin à droite */}
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[var(--app-surface)] px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <div role="tablist" aria-label={t('nav.gallery')} className="flex items-center gap-6">
+          {tabs.map(({ id, label }) => {
+            const selected = activeSubTab === id
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveSubTab(id)}
+                className={`min-h-12 text-[22px] leading-none transition-colors cursor-pointer touch-manipulation ${
+                  selected ? 'font-bold text-[var(--app-text-primary)]' : 'font-semibold text-[var(--app-text-muted)] opacity-70'
+                }`}
+                data-testid={`gallery-tab-${id}`}
+              >
+                {t(label)}
+              </button>
+            )
+          })}
         </div>
 
-        {/* Sous-onglets : Populaire / Suivre */}
-        <div className="flex items-center gap-6 pt-1 border-b border-[var(--app-border-subtle)] pb-0.5">
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('popular')}
-            className={`text-sm font-extrabold pb-2 relative transition-all cursor-pointer ${
-              activeSubTab === 'popular'
-                ? 'text-[var(--app-primary)]'
-                : 'text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)]'
-            }`}
-          >
-            <span>Populaire</span>
-            {activeSubTab === 'popular' && (
-              <span
-                className="absolute bottom-0 inset-x-0 h-0.5 rounded-full shadow-sm"
-                style={{ backgroundColor: currentTheme.primaryColor }}
-              />
-            )}
-          </button>
+        <button
+          type="button"
+          onClick={() => setIsCountrySheetOpen(true)}
+          aria-haspopup="dialog"
+          aria-label={selectedCountryName ? `${t('gallery.countryTitle')} : ${selectedCountryName}` : t('gallery.countryTitle')}
+          title={selectedCountryName ?? t('gallery.allCountries')}
+          className="relative -me-2 flex h-12 w-12 shrink-0 items-center justify-center text-[var(--app-text-primary)] cursor-pointer touch-manipulation"
+          data-testid="gallery-globe"
+        >
+          <Earth aria-hidden="true" className="h-7 w-7" strokeWidth={1.5} />
+          {/* Pays choisi : son petit drapeau sur le globe */}
+          {countryFilter && (
+            <span className="absolute bottom-1.5 end-1.5 rounded-full ring-2 ring-[var(--app-surface)]" data-testid="gallery-globe-flag">
+              <CountryFlag code={countryFilter} round className="h-4 w-4" />
+            </span>
+          )}
+        </button>
+      </header>
 
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('following')}
-            className={`text-sm font-extrabold pb-2 relative transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeSubTab === 'following'
-                ? 'text-[var(--app-primary)]'
-                : 'text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)]'
-            }`}
-          >
-            <span>Suivre</span>
-            {followedUserIds.size > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-[var(--app-primary-subtle)] border border-[var(--app-primary)] text-[10px] text-[var(--app-primary)] font-bold">
-                {followedUserIds.size}
-              </span>
-            )}
-            {activeSubTab === 'following' && (
-              <span
-                className="absolute bottom-0 inset-x-0 h-0.5 rounded-full shadow-sm"
-                style={{ backgroundColor: currentTheme.primaryColor }}
-              />
-            )}
-          </button>
-        </div>
+      {/* Rappel de vérification (femmes non vérifiées uniquement) */}
+      {needsVerification(myProfile) && <VerificationBanner className="mx-3 mb-2" />}
 
-        {/* Barre de recherche et statistiques en temps réel */}
-        <div className="flex items-center justify-between gap-2 pt-0.5">
-          <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--app-text-muted)] pointer-events-none" />
-            <input
-              type="text"
-              placeholder={
-                activeSubTab === 'popular'
-                  ? `Rechercher parmi les ${oppositeGenderLabel.toLowerCase()}...`
-                  : 'Rechercher parmi vos profils suivis...'
-              }
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl pl-8 pr-3 py-2 text-xs text-[var(--app-text-primary)] placeholder:text-[var(--app-text-muted)] focus:outline-none focus:border-[var(--app-primary)] shadow-sm transition-all"
-            />
-            {searchQuery && (
+      {/* Grille : 2 colonnes, grandes photos verticales, très peu d'espace */}
+      <div className="flex-1 px-1">
+        {visibleProfiles.length > 0 ? (
+          <div className="grid grid-cols-2 gap-1" data-testid="gallery-grid">
+            {visibleProfiles.map((profile) => (
+              <GalleryProfileCard
+                key={profile.id}
+                profile={profile}
+                photoUrl={profile.avatar_url ?? coverUrls.get(profile.id) ?? null}
+                canCall={isMan}
+                onCallClick={handleCallClick}
+                onMessageClick={handleMessageClick}
+                onProfileClick={handleProfileClick}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center px-6 py-20 text-center" data-testid="gallery-empty">
+            {countryFilter && tabProfiles.length > 0 ? (
+              <CountryFlag code={countryFilter} round className="h-14 w-14" />
+            ) : activeSubTab === 'following' ? (
+              <Heart aria-hidden="true" className="h-12 w-12 text-[var(--app-text-muted)]" strokeWidth={1.5} />
+            ) : (
+              <Users aria-hidden="true" className="h-12 w-12 text-[var(--app-text-muted)]" strokeWidth={1.5} />
+            )}
+            <p className="mt-4 max-w-xs text-lg font-semibold text-[var(--app-text-primary)]">
+              {countryFilter && tabProfiles.length > 0
+                ? t('gallery.emptyCountry')
+                : activeSubTab === 'following'
+                  ? t('gallery.emptyFollowing')
+                  : t('gallery.emptyPopular')}
+            </p>
+            {activeSubTab === 'following' && tabProfiles.length === 0 && (
+              <p className="mt-2 max-w-xs text-base text-[var(--app-text-muted)]">{t('gallery.emptyFollowingHint')}</p>
+            )}
+            {countryFilter && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] cursor-pointer"
+                onClick={() => chooseCountry(null)}
+                className="mt-6 flex min-h-12 items-center rounded-full bg-[var(--app-surface-subtle)] px-8 text-base font-semibold text-[var(--app-text-primary)] cursor-pointer"
+                data-testid="gallery-empty-all"
               >
-                <X className="w-3.5 h-3.5" />
+                {t('gallery.allCountries')}
               </button>
             )}
           </div>
-
-          <div className="px-3 py-2 rounded-xl bg-[var(--app-surface)] border border-[var(--app-border)] text-[11px] font-bold text-emerald-500 flex items-center gap-1.5 shrink-0 shadow-sm">
-            <Radio className="w-3 h-3 animate-pulse text-emerald-500" />
-            <span>{onlineCount} disponibles</span>
-          </div>
-        </div>
-      </header>
-
-      {/* Contenu principal */}
-      <div className="p-3.5 sm:p-4 flex-1">
-        {/* Rappel de vérification (femmes non vérifiées uniquement) */}
-        {needsVerification(myProfile) && <VerificationBanner className="mb-3.5" />}
-
-        {/* SOUS-ONGLET 1 : POPULAIRE (Grille de profils) */}
-        {activeSubTab === 'popular' && (
-          <>
-            {filteredPopularProfiles.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
-                {filteredPopularProfiles.map((profile) => (
-                  <GalleryProfileCard
-                    key={profile.id}
-                    profile={profile}
-                    photoUrl={profile.avatar_url ?? coverUrls.get(profile.id) ?? null}
-                    isFollowed={followedUserIds.has(profile.id)}
-                    canCall={isMan}
-                    onCallClick={handleCallClick}
-                    onMessageClick={handleMessageClick}
-                    onProfileClick={handleProfileClick}
-                    onToggleFollow={handleToggleFollow}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-20 px-4 space-y-4">
-                <div className="w-14 h-14 rounded-3xl bg-[var(--app-surface)] border border-[var(--app-border)] mx-auto flex items-center justify-center text-[var(--app-primary)] shadow-sm">
-                  <Users className="w-7 h-7" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-base font-bold text-[var(--app-text-primary)]">
-                    {searchQuery
-                      ? 'Aucun résultat correspondant'
-                      : `Aucun profil de ${oppositeGenderLabel.toLowerCase()} pour l’instant`}
-                  </h3>
-                  <p className="text-xs text-[var(--app-text-muted)] max-w-xs mx-auto">
-                    {searchQuery
-                      ? 'Essayez de rechercher avec un autre mot-clé ou une autre ville.'
-                      : `Dès qu’un profil de type ${oppositeGenderLabel.toLowerCase()} s'inscrit, il apparaîtra automatiquement ici en temps réel.`}
-                  </p>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* SOUS-ONGLET 2 : SUIVRE (Profils suivis) */}
-        {activeSubTab === 'following' && (
-          <>
-            {filteredFollowedProfiles.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
-                {filteredFollowedProfiles.map((profile) => (
-                  <GalleryProfileCard
-                    key={profile.id}
-                    profile={profile}
-                    photoUrl={profile.avatar_url ?? coverUrls.get(profile.id) ?? null}
-                    isFollowed={true}
-                    canCall={isMan}
-                    onCallClick={handleCallClick}
-                    onMessageClick={handleMessageClick}
-                    onProfileClick={handleProfileClick}
-                    onToggleFollow={handleToggleFollow}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-24 px-6 space-y-4 flex flex-col items-center justify-center">
-                <div className="w-16 h-16 rounded-3xl bg-[var(--app-surface)] border border-[var(--app-border)] flex items-center justify-center text-[var(--app-primary)] shadow-sm">
-                  <Heart className="w-8 h-8" />
-                </div>
-                <div className="space-y-1.5 max-w-xs">
-                  <h3 className="text-base font-bold text-[var(--app-text-primary)]">
-                    {searchQuery
-                      ? 'Aucun profil suivi ne correspond à la recherche'
-                      : 'Aucun profil suivi pour l’instant'}
-                  </h3>
-                  <p className="text-xs text-[var(--app-text-muted)] leading-relaxed font-medium">
-                    {searchQuery
-                      ? 'Essayez avec un autre nom ou filtrez sans recherche.'
-                      : 'Cliquez sur le bouton « Suivre » d’un profil dans la galerie populaire pour l’ajouter à vos favoris.'}
-                  </p>
-                </div>
-                {!searchQuery && (
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setActiveSubTab('popular')}
-                      className="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-md hover:opacity-95 transition-all cursor-pointer"
-                      style={{ backgroundImage: currentTheme.buttonGradient }}
-                    >
-                      Explorer la galerie populaire
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </>
         )}
       </div>
 
-      {/* Barre de navigation du bas (masquée pendant un appel vidéo) */}
+      {/* Panneau des pays (monte du bas) */}
+      {isCountrySheetOpen && (
+        <CountryFilterSheet value={countryFilter} onSelect={chooseCountry} onClose={closeCountrySheet} />
+      )}
+
+      {/* Barre du bas (masquée pendant un appel vidéo) */}
       {!activeCall && <BottomNav />}
     </main>
   )

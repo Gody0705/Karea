@@ -320,7 +320,26 @@ body {
   50% { opacity: 0.9; transform: scale(1.06); }
 }
 
+/* Panneau qui monte du bas (filtre des pays de la galerie) */
+@keyframes karea-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes karea-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .karea-sheet-up {
+    animation: karea-sheet-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .karea-fade-in {
+    animation: karea-fade-in 0.2s ease-out both;
+  }
+
   .karea-rise {
     animation: karea-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
