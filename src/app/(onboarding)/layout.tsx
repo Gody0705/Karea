@@ -9,5 +9,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function OnboardingLayout({ children }: { children: ReactNode }) {
-  return <LocaleProvider namespaces={['common', 'onboarding']}>{children}</LocaleProvider>
+  return <LocaleProvider namespaces={['common', 'onboarding', 'photos', 'verification']}>{children}</LocaleProvider>
 }

@@ -77,8 +77,8 @@ function LevelMockup() {
 /**
  * Écran d'information réservé aux femmes, affiché juste après le choix « Femme » :
  * - `signup` : choix fait avant l'inscription (genre mémorisé dans le navigateur), on continue vers le formulaire ;
- * - `member` : choix fait après la création du compte (genre déjà vérifié côté serveur), on continue vers
- *   l'écran de vérification par selfie (obligatoire pour recevoir des appels et gagner).
+ * - `member` : choix fait après la création du compte (genre déjà vérifié côté serveur), on reprend
+ *   l'inscription guidée : prénom, photo, puis selfie de vérification (obligatoire pour recevoir des appels et gagner).
  */
 export function WomenInfo({ mode = 'signup' }: { mode?: 'signup' | 'member' }) {
   const { t } = useI18n()
@@ -143,7 +143,7 @@ export function WomenInfo({ mode = 'signup' }: { mode?: 'signup' | 'member' }) {
               {t('common.back')}
             </Link>
           )}
-          <Link href={isMember ? '/verification' : '/register'} className={PRIMARY_BTN}>
+          <Link href={isMember ? '/onboarding' : '/register'} className={PRIMARY_BTN}>
             {t('common.continue')}
             <ArrowRight className="h-5 w-5 rtl:rotate-180" />
           </Link>

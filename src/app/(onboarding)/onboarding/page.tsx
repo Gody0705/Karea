@@ -1,27 +1,65 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import {
+  AlertCircle,
+  ArrowRight,
+  BadgeCheck,
+  Camera,
+  Check,
+  Clock,
+  ImagePlus,
+  Loader2,
+  LogOut,
+  RefreshCw,
+  ShieldAlert,
+  UserRound,
+} from 'lucide-react'
+import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { clearSignupGender, getPendingSignupGender, type SignupGender } from '@/lib/auth/signupGender'
-import { Sparkles, User, AlertCircle, ArrowRight, ShieldAlert, Check, Lock } from 'lucide-react'
-import type { User as SupabaseUser } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
+import { signOutAndGoOffline } from '@/lib/auth/signOut'
+import {
+  FIRST_NAME_MAX,
+  ONBOARDING_PROFILE_COLUMNS,
+  fetchOnboardingVerification,
+  isValidFirstName,
+  markOnboardingChecked,
+  nextOnboardingStep,
+  numberedSteps,
+  postponeOnboarding,
+  suggestedFirstName,
+  type OnboardingProfile,
+  type OnboardingStep,
+} from '@/lib/onboarding/steps'
+import { publishAvatarChange } from '@/lib/photos/avatarSync'
+import { toFriendlyPhotoError, updateMainPhoto } from '@/lib/photos/profilePhotos'
+import { PHOTO_ACCEPT_ATTR, validateImageFile, type CropArea } from '@/lib/photos/imageProcessing'
+import { AvatarCropper } from '@/components/photos/AvatarCropper'
+import { BIG_PRIMARY_BUTTON, SelfieCamera } from '@/components/verification/SelfieCamera'
+import { pendingVerificationText, requestAutoVerification, verificationReason } from '@/lib/verification'
+import type { Database, MyVerification } from '@/types/database'
 
-/** Pseudo par défaut unique, attribué UNIQUEMENT si le champ est laissé vide. */
-const getDefaultFirstName = (user: SupabaseUser) => `User_${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`
+type Client = ReturnType<typeof createClient>
 
-function buildProfile(
-  user: SupabaseUser,
-  gender: SignupGender,
-  firstName: string
-): Database['public']['Tables']['profiles']['Insert'] {
+interface OnboardingData {
+  user: SupabaseUser
+  profile: OnboardingProfile | null
+  verification: MyVerification | null
+}
+
+const LATER_BUTTON =
+  'w-full min-h-12 py-3 rounded-2xl text-base font-semibold text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] cursor-pointer touch-manipulation disabled:opacity-50'
+
+/** Pseudo provisoire (User_XXXXXX) : l'étape « prénom » le remplace juste après. */
+const placeholderFirstName = (user: SupabaseUser) => `User_${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`
+
+function buildProfile(user: SupabaseUser, gender: SignupGender): Database['public']['Tables']['profiles']['Insert'] {
   return {
     id: user.id,
-    first_name: firstName,
+    first_name: placeholderFirstName(user),
     gender,
     country: (user.user_metadata?.country as string) || 'CD',
     is_profile_completed: true,
@@ -30,344 +68,594 @@ function buildProfile(
   }
 }
 
+async function fetchProfile(supabase: Client, userId: string) {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select(ONBOARDING_PROFILE_COLUMNS)
+    .eq('id', userId)
+    .maybeSingle<OnboardingProfile>()
+  if (error) throw error
+  return data
+}
+
+/** Compte, profil et (femmes) statut de vérification ; null si personne n'est connecté. */
+async function fetchOnboardingData(supabase: Client): Promise<OnboardingData | null> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return null
+
+  let profile = await fetchProfile(supabase, user.id)
+
+  // Genre choisi avant l'inscription : profil créé tout de suite, sans redemander le genre
+  const pendingGender = profile ? null : getPendingSignupGender(user)
+  if (pendingGender) {
+    const { error } = await supabase
+      .from('profiles')
+      // Ne crée le profil que s'il n'existe pas : un genre déjà enregistré n'est jamais modifié
+      .upsert(buildProfile(user, pendingGender), { onConflict: 'id', ignoreDuplicates: true })
+    if (error) console.error('[onboarding] Enregistrement automatique du genre impossible :', error.message)
+    profile = await fetchProfile(supabase, user.id)
+  }
+  if (profile?.gender) clearSignupGender()
+
+  const verification = await fetchOnboardingVerification(supabase, profile)
+  return { user, profile, verification }
+}
+
+/**
+ * Inscription guidée, un écran par étape : prénom, photo de profil, puis selfie de vérification pour
+ * les femmes. L'étape se déduit du compte : on reprend toujours là où on s'était arrêté.
+ */
 export default function OnboardingPage() {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
-  const { t } = useI18n()
+  const { t, locale, dir } = useI18n()
 
-  const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
-  const [selectedGender, setSelectedGender] = useState<SignupGender | null>(null)
-  // Genre choisi avant l'inscription et déjà enregistré automatiquement : il ne reste que le pseudo
-  const [savedGender, setSavedGender] = useState<SignupGender | null>(null)
-  // Genre choisi avant l'inscription : l'écran d'information réservé aux femmes a déjà été vu
-  const [choseBeforeSignup, setChoseBeforeSignup] = useState(false)
-  const [username, setUsername] = useState('')
-  const [isLoading, setIsLoading] = useState(true)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [data, setData] = useState<OnboardingData | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [isAutoChecking, setIsAutoChecking] = useState(false)
+  // Selfie envoyé : écran final (vérifiée, ou en attente d'un contrôle) avant d'entrer dans l'application
+  const [finished, setFinished] = useState<MyVerification | null>(null)
+
+  const applyResult = useCallback(
+    (result: OnboardingData | null) => {
+      if (result) setData(result)
+      else router.replace('/login')
+    },
+    [router]
+  )
+
+  // Relecture après chaque étape enregistrée (ou « Réessayer »)
+  const load = useCallback(async () => {
+    try {
+      applyResult(await fetchOnboardingData(supabase))
+    } catch (err) {
+      console.error('[onboarding] Chargement impossible :', err)
+      setLoadFailed(true)
+    }
+  }, [supabase, applyResult])
 
   useEffect(() => {
-    let isMounted = true
-    let isRedirecting = false
-
-    const redirect = (path: string) => {
-      isRedirecting = true
-      router.push(path)
-    }
-
-    async function checkExistingProfile() {
-      try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
-
-        if (!isMounted) return
-
-        if (!user) {
-          redirect('/login')
-          return
-        }
-
-        setCurrentUser(user)
-
-        // Vérifier si l'utilisateur a déjà choisi son genre
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('gender, first_name')
-          .eq('id', user.id)
-          .maybeSingle<{ gender: string | null; first_name: string | null }>()
-
-        if (!isMounted) return
-
-        if (profile?.gender) {
-          // Genre déjà configuré (et verrouillé) : accès direct à la galerie
-          clearSignupGender()
-          redirect('/discover')
-          return
-        }
-
-        // Pré-remplir le pseudo si déjà renseigné dans le profil ou métadonnées
-        let prefilledName = ''
-        if (profile?.first_name && !profile.first_name.startsWith('User_')) {
-          prefilledName = profile.first_name
-        } else if (user.user_metadata?.full_name || user.user_metadata?.name) {
-          prefilledName = user.user_metadata.full_name || user.user_metadata.name
-        }
-        setUsername(prefilledName)
-
-        // Genre choisi avant l'inscription : enregistré tout de suite, sans le redemander
-        const pendingGender = getPendingSignupGender(user)
-        if (!pendingGender) return
-
-        setChoseBeforeSignup(true)
-        const { data: created, error } = await supabase
-          .from('profiles')
-          // Ne crée le profil que s'il n'existe pas : un genre déjà enregistré n'est jamais modifié
-          .upsert(buildProfile(user, pendingGender, prefilledName.trim() || getDefaultFirstName(user)), {
-            onConflict: 'id',
-            ignoreDuplicates: true,
-          })
-          .select('gender')
-
-        if (!isMounted) return
-
-        if (error) {
-          // Repli : l'écran complet, avec le genre pré-sélectionné
-          console.error('[onboarding] Enregistrement automatique du genre impossible :', error.message)
-          setSelectedGender(pendingGender)
-          return
-        }
-
-        clearSignupGender()
-        if (!created?.length) {
-          // Profil créé entre-temps (autre onglet) : son genre est déjà verrouillé
-          redirect('/discover')
-          return
-        }
-        setSavedGender(pendingGender)
-      } catch {
-        // En cas d'erreur de chargement
-      } finally {
-        if (isMounted && !isRedirecting) {
-          setIsLoading(false)
-        }
-      }
-    }
-
-    checkExistingProfile()
-
+    let cancelled = false
+    fetchOnboardingData(supabase)
+      .then((result) => {
+        if (!cancelled) applyResult(result)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        console.error('[onboarding] Chargement impossible :', err)
+        setLoadFailed(true)
+      })
     return () => {
-      isMounted = false
+      cancelled = true
     }
-  }, [router, supabase])
+  }, [supabase, applyResult])
 
-  const handleCompleteOnboarding = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const step: OnboardingStep | null = data ? nextOnboardingStep(data.profile, data.verification) : null
 
-    if (!currentUser) return
-
-    const gender = savedGender ?? selectedGender
-    if (!gender) {
-      setErrorMessage(t('onboarding.selectGender'))
-      return
+  // Tout est fait : entrée dans l'application
+  useEffect(() => {
+    if (step === 'done' && !finished && data) {
+      markOnboardingChecked(data.user.id)
+      router.replace('/discover')
     }
+  }, [step, finished, data, router])
 
-    setIsSubmitting(true)
-    setErrorMessage(null)
+  const goLater = () => {
+    if (!data?.profile) return
+    postponeOnboarding(data.user.id, data.profile.gender)
+    markOnboardingChecked(data.user.id)
+    router.replace('/discover')
+  }
 
-    // Récupération prioritaire et fiable du pseudo saisi
-    const form = e.currentTarget
-    const formData = new FormData(form)
-    const formVal = (formData.get('username') as string) ?? username
-    const trimmedUsername = formVal.trim()
+  const enterApp = () => {
+    if (data) markOnboardingChecked(data.user.id)
+    router.replace('/discover')
+  }
 
-    // Attribution d'un pseudo par défaut unique UNIQUEMENT si le champ est vide
-    const finalFirstName = trimmedUsername.length > 0 ? trimmedUsername : getDefaultFirstName(currentUser)
+  const logout = async () => {
+    markOnboardingChecked(null)
+    await signOutAndGoOffline(supabase)
+    router.replace('/login')
+  }
 
+  // Selfie enregistré : analyse automatique côté serveur (quelques secondes), puis relecture du statut
+  const handleSelfieUploaded = async () => {
+    if (!data) return
+    setIsAutoChecking(true)
+    await requestAutoVerification()
     try {
-      const { error } = savedGender
-        ? // Profil déjà créé avec le genre choisi avant l'inscription : seul le pseudo change
-          await supabase.from('profiles').update({ first_name: finalFirstName }).eq('id', currentUser.id)
-        : await supabase.from('profiles').upsert(buildProfile(currentUser, gender, finalFirstName))
-
-      if (error) {
-        setErrorMessage(error.message || t('onboarding.saveError'))
-        setIsSubmitting(false)
-        return
-      }
-
-      clearSignupGender()
-      // Femme : écran d'information qui lui est réservé (si elle ne l'a pas déjà vu en choisissant son genre
-      // avant l'inscription), puis l'écran de vérification par selfie. Homme : directement la galerie.
-      router.push(gender !== 'female' ? '/discover' : choseBeforeSignup ? '/verification' : '/onboarding/women')
-      router.refresh()
-    } catch {
-      setErrorMessage(t('onboarding.saveFailed'))
-      setIsSubmitting(false)
+      const verification = await fetchOnboardingVerification(supabase, data.profile)
+      setData({ ...data, verification })
+      if (verification && (verification.status === 'verified' || verification.status === 'pending')) setFinished(verification)
+    } catch (err) {
+      console.error('[onboarding] Relecture du statut impossible :', err)
+      setFinished({ ...(data.verification as MyVerification), status: 'pending' })
+    } finally {
+      setIsAutoChecking(false)
     }
   }
 
-  if (isLoading) {
+  if (loadFailed) {
     return (
-      <div className="min-h-screen bg-[#0D0B0B] text-stone-100 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 rounded-full border-2 border-[#E05A47] border-t-transparent animate-spin" />
-          <p className="text-xs text-stone-400">{t('onboarding.loading')}</p>
+      <Screen locale={locale} dir={dir}>
+        <div className="flex-1 flex flex-col items-center justify-center gap-6 text-center">
+          <AlertCircle className="w-14 h-14 text-red-500" />
+          <p className="text-lg font-bold">{t('onboarding.loadError')}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoadFailed(false)
+              void load()
+            }}
+            className={BIG_PRIMARY_BUTTON}
+            data-testid="onboarding-retry"
+          >
+            <RefreshCw className="w-5 h-5" />
+            {t('onboarding.retry')}
+          </button>
         </div>
+      </Screen>
+    )
+  }
+
+  if (!data || !step || (step === 'done' && !finished)) {
+    return (
+      <Screen locale={locale} dir={dir}>
+        <div className="flex-1 flex items-center justify-center" data-testid="onboarding-loading">
+          <Loader2 className="w-10 h-10 animate-spin text-[var(--app-primary)]" />
+        </div>
+      </Screen>
+    )
+  }
+
+  if (finished) {
+    const verified = finished.status === 'verified'
+    return (
+      <Screen locale={locale} dir={dir}>
+        <div className="flex-1 flex flex-col items-center justify-center gap-5 text-center" data-testid="onboarding-finished" data-status={finished.status}>
+          <span
+            className={`w-24 h-24 rounded-full flex items-center justify-center ${
+              verified ? 'bg-sky-500/15 text-sky-500' : 'bg-amber-500/15 text-amber-500'
+            }`}
+          >
+            {verified ? <BadgeCheck className="w-14 h-14" /> : <Clock className="w-14 h-14" />}
+          </span>
+          <h1 className="text-3xl font-extrabold">{t(verified ? 'onboarding.doneVerifiedTitle' : 'onboarding.donePendingTitle')}</h1>
+          <p className="text-base leading-relaxed text-[var(--app-text-secondary)]">
+            {verified ? t('onboarding.doneVerifiedText') : pendingVerificationText(finished, t)}
+          </p>
+        </div>
+        <button type="button" onClick={enterApp} className={BIG_PRIMARY_BUTTON} data-testid="onboarding-start">
+          {t('onboarding.start')}
+          <ArrowRight className="w-5 h-5 rtl:rotate-180" />
+        </button>
+      </Screen>
+    )
+  }
+
+  const gender = data.profile?.gender ?? null
+  const steps = numberedSteps(gender)
+  const position = steps.indexOf(step) + 1
+
+  return (
+    <Screen locale={locale} dir={dir}>
+      <header className="flex items-center gap-4 pb-6">
+        <div className="flex-1 space-y-2">
+          {position > 0 && (
+            <>
+              <p className="text-sm font-bold text-[var(--app-text-secondary)]" data-testid="onboarding-progress">
+                {t('onboarding.stepOf', { current: position, total: steps.length })}
+              </p>
+              <div className="flex gap-1.5" aria-hidden="true">
+                {steps.map((s, i) => (
+                  <span
+                    key={s}
+                    className={`h-2 flex-1 rounded-full ${i < position ? 'bg-[var(--app-primary)]' : 'bg-[var(--app-border)]'}`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={logout}
+          aria-label={t('onboarding.logout')}
+          title={t('onboarding.logout')}
+          className="w-11 h-11 shrink-0 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text-muted)] flex items-center justify-center cursor-pointer"
+          data-testid="onboarding-logout"
+        >
+          <LogOut className="w-5 h-5 rtl:-scale-x-100" />
+        </button>
+      </header>
+
+      {step === 'gender' && (
+        <GenderStep
+          supabase={supabase}
+          user={data.user}
+          onSaved={(chosen) => (chosen === 'female' ? router.push('/onboarding/women') : load())}
+        />
+      )}
+      {step === 'name' && <NameStep key="name" supabase={supabase} user={data.user} onSaved={load} />}
+      {step === 'photo' && data.profile && (
+        <PhotoStep key="photo" supabase={supabase} userId={data.user.id} profile={data.profile} onSaved={load} onLater={goLater} />
+      )}
+      {step === 'selfie' && data.verification && (
+        <SelfieStep
+          key="selfie"
+          userId={data.user.id}
+          verification={data.verification}
+          isAutoChecking={isAutoChecking}
+          onUploaded={handleSelfieUploaded}
+          onLater={goLater}
+        />
+      )}
+    </Screen>
+  )
+}
+
+function Screen({ locale, dir, children }: { locale: string; dir: 'ltr' | 'rtl'; children: React.ReactNode }) {
+  return (
+    <main
+      lang={locale}
+      dir={dir}
+      className="min-h-dvh w-full max-w-md mx-auto bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col px-5 pt-5 pb-8"
+    >
+      {children}
+    </main>
+  )
+}
+
+function StepTitle({ icon: Icon, title, hint }: { icon: typeof Camera; title: string; hint?: string }) {
+  return (
+    <div className="flex flex-col items-center text-center gap-3 pb-6 [@media(max-height:700px)]:pb-4">
+      {/* Petits écrans : l'icône décorative laisse la place aux boutons */}
+      <span className="[@media(max-height:700px)]:hidden w-16 h-16 rounded-full bg-[var(--app-primary-subtle)] text-[var(--app-primary)] flex items-center justify-center">
+        <Icon className="w-8 h-8" />
+      </span>
+      <h1 className="text-3xl font-extrabold tracking-tight rtl:tracking-normal">{title}</h1>
+      {hint && <p className="text-base text-[var(--app-text-secondary)]">{hint}</p>}
+    </div>
+  )
+}
+
+function ErrorLine({ message }: { message: string | null }) {
+  if (!message) return null
+  return (
+    <p role="alert" className="flex items-start gap-2 p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-500">
+      <AlertCircle className="w-5 h-5 shrink-0" />
+      <span>{message}</span>
+    </p>
+  )
+}
+
+/** Avant les étapes : genre, seulement si le compte n'en a pas encore (inscription Google, ancien compte…). */
+function GenderStep({
+  supabase,
+  user,
+  onSaved,
+}: {
+  supabase: Client
+  user: SupabaseUser
+  onSaved: (gender: SignupGender) => unknown
+}) {
+  const { t } = useI18n()
+  const [gender, setGender] = useState<SignupGender | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const save = async () => {
+    if (!gender) return
+    setIsSaving(true)
+    setError(null)
+    const { error: saveError } = await supabase
+      .from('profiles')
+      .upsert(buildProfile(user, gender), { onConflict: 'id', ignoreDuplicates: true })
+    if (saveError) {
+      setError(t('onboarding.saveFailed'))
+      setIsSaving(false)
+      return
+    }
+    clearSignupGender()
+    await onSaved(gender)
+  }
+
+  const options: { value: SignupGender; emoji: string; label: string; selected: string }[] = [
+    { value: 'female', emoji: '👩', label: t('onboarding.female'), selected: 'border-rose-500 bg-rose-500/10' },
+    { value: 'male', emoji: '👨', label: t('onboarding.male'), selected: 'border-blue-500 bg-blue-500/10' },
+  ]
+
+  return (
+    <div className="flex-1 flex flex-col" data-testid="onboarding-step-gender">
+      <StepTitle icon={UserRound} title={t('onboarding.genderTitle')} />
+      <div className="grid grid-cols-2 gap-3">
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => setGender(option.value)}
+            aria-pressed={gender === option.value}
+            className={`relative min-h-36 rounded-3xl border-2 flex flex-col items-center justify-center gap-3 cursor-pointer touch-manipulation transition-colors ${
+              gender === option.value ? option.selected : 'border-[var(--app-border)] bg-[var(--app-surface)]'
+            }`}
+            data-testid={`onboarding-gender-${option.value}`}
+          >
+            <span className="text-5xl" aria-hidden="true">
+              {option.emoji}
+            </span>
+            <span className="text-lg font-bold">{option.label}</span>
+            {gender === option.value && (
+              <span className="absolute top-3 end-3 w-6 h-6 rounded-full bg-[var(--app-primary)] text-white flex items-center justify-center">
+                <Check className="w-4 h-4 stroke-[3]" />
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+      <p className="mt-4 flex items-start gap-2 text-sm text-amber-500">
+        <ShieldAlert className="w-5 h-5 shrink-0" />
+        <span>{t('onboarding.genderLocked')}</span>
+      </p>
+
+      <div className="mt-auto pt-8 space-y-3">
+        <ErrorLine message={error} />
+        <button
+          type="button"
+          onClick={save}
+          disabled={!gender || isSaving}
+          className={BIG_PRIMARY_BUTTON}
+          data-testid="onboarding-next"
+        >
+          {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+          {t('onboarding.next')}
+          {!isSaving && <ArrowRight className="w-5 h-5 rtl:rotate-180" />}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Étape 1 : prénom (obligatoire) */
+function NameStep({ supabase, user, onSaved }: { supabase: Client; user: SupabaseUser; onSaved: () => Promise<void> }) {
+  const { t } = useI18n()
+  const [name, setName] = useState(() => suggestedFirstName(user))
+  const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const value = name.trim().replace(/\s+/g, ' ')
+    if (!isValidFirstName(value)) {
+      setError(t('onboarding.nameInvalid'))
+      return
+    }
+    setIsSaving(true)
+    setError(null)
+    const { error: saveError } = await supabase
+      .from('profiles')
+      .update({ first_name: value, updated_at: new Date().toISOString() })
+      .eq('id', user.id)
+    if (saveError) {
+      setError(t('onboarding.saveFailed'))
+      setIsSaving(false)
+      return
+    }
+    await onSaved()
+  }
+
+  return (
+    <form onSubmit={save} className="flex-1 flex flex-col" data-testid="onboarding-step-name" noValidate>
+      <StepTitle icon={UserRound} title={t('onboarding.nameTitle')} hint={t('onboarding.nameHint')} />
+      <label htmlFor="onboarding-first-name" className="sr-only">
+        {t('onboarding.nameTitle')}
+      </label>
+      <input
+        id="onboarding-first-name"
+        name="first_name"
+        type="text"
+        value={name}
+        onChange={(e) => {
+          setName(e.target.value)
+          if (error) setError(null)
+        }}
+        placeholder={t('onboarding.namePlaceholder')}
+        maxLength={FIRST_NAME_MAX}
+        autoComplete="given-name"
+        autoCapitalize="words"
+        enterKeyHint="next"
+        className="w-full h-16 px-5 rounded-2xl bg-[var(--app-input-bg)] border-2 border-[var(--app-input-border)] focus:border-[var(--app-primary)] outline-none text-xl font-semibold text-center text-[var(--app-text-primary)] placeholder:text-[var(--app-text-muted)] placeholder:font-normal"
+        data-testid="onboarding-name-input"
+      />
+
+      {/* Bouton juste sous le champ : reste visible au-dessus du clavier du téléphone */}
+      <div className="pt-5 space-y-3">
+        <ErrorLine message={error} />
+        <button type="submit" disabled={isSaving || name.trim() === ''} className={BIG_PRIMARY_BUTTON} data-testid="onboarding-next">
+          {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+          {t('onboarding.next')}
+          {!isSaving && <ArrowRight className="w-5 h-5 rtl:rotate-180" />}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/** Étape 2 : photo de profil (choisie dans le téléphone ou prise sur le moment, puis recadrée) */
+function PhotoStep({
+  supabase,
+  userId,
+  profile,
+  onSaved,
+  onLater,
+}: {
+  supabase: Client
+  userId: string
+  profile: OnboardingProfile
+  onSaved: () => Promise<void>
+  onLater: () => void
+}) {
+  const { t } = useI18n()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [cropFile, setCropFile] = useState<File | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [cropError, setCropError] = useState<string | null>(null)
+
+  const choose = () => inputRef.current?.click()
+
+  const handleFile = async (file: File | undefined) => {
+    if (!file) return
+    setError(null)
+    try {
+      await validateImageFile(file)
+      setCropError(null)
+      setCropFile(file)
+    } catch (err) {
+      setError(toFriendlyPhotoError(err))
+    }
+  }
+
+  const saveCrop = async (crop: CropArea) => {
+    if (!cropFile) return
+    setIsSaving(true)
+    setCropError(null)
+    try {
+      const url = await updateMainPhoto(supabase, userId, cropFile, profile.avatar_url, crop)
+      publishAvatarChange(userId, url)
+      setCropFile(null)
+      await onSaved()
+    } catch (err) {
+      setCropError(toFriendlyPhotoError(err))
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  return (
+    <div className="flex-1 flex flex-col" data-testid="onboarding-step-photo">
+      <StepTitle icon={ImagePlus} title={t('onboarding.photoTitle')} hint={t('onboarding.photoHint')} />
+
+      <button
+        type="button"
+        onClick={choose}
+        disabled={isSaving}
+        aria-label={t('onboarding.photoPick')}
+        className="mx-auto w-44 h-44 rounded-full border-4 border-dashed border-[var(--app-primary)] bg-[var(--app-primary-subtle)] text-[var(--app-primary)] flex items-center justify-center cursor-pointer touch-manipulation"
+        data-testid="onboarding-photo-circle"
+      >
+        <Camera className="w-16 h-16" />
+      </button>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept={PHOTO_ACCEPT_ATTR}
+        className="hidden"
+        onChange={(e) => {
+          void handleFile(e.target.files?.[0])
+          e.target.value = ''
+        }}
+        data-testid="onboarding-photo-input"
+      />
+
+      <div className="mt-auto pt-8 space-y-3">
+        <ErrorLine message={error} />
+        <button type="button" onClick={choose} disabled={isSaving} className={BIG_PRIMARY_BUTTON} data-testid="onboarding-photo-pick">
+          {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <ImagePlus className="w-5 h-5" />}
+          {t('onboarding.photoPick')}
+        </button>
+        <button type="button" onClick={onLater} disabled={isSaving} className={LATER_BUTTON} data-testid="onboarding-later">
+          {t('verification.later')}
+        </button>
+      </div>
+
+      {cropFile && (
+        <AvatarCropper
+          file={cropFile}
+          isSaving={isSaving}
+          error={cropError}
+          onCancel={() => {
+            if (!isSaving) setCropFile(null)
+          }}
+          onConfirm={saveCrop}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Étape 3 (femmes) : selfie de vérification en direct */
+function SelfieStep({
+  userId,
+  verification,
+  isAutoChecking,
+  onUploaded,
+  onLater,
+}: {
+  userId: string
+  verification: MyVerification
+  isAutoChecking: boolean
+  onUploaded: () => void
+  onLater: () => void
+}) {
+  const { t } = useI18n()
+  const reason = verificationReason(verification, t)
+
+  if (isAutoChecking) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center gap-5 text-center" data-testid="onboarding-auto-checking">
+        <Loader2 className="w-16 h-16 animate-spin text-[var(--app-primary)]" />
+        <h1 className="text-2xl font-extrabold">{t('verification.autoCheckingTitle')}</h1>
+        <p className="text-base text-[var(--app-text-secondary)]">{t('verification.autoCheckingText')}</p>
       </div>
     )
   }
 
-  const defaultSuggestedName = currentUser ? getDefaultFirstName(currentUser) : 'User_123456'
-
   return (
-    <main className="min-h-screen bg-[#0D0B0B] text-stone-100 flex flex-col justify-center p-6 max-w-md mx-auto relative overflow-hidden">
-      {/* Halos lumineux d'ambiance */}
-      <div className="absolute -top-24 -left-24 w-64 h-64 bg-red-600/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-24 -right-24 w-64 h-64 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
+    <div className="flex-1 flex flex-col" data-testid="onboarding-step-selfie">
+      <StepTitle icon={Camera} title={t('onboarding.selfieTitle')} hint={t('onboarding.selfieHint')} />
 
-      <div className="relative z-10 w-full space-y-6">
-        {/* En-tête */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-900 border border-stone-800 text-stone-300 text-xs font-semibold mb-1">
-            <Sparkles className="w-3.5 h-3.5 text-[#E05A47]" />
-            <span>{t('onboarding.badge')}</span>
-          </div>
-          <h1 className="text-2xl font-extrabold tracking-tight rtl:tracking-normal">{t('onboarding.title')}</h1>
-          <p className="text-xs text-stone-400 max-w-xs mx-auto">
-            {savedGender ? t('onboarding.nameSubtitle') : t('onboarding.subtitle')}
+      {verification.status === 'rejected' && (
+        <div
+          className="mb-4 p-3.5 rounded-2xl bg-red-500/10 border border-red-500/25 space-y-1"
+          data-testid="onboarding-selfie-rejected"
+        >
+          <p className="text-sm font-bold text-red-500">
+            {verification.reason_code === 'profile_photo_changed' ? t('verification.reverifyTitle') : t('verification.rejectedText')}
           </p>
+          {reason && <p className="text-sm text-[var(--app-text-primary)] whitespace-pre-line">{reason}</p>}
         </div>
+      )}
 
-        {/* Message d'erreur éventuel */}
-        {errorMessage && (
-          <div className="p-3.5 rounded-2xl bg-red-950/50 border border-red-500/30 text-xs text-red-300 flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
+      <SelfieCamera userId={userId} onUploaded={onUploaded} compact />
 
-        <form onSubmit={handleCompleteOnboarding} className="space-y-6">
-          {savedGender ? (
-            /* Genre choisi avant l'inscription : déjà enregistré et verrouillé, simple rappel */
-            <div className="space-y-3">
-              <p className="block text-xs font-bold text-stone-300 uppercase tracking-wider rtl:tracking-normal">
-                {t('onboarding.genderLabel')}
-              </p>
-              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-stone-900/80 border border-stone-800">
-                <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center text-2xl ${
-                    savedGender === 'female' ? 'bg-rose-500/20' : 'bg-blue-500/20'
-                  }`}
-                >
-                  {savedGender === 'female' ? '👩' : '👨'}
-                </div>
-                <span className="flex-1 text-sm font-bold text-stone-100">
-                  {t(savedGender === 'female' ? 'onboarding.female' : 'onboarding.male')}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-stone-800 px-2.5 py-1 text-[11px] font-semibold text-stone-300">
-                  <Lock className="w-3 h-3" />
-                  {t('onboarding.locked')}
-                </span>
-              </div>
-            </div>
-          ) : (
-          /* Sélection du Genre (Obligatoire) */
-          <div className="space-y-3">
-            <label className="block text-xs font-bold text-stone-300 uppercase tracking-wider rtl:tracking-normal">
-              {t('onboarding.genderLabel')} <span className="text-[#E05A47]">*</span>
-            </label>
-
-            <div className="grid grid-cols-2 gap-3">
-              {/* Option Femme */}
-              <button
-                type="button"
-                onClick={() => setSelectedGender('female')}
-                className={`relative p-5 rounded-2xl border text-center transition-all duration-200 cursor-pointer flex flex-col items-center gap-3 ${
-                  selectedGender === 'female'
-                    ? 'bg-gradient-to-b from-rose-950/40 to-stone-900 border-rose-500 text-white shadow-lg shadow-rose-950/50 scale-[1.02]'
-                    : 'bg-stone-900/80 border-stone-800 text-stone-400 hover:border-stone-700 hover:text-stone-200'
-                }`}
-              >
-                <div
-                  className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl transition-transform ${
-                    selectedGender === 'female'
-                      ? 'bg-rose-500/20 scale-110'
-                      : 'bg-stone-800'
-                  }`}
-                >
-                  👩
-                </div>
-                <div>
-                  <span className="block text-sm font-bold text-stone-100">{t('onboarding.female')}</span>
-                  <span className="block text-[11px] text-stone-400 mt-0.5">
-                    {t('onboarding.femaleHint')}
-                  </span>
-                </div>
-
-                {selectedGender === 'female' && (
-                  <div className="absolute top-2.5 end-2.5 w-5 h-5 rounded-full bg-rose-500 flex items-center justify-center shadow">
-                    <Check className="w-3 h-3 text-white stroke-[3]" />
-                  </div>
-                )}
-              </button>
-
-              {/* Option Homme */}
-              <button
-                type="button"
-                onClick={() => setSelectedGender('male')}
-                className={`relative p-5 rounded-2xl border text-center transition-all duration-200 cursor-pointer flex flex-col items-center gap-3 ${
-                  selectedGender === 'male'
-                    ? 'bg-gradient-to-b from-blue-950/40 to-stone-900 border-blue-500 text-white shadow-lg shadow-blue-950/50 scale-[1.02]'
-                    : 'bg-stone-900/80 border-stone-800 text-stone-400 hover:border-stone-700 hover:text-stone-200'
-                }`}
-              >
-                <div
-                  className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl transition-transform ${
-                    selectedGender === 'male'
-                      ? 'bg-blue-500/20 scale-110'
-                      : 'bg-stone-800'
-                  }`}
-                >
-                  👨
-                </div>
-                <div>
-                  <span className="block text-sm font-bold text-stone-100">{t('onboarding.male')}</span>
-                  <span className="block text-[11px] text-stone-400 mt-0.5">
-                    {t('onboarding.maleHint')}
-                  </span>
-                </div>
-
-                {selectedGender === 'male' && (
-                  <div className="absolute top-2.5 end-2.5 w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center shadow">
-                    <Check className="w-3 h-3 text-white stroke-[3]" />
-                  </div>
-                )}
-              </button>
-            </div>
-
-            {/* Avertissement de verrouillage */}
-            <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-500/20 flex items-start gap-2.5 text-[11px] text-amber-300/90">
-              <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-              <span>{t.rich('onboarding.lockWarning', { b: (chunk) => <strong>{chunk}</strong> })}</span>
-            </div>
-          </div>
-          )}
-
-          {/* Pseudo ou Prénom (Facultatif) */}
-          <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-stone-300 uppercase tracking-wider rtl:tracking-normal">
-                {t('onboarding.usernameLabel')}
-              </label>
-              <span className="text-[11px] text-stone-500 font-medium">{t('onboarding.optional')}</span>
-            </div>
-
-            <Input
-              id="username"
-              name="username"
-              type="text"
-              placeholder={t('onboarding.usernamePlaceholder', { name: defaultSuggestedName })}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              leftIcon={<User className="w-4 h-4 text-stone-400" />}
-            />
-            <p className="text-[11px] text-stone-500">{t('onboarding.usernameHint')}</p>
-          </div>
-
-          {/* Bouton de confirmation */}
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full mt-4 flex items-center justify-center gap-2 group"
-            disabled={!(savedGender ?? selectedGender) || isSubmitting}
-            isLoading={isSubmitting}
-          >
-            <span>{t('onboarding.submit')}</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform rtl:rotate-180 rtl:group-hover:-translate-x-1" />
-          </Button>
-        </form>
+      <div className="pt-3">
+        <button type="button" onClick={onLater} className={LATER_BUTTON} data-testid="onboarding-later">
+          {t('verification.later')}
+        </button>
       </div>
-    </main>
+    </div>
   )
 }

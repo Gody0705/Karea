@@ -1,7 +1,8 @@
 'use client'
 
-import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react'
+import React, { useEffect, useState, useMemo, useRef, useCallback, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
+import { Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { IncomingCallModal } from '@/components/video/IncomingCallModal'
 import { VideoCallRoom } from '@/components/video/VideoCallRoom'
@@ -11,8 +12,17 @@ import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { AccountGuard } from '@/components/account/AccountGuard'
 import { VerificationApprovedNotice } from '@/components/verification/VerificationApprovedNotice'
 import { PostCallReportPrompt } from '@/components/reports/PostCallReportPrompt'
+import {
+  fetchOnboardingVerification,
+  isOnboardingPostponed,
+  markOnboardingChecked,
+  nextOnboardingStep,
+  wasOnboardingChecked,
+} from '@/lib/onboarding/steps'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { Profile, CallSession } from '@/types/database'
+
+const noopSubscribe = () => () => {}
 
 interface GlobalActiveCall {
   session: CallSession
@@ -40,6 +50,11 @@ export function MainAppShell({
   const [currentProfile, setCurrentProfile] = useState<Profile | null>(null)
   const [incomingCall, setIncomingCall] = useState<GlobalIncomingCall | null>(null)
   const [activeCall, setActiveCall] = useState<GlobalActiveCall | null>(null)
+  // Inscription guidée pas terminée (prénom, photo, selfie) : les pages attendent le contrôle.
+  // Contrôle déjà passé dans cet onglet : les pages s'affichent tout de suite, le contrôle se refait en arrière-plan.
+  const [onboardingGate, setOnboardingGate] = useState<'checking' | 'ok' | 'redirecting'>('checking')
+  const alreadyChecked = useSyncExternalStore(noopSubscribe, wasOnboardingChecked, () => false)
+  const showPages = onboardingGate === 'ok' || (onboardingGate === 'checking' && alreadyChecked)
 
   const activeCallRef = useRef<GlobalActiveCall | null>(null)
   activeCallRef.current = activeCall
@@ -61,20 +76,43 @@ export function MainAppShell({
       if (!isMounted) return
 
       if (!user) {
+        setOnboardingGate('ok')
         return
       }
 
       setCurrentUser(user)
 
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', user.id)
         .maybeSingle<Profile>()
 
-      if (isMounted && profile) {
+      if (!isMounted) return
+
+      if (profile) {
         setCurrentProfile(profile)
       }
+
+      // Inscription guidée : une étape manque (compte sans prénom, sans photo, selfie pas fait…) → on y retourne.
+      // En cas d'erreur de lecture, on laisse passer : un souci réseau ne doit jamais bloquer l'application.
+      if (!profileError) {
+        try {
+          const verification = profile ? await fetchOnboardingVerification(supabase, profile) : null
+          if (!isMounted) return
+          const step = nextOnboardingStep(profile, verification, isOnboardingPostponed(user.id, profile?.gender))
+          if (step !== 'done') {
+            markOnboardingChecked(null)
+            setOnboardingGate('redirecting')
+            router.replace('/onboarding')
+            return
+          }
+          markOnboardingChecked(user.id)
+        } catch (err) {
+          console.warn('[onboarding] Contrôle impossible, accès laissé ouvert :', err)
+        }
+      }
+      setOnboardingGate('ok')
 
       // Battement de présence immédiat
       const pingPresence = async () => {
@@ -116,7 +154,7 @@ export function MainAppShell({
         document.removeEventListener('visibilitychange', handleVisibilityChange)
       }
     }
-  }, [supabase])
+  }, [supabase, router])
 
   // 1 bis. Ma photo de profil change : profil global à jour (écran d'appel…)
   useEffect(
@@ -288,7 +326,13 @@ export function MainAppShell({
 
   return (
     <PresenceProvider userId={currentUser?.id ?? null}>
-      {children}
+      {showPages ? (
+        children
+      ) : (
+        <div className="min-h-dvh bg-[var(--app-bg)] flex items-center justify-center" data-testid="onboarding-gate">
+          <Loader2 className="w-10 h-10 animate-spin text-[var(--app-primary)]" />
+        </div>
+      )}
 
       {/* Compte suspendu / banni / averti par l'équipe */}
       <AccountGuard userId={currentUser?.id ?? null} />

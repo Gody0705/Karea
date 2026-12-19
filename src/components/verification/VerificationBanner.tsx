@@ -66,7 +66,7 @@ export function VerificationBanner({ className = '' }: { className?: string }) {
       {!isPending && (
         <Link
           href="/verification"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--app-primary)] text-white text-xs font-bold shadow-sm active:scale-95 transition-all"
+          className="w-full min-h-12 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[var(--app-primary)] text-white text-sm font-bold shadow-sm active:scale-[0.98] transition-all touch-manipulation"
         >
           <Camera className="w-4 h-4" />
           {isRejected ? t('verification.retryCta') : t('verification.bannerCta')}

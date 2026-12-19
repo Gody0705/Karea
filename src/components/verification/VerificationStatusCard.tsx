@@ -76,10 +76,15 @@ export function VerificationStatusCard({ verification }: { verification: MyVerif
       )}
 
       {!hasPhoto && status !== 'verified' && status !== 'pending' && (
-        <p className="flex items-center gap-2 text-[11px] font-semibold text-[var(--app-primary)]">
-          <ImagePlus className="w-3.5 h-3.5" />
-          {t('verification.addPhotoCta')} ↓
-        </p>
+        // Mène à l'inscription guidée : photo de profil, puis selfie, sans avoir à chercher la suite
+        <Link
+          href="/onboarding"
+          className="w-full min-h-12 py-3 rounded-2xl bg-[var(--app-primary)] hover:bg-[var(--app-primary-hover)] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition-all touch-manipulation"
+          data-testid="verification-card-add-photo"
+        >
+          <ImagePlus className="w-4 h-4" />
+          {t('verification.addPhotoCta')}
+        </Link>
       )}
     </section>
   )
