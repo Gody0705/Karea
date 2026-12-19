@@ -300,6 +300,7 @@
     "nextPhoto": "Sary manaraka",
     "follow": "Hanaraka",
     "following": "Arahina",
+    "followFailed": "Tsy azo atao aloha izao. Andramo indray.",
     "selfPreview": "Toy izao no ahitan'ny mpikambana hafa ny mombamombanao.",
     "videoCall": "Antso video",
     "pricePerMinute": "{{price}} tokens / min",

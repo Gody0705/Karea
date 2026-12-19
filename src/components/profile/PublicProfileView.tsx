@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
@@ -56,6 +56,9 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [photos, setPhotos] = useState<GalleryPhoto[]>([])
   const [isFollowed, setIsFollowed] = useState(false)
+  const [isFollowBusy, setIsFollowBusy] = useState(false)
+  const [followFailed, setFollowFailed] = useState(false)
+  const followFailedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [viewerIndex, setViewerIndex] = useState<number | null>(null)
   const [isReportOpen, setIsReportOpen] = useState(false)
 
@@ -174,14 +177,31 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
     else router.push('/discover')
   }
 
+  useEffect(
+    () => () => {
+      if (followFailedTimer.current) clearTimeout(followFailedTimer.current)
+    },
+    []
+  )
+
+  // Suivre / ne plus suivre. La base n'accepte que : un homme qui suit une femme vérifiée.
   const toggleFollow = async () => {
-    if (!me || !profile) return
+    if (!me || !profile || isFollowBusy) return
     const next = !isFollowed
     setIsFollowed(next)
+    setIsFollowBusy(true)
+    setFollowFailed(false)
     const { error } = next
       ? await supabase.from('follows').insert({ follower_id: me.id, following_id: profile.id })
       : await supabase.from('follows').delete().match({ follower_id: me.id, following_id: profile.id })
-    if (error) setIsFollowed(!next)
+    setIsFollowBusy(false)
+    // Déjà suivie (par exemple depuis un autre appareil) : c'est bien le résultat voulu
+    if (error && !(next && error.code === '23505')) {
+      setIsFollowed(!next)
+      setFollowFailed(true)
+      if (followFailedTimer.current) clearTimeout(followFailedTimer.current)
+      followFailedTimer.current = setTimeout(() => setFollowFailed(false), 3500)
+    }
   }
 
   if (state === 'loading') {
@@ -227,6 +247,8 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
   const isPending = needsVerification(profile)
   const canInteract = !isSelf && !!me && me.gender !== profile.gender
   const canCall = canInteract && me?.gender === 'male' && isFemale
+  // Suivre : seulement un homme, seulement une femme vérifiée (même règle que la base)
+  const canFollow = canCall && isVerified
   const interests = getProfileInterests(profile)
   const status = isProfileOccupied(profile, onlineIds)
     ? STATUS.busy
@@ -267,18 +289,31 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        {canInteract && (
-          <button
-            type="button"
-            onClick={() => void toggleFollow()}
-            aria-pressed={isFollowed}
-            className={`absolute top-5 right-4 z-20 h-10 px-3.5 rounded-full border backdrop-blur-md text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all ${
-              isFollowed ? 'bg-rose-500/80 border-rose-400 text-white' : 'bg-black/45 border-white/25 text-white hover:bg-black/65'
-            }`}
-          >
-            <Heart className={`w-4 h-4 ${isFollowed ? 'fill-white' : ''}`} />
-            {isFollowed ? t('profileView.following') : t('profileView.follow')}
-          </button>
+        {canFollow && (
+          <>
+            <button
+              type="button"
+              onClick={() => void toggleFollow()}
+              aria-pressed={isFollowed}
+              aria-busy={isFollowBusy}
+              className={`absolute top-4 right-4 z-20 flex h-12 items-center gap-2 rounded-full px-5 text-base font-semibold shadow-md cursor-pointer touch-manipulation active:scale-95 transition-colors ${
+                isFollowed ? 'bg-white text-[#FE2B72]' : 'bg-black/45 text-white backdrop-blur-md'
+              }`}
+              data-testid="profile-follow"
+            >
+              <Heart aria-hidden="true" className="h-5 w-5" fill={isFollowed ? 'currentColor' : 'none'} strokeWidth={2} />
+              {isFollowed ? t('profileView.following') : t('profileView.follow')}
+            </button>
+            {followFailed && (
+              <p
+                role="status"
+                className="absolute top-[4.75rem] right-4 z-20 max-w-[16rem] rounded-xl bg-black/75 px-3 py-2 text-sm text-white"
+                data-testid="profile-follow-error"
+              >
+                {t('profileView.followFailed')}
+              </p>
+            )}
+          </>
         )}
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-5 space-y-2">

@@ -300,6 +300,7 @@
     "nextPhoto": "Picha inayofuata",
     "follow": "Fuata",
     "following": "Unafuata",
+    "followFailed": "Haiwezekani kwa sasa. Jaribu tena.",
     "selfPreview": "Hivi ndivyo wanachama wengine wanavyoona wasifu wako.",
     "videoCall": "Simu ya video",
     "pricePerMinute": "Tokeni {{price}} / dakika",

@@ -300,6 +300,7 @@
     "nextPhoto": "Next photo",
     "follow": "Follow",
     "following": "Following",
+    "followFailed": "Not possible right now. Please try again.",
     "selfPreview": "This is your profile as other members see it.",
     "videoCall": "Video call",
     "pricePerMinute": "{{price}} tokens / min",

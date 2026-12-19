@@ -94,7 +94,7 @@ export default function DiscoverGalleryPage() {
   const [followedUserIds, setFollowedUserIds] = useState<Set<string>>(new Set())
   const [countryFilter, setCountryFilter] = useState<string | null>(readCountryFilter)
   const [isCountrySheetOpen, setIsCountrySheetOpen] = useState(false)
-  const [activeSubTab, setActiveSubTab] = useState<GallerySubTab>('popular')
+  const [chosenSubTab, setActiveSubTab] = useState<GallerySubTab>('popular')
   const [isLoading, setIsLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   // Photo de repli (première photo de galerie) des profils sans photo de profil
@@ -203,15 +203,17 @@ export default function DiscoverGalleryPage() {
           })
           .eq('id', user.id)
 
-        // Charger les profils suivis par cet utilisateur
-        const { data: followsData } = await supabase
-          .from('follows')
-          .select('following_id')
-          .eq('follower_id', user.id)
+        // Charger les profils suivis (onglet « Suivis » : seuls les hommes peuvent suivre)
+        if (profile.gender === 'male') {
+          const { data: followsData } = await supabase
+            .from('follows')
+            .select('following_id')
+            .eq('follower_id', user.id)
 
-        if (isMounted && followsData) {
-          const ids = new Set<string>(followsData.map((f: { following_id: string }) => f.following_id))
-          setFollowedUserIds(ids)
+          if (isMounted && followsData) {
+            const ids = new Set<string>(followsData.map((f: { following_id: string }) => f.following_id))
+            setFollowedUserIds(ids)
+          }
         }
 
         // Déterminer le genre opposé
@@ -654,12 +656,14 @@ export default function DiscoverGalleryPage() {
   }, [])
   const closeCountrySheet = useCallback(() => setIsCountrySheetOpen(false), [])
 
+  const isMan = myProfile?.gender === 'male' // Les hommes peuvent appeler, les femmes écrivent
+  // Seul un homme peut suivre (règle de la base) : les femmes n'ont que l'onglet « Populaire »
+  const activeSubTab: GallerySubTab = isMan ? chosenSubTab : 'popular'
+
   const inSelectedCountry = (p: Profile) => !countryFilter || toCountryCode(p.country) === countryFilter
   const tabProfiles = activeSubTab === 'following' ? sortedProfiles.filter((p) => followedUserIds.has(p.id)) : sortedProfiles
   const visibleProfiles = tabProfiles.filter(inSelectedCountry)
   const selectedCountryName = countryFilter ? countryName(countryFilter, locale, (key) => t(key as MessageKey)) : null
-
-  const isMan = myProfile?.gender === 'male' // Les hommes peuvent appeler, les femmes écrivent
 
   if (isLoading) {
     return (
@@ -675,10 +679,12 @@ export default function DiscoverGalleryPage() {
     )
   }
 
-  const tabs: { id: GallerySubTab; label: MessageKey }[] = [
-    { id: 'popular', label: 'gallery.popular' },
-    { id: 'following', label: 'gallery.following' },
-  ]
+  const tabs: { id: GallerySubTab; label: MessageKey }[] = isMan
+    ? [
+        { id: 'popular', label: 'gallery.popular' },
+        { id: 'following', label: 'gallery.following' },
+      ]
+    : [{ id: 'popular', label: 'gallery.popular' }]
 
   return (
     <main
