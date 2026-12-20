@@ -2,16 +2,20 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useState, type ReactNode } from 'react'
-import { CircleCheck, Download, Smartphone } from 'lucide-react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { CircleCheck, Download, Smartphone, UserPlus } from 'lucide-react'
 import { BRAND_GRADIENT, FOCUS_RING, GRADIENT_TEXT } from '@/components/brand/styles'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { chromeIntentUrl, promptInstall } from '@/lib/install'
+import { inviteCodeFromLocation, savePendingInviteCode } from '@/lib/referral'
 import { InstallGuide } from './InstallGuide'
 import { useInstallMode } from './useInstallMode'
 
 // Une seule tentative automatique d'ouverture dans Chrome par visite (évite toute boucle)
 const CHROME_TRY_KEY = 'karea_install_chrome_try'
+
+// Code d'invitation lu dans l'adresse (…/installer?code=XXXXXX), seulement dans le navigateur
+const noSubscribe = () => () => {}
 
 const BIG_BUTTON = `flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl ${BRAND_GRADIENT} px-6 text-lg font-bold text-white shadow-lg shadow-[#FE2B72]/30 transition hover:brightness-110 active:scale-[0.98] touch-manipulation disabled:opacity-60 cursor-pointer ${FOCUS_RING}`
 
@@ -24,6 +28,12 @@ export function InstallPage() {
   const mode = useInstallMode()
   const [showMenuGuide, setShowMenuGuide] = useState(false)
   const [isPrompting, setIsPrompting] = useState(false)
+  const inviteCode = useSyncExternalStore(noSubscribe, inviteCodeFromLocation, () => '')
+
+  // Lien d'invitation d'une marraine : le code est gardé pour l'inscription (rempli tout seul)
+  useEffect(() => {
+    if (inviteCode) savePendingInviteCode(inviteCode)
+  }, [inviteCode])
 
   // Navigateur d'une appli sur Android : on essaie une fois d'ouvrir directement la page dans Chrome
   useEffect(() => {
@@ -99,6 +109,25 @@ export function InstallPage() {
         </div>
 
         <h1 className="mt-4 text-balance text-center text-2xl font-bold leading-snug">{t('install.pageTitle')}</h1>
+
+        {/* Code de la marraine en gros : sur iPhone, l'appli installée ne voit pas le stockage de Safari,
+            la personne doit pouvoir le noter et le taper à l'inscription */}
+        {inviteCode && (
+          <div className="mt-4 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 px-4 py-5 text-center" data-testid="install-invite-code">
+            <p className="flex items-center justify-center gap-2 text-base font-bold text-white">
+              <UserPlus aria-hidden="true" className="h-5 w-5 shrink-0 text-emerald-300" />
+              {t('install.inviteCode')}
+            </p>
+            <p
+              dir="ltr"
+              className="mt-2 select-all break-all pl-[0.2em] font-mono text-4xl font-black tracking-[0.2em] text-white"
+              data-testid="install-invite-code-value"
+            >
+              {inviteCode}
+            </p>
+            <p className="mt-2 text-pretty text-sm text-white/70">{t('install.inviteCodeHint')}</p>
+          </div>
+        )}
 
         <div className="mt-6" data-testid="install-page" data-mode={mode}>
           {content}

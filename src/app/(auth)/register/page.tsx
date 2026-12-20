@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -9,10 +9,21 @@ import { GoogleButton } from '@/components/auth/GoogleButton'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { useI18n } from '@/components/i18n/I18nProvider'
-import { Mail, Lock, Calendar, AlertCircle } from 'lucide-react'
+import { Mail, Lock, Calendar, AlertCircle, UserPlus } from 'lucide-react'
 import { isAtLeast18YearsOld, getMaxBirthdateAllowed, calculateAge } from '@/lib/utils/age'
 import { readSignupGender, SIGNUP_GENDER_METADATA_KEY } from '@/lib/auth/signupGender'
 import { isThisDeviceBanned } from '@/lib/device'
+import {
+  INVITE_CODE_METADATA_KEY,
+  inviteCodeFromLocation,
+  normalizeInviteCode,
+  readPendingInviteCode,
+  savePendingInviteCode,
+} from '@/lib/referral'
+
+// Valeurs gardées dans ce navigateur (genre choisi, code d'invitation) : lues seulement côté navigateur
+const noSubscribe = () => () => {}
+const readInitialInviteCode = () => inviteCodeFromLocation() || readPendingInviteCode()
 
 const COUNTRIES = [
   ['CD', '🇨🇩'],
@@ -46,6 +57,46 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [ageError, setAgeError] = useState<string | null>(null)
+
+  // Code d'invitation (femmes seulement) : rempli tout seul avec le lien d'une marraine, facultatif.
+  // Le serveur ne le lit qu'une fois, à la création du profil.
+  const signupGender = useSyncExternalStore(noSubscribe, readSignupGender, () => null)
+  const showInvite = signupGender !== 'male'
+  const initialInviteCode = useSyncExternalStore(noSubscribe, readInitialInviteCode, () => '')
+  const [inviteInput, setInviteInput] = useState<string | null>(null)
+  const inviteValue = inviteInput ?? initialInviteCode
+  const [inviteError, setInviteError] = useState<string | null>(null)
+  // La case du code est en haut de la page : en cas d'erreur, on y ramène la personne
+  const inviteInputRef = useRef<HTMLInputElement>(null)
+
+  // Lien « /register?code=XXXXXX » : le code est gardé (inscription Google comprise)
+  useEffect(() => {
+    const fromLink = inviteCodeFromLocation()
+    if (fromLink) savePendingInviteCode(fromLink)
+  }, [])
+
+  const handleInviteChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.toUpperCase()
+    setInviteInput(value)
+    setInviteError(null)
+    // Gardé pour l'inscription Google aussi (le code est joint au compte avant la création du profil)
+    savePendingInviteCode(value)
+  }
+
+  /** null : code vide ou valide ; sinon le message d'erreur à afficher. */
+  const checkInviteCode = async (): Promise<string | null> => {
+    if (!showInvite || !inviteValue.trim()) return null
+    const code = normalizeInviteCode(inviteValue)
+    if (!code) return t('register.inviteInvalid')
+    const { data, error } = await supabase.rpc('check_invite_code', { p_code: code })
+    // Vérification impossible (réseau) : on laisse passer, le serveur ignore un code inconnu
+    if (error) return null
+    return data ? null : t('register.inviteInvalid')
+  }
+
+  const handleInviteBlur = async () => {
+    setInviteError(await checkInviteCode())
+  }
 
   // Validation de l'âge en temps réel à la modification de la date
   const handleBirthdateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -88,6 +139,16 @@ export default function RegisterPage() {
     setIsLoading(true)
 
     try {
+      // Code d'invitation tapé mais inconnu : on le dit avant de créer le compte
+      const inviteProblem = await checkInviteCode()
+      if (inviteProblem) {
+        setInviteError(inviteProblem)
+        setIsLoading(false)
+        inviteInputRef.current?.focus()
+        return
+      }
+      const inviteCode = showInvite ? normalizeInviteCode(inviteValue) : ''
+
       // Appareil bloqué lors d'un bannissement : pas de nouveau compte depuis ce navigateur
       if (await isThisDeviceBanned(supabase)) {
         setErrorMessage(t('auth.deviceBlocked'))
@@ -99,8 +160,7 @@ export default function RegisterPage() {
         typeof window !== 'undefined' ? window.location.origin : process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
       // Genre choisi avant l'inscription : copié dans le compte pour être retrouvé
-      // même si le lien de confirmation est ouvert dans un autre navigateur.
-      const signupGender = readSignupGender()
+      // même si le lien de confirmation est ouvert dans un autre navigateur (valeur lue plus haut).
 
       // Inscription Supabase avec stockage de la date de naissance dans les métadonnées
       const { data, error } = await supabase.auth.signUp({
@@ -112,6 +172,8 @@ export default function RegisterPage() {
             birthdate: birthdate,
             country: country,
             ...(signupGender && { [SIGNUP_GENDER_METADATA_KEY]: signupGender }),
+            // Lu une seule fois par le serveur, à la création du profil
+            ...(inviteCode && { [INVITE_CODE_METADATA_KEY]: inviteCode }),
           },
         },
       })
@@ -147,6 +209,36 @@ export default function RegisterPage() {
 
       <div className="relative z-10 w-full">
         <AuthHeader title={t('register.title')} subtitle={t('register.subtitle')} />
+
+        {/* Code d'invitation d'une marraine (femmes) : facultatif, saisi seulement à l'inscription.
+            Placé avant le bouton Google pour servir aux deux inscriptions (Google et e-mail) :
+            pré-rempli si le code est connu (lien ou /installer), sinon tapé à la main (iPhone : l'appli
+            installée ne voit pas le stockage de Safari). */}
+        {showInvite && (
+          <div className="mb-6" data-testid="register-invite">
+            <Input
+              ref={inviteInputRef}
+              label={t('register.inviteLabel')}
+              aria-label={t('register.inviteLabel')}
+              type="text"
+              dir="ltr"
+              placeholder={t('register.invitePlaceholder')}
+              value={inviteValue}
+              onChange={handleInviteChange}
+              onBlur={() => void handleInviteBlur()}
+              maxLength={16}
+              autoCapitalize="characters"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              error={inviteError || undefined}
+              hint={!inviteError ? t('register.inviteHint') : undefined}
+              leftIcon={<UserPlus className="w-4 h-4" />}
+              className="font-mono tracking-[0.12em]"
+              data-testid="register-invite-input"
+            />
+          </div>
+        )}
 
         {/* Bouton Google OAuth */}
         <div className="mb-6">

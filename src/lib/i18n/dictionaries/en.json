@@ -83,7 +83,11 @@
     "unexpectedError": "An unexpected error occurred during sign-up.",
     "submit": "Create my account",
     "legal": "By creating an account, you confirm that you are at least 18 years old and accept our <terms>terms of use</terms> and our <privacy>privacy policy</privacy>.",
-    "haveAccount": "Already have an account?"
+    "haveAccount": "Already have an account?",
+    "inviteLabel": "Invite code (optional)",
+    "invitePlaceholder": "E.g. K7M2QX",
+    "inviteHint": "Did a friend invite you? Enter her code.",
+    "inviteInvalid": "This invite code doesn’t exist. Check it or leave the field empty."
   },
   "countries": {
     "CD": "DR Congo",
@@ -596,6 +600,33 @@
     "noBadges": "No badges received yet.",
     "badgeTimes": "{{name}} × {{count}}"
   },
+  "invite": {
+    "title": "Invite",
+    "codeLabel": "Your invite code",
+    "copy": "Copy",
+    "share": "Share",
+    "shareText": "Join me on Karea! Sign up with my invite code {{code}}:",
+    "statsTitle": "Your referrals and bonuses",
+    "verifiedCount": "Verified referrals",
+    "pendingCount": "{{count}} awaiting verification",
+    "weekBonus": "Bonus this week",
+    "totalBonus": "Total bonus",
+    "howTitle": "How it works",
+    "step1": "Share your link or your code with a friend.",
+    "step2": "She signs up with your code, then gets her profile verified.",
+    "step3": "For {{days}} days after her verification, you receive {{percent}} of what she earns from calls and gifts.",
+    "paidByKarea": "Karea pays this bonus: your referral loses nothing.",
+    "signupOnly": "The code can only be entered when signing up.",
+    "notVerifiedTitle": "Your code is coming soon",
+    "notVerifiedText": "Your invite code will appear as soon as your profile is verified.",
+    "loadError": "Unable to show the Invite page.",
+    "copied": "Link copied. Paste it in a message.",
+    "creditsUnit": "credits",
+    "retry": "Try again",
+    "errorWomenOnly": "This page is for women only.",
+    "errorAuth": "Please sign in again and retry.",
+    "errorGeneric": "Something went wrong. Please try again."
+  },
   "inbox": {
     "title": "Messages",
     "visitors": "Visitors",
@@ -632,7 +663,9 @@
     "openChrome": "Open in Chrome",
     "or": "or",
     "metaTitle": "Install Karea",
-    "metaDescription": "Install Karea on your phone: an icon on your home screen, just like an app."
+    "metaDescription": "Install Karea on your phone: an icon on your home screen, just like an app.",
+    "inviteCode": "Invite code:",
+    "inviteCodeHint": "Write this code down. When you sign up, if it isn’t filled in already, type it in the “Invite code” box."
   },
   "call": {
     "hideChat": "Hide chat",

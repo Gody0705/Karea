@@ -20,6 +20,7 @@ import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { clearSignupGender, getPendingSignupGender, type SignupGender } from '@/lib/auth/signupGender'
+import { attachPendingInviteCode, clearPendingInviteCode } from '@/lib/referral'
 import { signOutAndGoOffline } from '@/lib/auth/signOut'
 import {
   FIRST_NAME_MAX,
@@ -91,6 +92,8 @@ async function fetchOnboardingData(supabase: Client): Promise<OnboardingData | n
   // Genre choisi avant l'inscription : profil créé tout de suite, sans redemander le genre
   const pendingGender = profile ? null : getPendingSignupGender(user)
   if (pendingGender) {
+    // Code d'invitation d'une marraine : joint au compte AVANT la création du profil (seul moment où il est lu)
+    if (pendingGender === 'female') await attachPendingInviteCode(supabase, user)
     const { error } = await supabase
       .from('profiles')
       // Ne crée le profil que s'il n'existe pas : un genre déjà enregistré n'est jamais modifié
@@ -98,7 +101,10 @@ async function fetchOnboardingData(supabase: Client): Promise<OnboardingData | n
     if (error) console.error('[onboarding] Enregistrement automatique du genre impossible :', error.message)
     profile = await fetchProfile(supabase, user.id)
   }
-  if (profile?.gender) clearSignupGender()
+  if (profile?.gender) {
+    clearSignupGender()
+    clearPendingInviteCode()
+  }
 
   const verification = await fetchOnboardingVerification(supabase, profile)
   return { user, profile, verification }
@@ -371,6 +377,8 @@ function GenderStep({
     if (!gender) return
     setIsSaving(true)
     setError(null)
+    // Code d'invitation d'une marraine : joint au compte AVANT la création du profil (seul moment où il est lu)
+    if (gender === 'female') await attachPendingInviteCode(supabase, user)
     const { error: saveError } = await supabase
       .from('profiles')
       .upsert(buildProfile(user, gender), { onConflict: 'id', ignoreDuplicates: true })
@@ -380,6 +388,7 @@ function GenderStep({
       return
     }
     clearSignupGender()
+    clearPendingInviteCode()
     await onSaved(gender)
   }
 

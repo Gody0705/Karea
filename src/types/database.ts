@@ -1108,6 +1108,20 @@ export interface Database {
         }
         Returns: RatingBadge & { created: boolean }
       }
+      check_invite_code: {
+        /** Formulaire d'inscription : le code appartient-il à une femme vérifiée ? (ouvert sans compte) */
+        Args: { p_code: string }
+        Returns: boolean
+      }
+      get_my_invite: {
+        /** Page Inviter (femmes) ; crée le code de la femme vérifiée s'il n'existe pas encore */
+        Args: Record<PropertyKey, never>
+        Returns: MyInvite
+      }
+      admin_referral_stats: {
+        Args: { p_days?: number }
+        Returns: AdminReferralStats
+      }
     }
     Enums: {
       [_ in never]: never
@@ -1865,4 +1879,37 @@ export interface AdminWithdrawalRow extends Omit<Withdrawal, 'processed_by'> {
 export interface AdminWithdrawalList {
   counts: { pending: number; paid: number; rejected: number; pending_amount: number }
   items: AdminWithdrawalRow[]
+}
+
+/** Page Inviter (get_my_invite) : pas de code tant que la femme n'est pas vérifiée. */
+export type MyInvite =
+  | { verified: false; percent: number; days: number }
+  | {
+      verified: true
+      percent: number
+      days: number
+      code: string
+      /** Filleules vérifiées (le parrainage compte) */
+      verified_count: number
+      /** Filleules inscrites avec le code, pas encore vérifiées */
+      pending_count: number
+      /** Filleules dont les jours de bonus ne sont pas finis */
+      active_count: number
+      week_start: string
+      /** Crédits entiers ajoutés cette semaine (lundi–dimanche, heure de Kinshasa) */
+      week_bonus: number
+      total_bonus: number
+    }
+
+/** Admin › Finances : case « Bonus parrainage » (admin_referral_stats). */
+export interface AdminReferralStats {
+  days: number
+  percent: number
+  bonus_days: number
+  total_credits: number
+  period_credits: number
+  period_women: number
+  referrals_verified: number
+  referrals_pending: number
+  referrals_active: number
 }

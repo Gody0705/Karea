@@ -1,6 +1,6 @@
 /** Réglages de l'admin : libellés lisibles des clés de app_config et tarifs encore écrits dans le code. */
 
-export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'verification' | 'moderation' | 'rating' | 'bonus' | 'other'
+export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'verification' | 'moderation' | 'rating' | 'referral' | 'bonus' | 'other'
 
 export interface ConfigMeta {
   label: string
@@ -28,6 +28,11 @@ export const CONFIG_GROUPS: { key: ConfigGroup; title: string; description?: str
   },
   { key: 'moderation', title: 'Modération' },
   { key: 'rating', title: 'Notation des femmes', description: 'Lus par le serveur à chaque note et à chaque affichage. Les badges se modifient dans le tableau « Badges de notation » plus bas.' },
+  {
+    key: 'referral',
+    title: 'Parrainage des femmes',
+    description: 'Lus par le serveur à chaque gain d’une filleule (appels, Hasard, cadeaux reçus) : bonus payé par Karea, à part des transactions (case « Bonus parrainage » des Finances). 0 = aucun bonus.',
+  },
   { key: 'bonus', title: 'Bonus quotidien' },
   { key: 'other', title: 'Autres réglages' },
 ]
@@ -62,6 +67,23 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
     hint: 'En dessous, ni la femme ni son profil public ne montrent la note ou les badges (elle ne peut pas deviner qui a noté).',
   },
   rating_min_call_seconds: { label: 'Durée minimale d’un appel pour noter', group: 'rating', unit: 'secondes', min: 1, integer: true, hint: 'Un appel plus court ne peut pas être noté.' },
+  referral_bonus_percent: {
+    label: 'Bonus de la marraine',
+    group: 'referral',
+    unit: '%',
+    min: 0,
+    max: 100,
+    hint: 'Pourcentage des crédits gagnés par la filleule (appels et cadeaux), ajouté en plus aux crédits de sa marraine. Rien n’est retiré à la filleule.',
+  },
+  referral_bonus_days: {
+    label: 'Durée du bonus de parrainage',
+    group: 'referral',
+    unit: 'jours',
+    min: 0,
+    max: 36500,
+    integer: true,
+    hint: 'Compté à partir de la vérification de la filleule. S’applique aussi aux parrainages en cours.',
+  },
   message_translation_enabled: {
     label: 'Traduction automatique des messages (DeepL)',
     group: 'other',

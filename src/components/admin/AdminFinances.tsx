@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Info, Loader2, RefreshCw } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { adminErrorMessage, formatDateTime, formatNumber, formatUsd, formatUsdRate } from '@/lib/admin/format'
-import type { AdminFemaleTaskStats, AdminFinanceMarginPeriod, AdminFinanceStats } from '@/types/database'
+import type { AdminFemaleTaskStats, AdminFinanceMarginPeriod, AdminFinanceStats, AdminReferralStats } from '@/types/database'
 import { CashAlert, CashTile } from './cash'
 import { DailyColumnChart } from './charts'
 import { BTN_GHOST, CARD, ErrorBox, PageHeader, StatTile, Toast } from './ui'
@@ -55,6 +55,8 @@ export function AdminFinances() {
   const [stats, setStats] = useState<AdminFinanceStats | null>(null)
   // Bonus tâches des femmes (taches_femmes.sql), enregistrés à part des transactions
   const [taskStats, setTaskStats] = useState<AdminFemaleTaskStats | null>(null)
+  // Bonus parrainage (parrainage_femmes.sql), enregistrés à part des transactions
+  const [referralStats, setReferralStats] = useState<AdminReferralStats | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [toast, setToast] = useState<string | null>(null)
@@ -62,8 +64,12 @@ export function AdminFinances() {
 
   const load = useCallback(
     () =>
-      Promise.all([supabase.rpc('admin_finance_stats', { p_days: days }), supabase.rpc('admin_female_task_stats', { p_days: days })]).then(
-        ([{ data, error: rpcError }, tasksResult]) => {
+      Promise.all([
+        supabase.rpc('admin_finance_stats', { p_days: days }),
+        supabase.rpc('admin_female_task_stats', { p_days: days }),
+        supabase.rpc('admin_referral_stats', { p_days: days }),
+      ]).then(
+        ([{ data, error: rpcError }, tasksResult, referralResult]) => {
           if (rpcError) setError(adminErrorMessage(rpcError))
           else {
             setStats(data)
@@ -74,6 +80,10 @@ export function AdminFinances() {
             console.error('[finances] Bonus tâches indisponibles :', tasksResult.error)
             setTaskStats(null)
           } else setTaskStats(tasksResult.data)
+          if (referralResult.error) {
+            console.error('[finances] Bonus parrainage indisponibles :', referralResult.error)
+            setReferralStats(null)
+          } else setReferralStats(referralResult.data)
           setIsLoading(false)
         }
       ),
@@ -288,6 +298,15 @@ export function AdminFinances() {
                       label="Bonus tâches"
                       value={formatNumber(taskStats.total_credits)}
                       hint={`${formatNumber(taskStats.period_credits)} sur ${days} j · ${formatNumber(taskStats.period_claims)} réclamation(s) · ${formatNumber(taskStats.period_women)} femme(s). Ajoutés à leurs crédits retirables, à part des gains d’appels.`}
+                    />
+                  </div>
+                )}
+                {referralStats && (
+                  <div data-testid="finance-referral-bonus">
+                    <StatTile
+                      label="Bonus parrainage"
+                      value={formatNumber(referralStats.total_credits)}
+                      hint={`${formatNumber(referralStats.period_credits)} sur ${days} j · ${formatNumber(referralStats.period_women)} marraine(s) · ${formatNumber(referralStats.referrals_verified)} filleule(s) vérifiée(s), dont ${formatNumber(referralStats.referrals_active)} encore en cours${referralStats.referrals_pending > 0 ? ` · ${formatNumber(referralStats.referrals_pending)} en attente de vérification` : ''}. Payés par Karea (${formatNumber(referralStats.percent)} % pendant ${formatNumber(referralStats.bonus_days)} jours), ajoutés aux crédits retirables, à part des gains d’appels.`}
                     />
                   </div>
                 )}

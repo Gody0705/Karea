@@ -178,7 +178,7 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
     }
   }, [supabase, profileId])
 
-  // Inviter : partager le lien du site (aucune récompense pour l'instant)
+  // Inviter (hommes) : partager le lien du site. Les femmes ont leur page Inviter (code de parrainage).
   const invite = async () => {
     const url = window.location.origin
     try {
@@ -247,7 +247,7 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
           ratingAverage={ratingAverage}
           onRating={() => router.push('/notation')}
           onChatSettings={() => router.push('/parametres-chat')}
-          onInvite={() => void invite()}
+          onInvite={() => router.push('/inviter')}
           onToast={showToast}
         />
       ) : (

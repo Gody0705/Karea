@@ -54,3 +54,22 @@
 - Fenêtre `CallRatingPrompt` (montée dans `MainAppShell`, écoute `karea:call-ended`), page `/notation` (`get_my_rating`),
   case « Notation » du profil, 3 badges sur le profil public (`get_profile_top_badges`), section « Notation » de la fiche
   admin (`admin_get_user_ratings`), Admin › Réglages « Notation des femmes » et « Badges de notation ».
+
+## Parrainage des femmes
+
+État (`supabase/sql/parrainage_femmes.sql`, exécuté en production le 2026-12-20) :
+
+- Chaque femme vérifiée a un code d'invitation (table `referral_codes`, créé par `get_my_invite` à l'ouverture de la page
+  `/inviter`). Son lien : `/installer?code=XXXXXX`, qui garde le code dans le navigateur pour l'inscription.
+- Le code n'est lu **qu'une fois**, à la création du profil : déclencheur `trg_referral_attach_on_signup` (femmes seulement)
+  qui lit `invite_code` dans les métadonnées du compte. L'inscription par e-mail l'y met (champ facultatif de `/register`,
+  vérifié par `check_invite_code`) ; pour Google, l'onboarding l'y met avec `auth.updateUser` juste avant de créer le profil.
+  Une seule marraine par personne (`referrals`), jamais soi-même, code d'une femme vérifiée et non bannie.
+- Le parrainage compte à la vérification de la filleule (`trg_referral_mark_verified`). Pendant `referral_bonus_days` jours,
+  la marraine reçoit `referral_bonus_percent` % des gains de la filleule (mêmes types de transactions que les niveaux), payés
+  par Karea : déclencheur `trg_referral_bonus_on_earning` sur `transactions`, qui ne modifie aucune fonction de facturation,
+  ne bloque jamais un appel ou un cadeau et ajoute seulement des crédits entiers (fractions gardées dans `referrals`).
+  Pas de bonus si la marraine est bannie ou n'est plus vérifiée.
+- Bonus enregistrés dans `referral_bonuses`, jamais dans `transactions` : ils ne comptent ni pour les niveaux ni pour les tâches.
+- Page `/inviter` (affiche `get_my_invite`), case « Inviter » du profil des femmes (les hommes gardent le simple partage du site),
+  Admin › Réglages « Parrainage des femmes », Admin › Finances « Bonus parrainage » (`admin_referral_stats`).

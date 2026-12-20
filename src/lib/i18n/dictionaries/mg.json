@@ -83,7 +83,11 @@
     "unexpectedError": "Nisy olana tsy nampoizina nandritra ny fisoratana anarana.",
     "submit": "Hamorona ny kaontiko",
     "legal": "Amin'ny famoronana kaonty, manamafy ianao fa 18 taona farafahakeliny ary manaiky ny <terms>fepetra fampiasana</terms> sy ny <privacy>politikan'ny tsiambaratelo</privacy>.",
-    "haveAccount": "Efa manana kaonty ve ianao?"
+    "haveAccount": "Efa manana kaonty ve ianao?",
+    "inviteLabel": "Kaody fanasana (tsy voatery)",
+    "invitePlaceholder": "Ohatra: K7M2QX",
+    "inviteHint": "Nisy namana nanasa anao ve? Ampidiro ny kaodiny.",
+    "inviteInvalid": "Tsy misy io kaody fanasana io. Hamarino na avelao ho foana."
   },
   "countries": {
     "CD": "RD Kongo",
@@ -596,6 +600,33 @@
     "noBadges": "Mbola tsy nahazo mari-pankasitrahana ianao.",
     "badgeTimes": "{{name}} × {{count}}"
   },
+  "invite": {
+    "title": "Hanasa",
+    "codeLabel": "Ny kaody fanasanao",
+    "copy": "Adikao",
+    "share": "Zarao",
+    "shareText": "Midira miaraka amiko ao amin’ny Karea! Misorata anarana amin’ny kaody fanasako {{code}}:",
+    "statsTitle": "Ireo nasainao sy ny tambinao",
+    "verifiedCount": "Nasaina voamarina",
+    "pendingCount": "{{count}} miandry fanamarinana",
+    "weekBonus": "Tambiny amin’ity herinandro ity",
+    "totalBonus": "Tambiny rehetra",
+    "howTitle": "Ahoana no fiasany",
+    "step1": "Zarao amin’ny namana ny rohinao na ny kaodinao.",
+    "step2": "Misoratra anarana amin’ny kaodinao izy, avy eo manamarina ny mombamomba azy.",
+    "step3": "Mandritra ny {{days}} andro aorian’ny fanamarinana azy, mahazo {{percent}} amin’izay azony amin’ny antso sy fanomezana ianao.",
+    "paidByKarea": "Karea no mandoa ity tambiny ity: tsy misy very ny nasainao.",
+    "signupOnly": "Amin’ny fisoratana anarana ihany no ampidirina ny kaody.",
+    "notVerifiedTitle": "Ho avy tsy ho ela ny kaodinao",
+    "notVerifiedText": "Hiseho ny kaody fanasanao rehefa voamarina ny mombamomba anao.",
+    "loadError": "Tsy afaka aseho ny pejy Hanasa.",
+    "copied": "Voadika ny rohy. Apetaho ao anaty hafatra.",
+    "creditsUnit": "kredy",
+    "retry": "Andramo indray",
+    "errorWomenOnly": "Ho an’ny vehivavy ihany ity pejy ity.",
+    "errorAuth": "Midira indray dia andramo indray.",
+    "errorGeneric": "Nisy olana. Andramo indray."
+  },
   "inbox": {
     "title": "Hafatra",
     "visitors": "Mpitsidika",
@@ -632,7 +663,9 @@
     "openChrome": "Sokafy ao amin’ny Chrome",
     "or": "na",
     "metaTitle": "Hametraka ny Karea",
-    "metaDescription": "Apetraho ao amin’ny findainao ny Karea: sary famantarana eo amin’ny efijery fandraisana, toy ny rindranasa."
+    "metaDescription": "Apetraho ao amin’ny findainao ny Karea: sary famantarana eo amin’ny efijery fandraisana, toy ny rindranasa.",
+    "inviteCode": "Kaody fanasana:",
+    "inviteCodeHint": "Tadidio ity kaody ity. Rehefa misoratra anarana ianao, raha mbola tsy voasoratra izy, soraty ao amin’ny toerana “Kaody fanasana”."
   },
   "call": {
     "hideChat": "Afeno ny resaka",

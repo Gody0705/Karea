@@ -83,7 +83,11 @@
     "unexpectedError": "Ocorreu um erro inesperado durante a inscrição.",
     "submit": "Criar minha conta",
     "legal": "Ao criar uma conta, você confirma ter pelo menos 18 anos e aceita os nossos <terms>termos de uso</terms> e a nossa <privacy>política de privacidade</privacy>.",
-    "haveAccount": "Já tem uma conta?"
+    "haveAccount": "Já tem uma conta?",
+    "inviteLabel": "Código de convite (opcional)",
+    "invitePlaceholder": "Ex.: K7M2QX",
+    "inviteHint": "Uma amiga convidou-a? Introduza o código dela.",
+    "inviteInvalid": "Este código de convite não existe. Verifique-o ou deixe o campo vazio."
   },
   "countries": {
     "CD": "RD Congo",
@@ -596,6 +600,33 @@
     "noBadges": "Nenhum selo recebido ainda.",
     "badgeTimes": "{{name}} × {{count}}"
   },
+  "invite": {
+    "title": "Convidar",
+    "codeLabel": "O seu código de convite",
+    "copy": "Copiar",
+    "share": "Partilhar",
+    "shareText": "Junte-se a mim no Karea! Inscreva-se com o meu código de convite {{code}}:",
+    "statsTitle": "As suas afilhadas e bónus",
+    "verifiedCount": "Afilhadas verificadas",
+    "pendingCount": "{{count}} a aguardar verificação",
+    "weekBonus": "Bónus desta semana",
+    "totalBonus": "Bónus total",
+    "howTitle": "Como funciona",
+    "step1": "Partilhe o seu link ou o seu código com uma amiga.",
+    "step2": "Ela inscreve-se com o seu código e depois verifica o perfil.",
+    "step3": "Durante {{days}} dias após a verificação dela, recebe {{percent}} do que ela ganha em chamadas e presentes.",
+    "paidByKarea": "É o Karea que paga este bónus: a sua afilhada não perde nada.",
+    "signupOnly": "O código só pode ser introduzido no momento da inscrição.",
+    "notVerifiedTitle": "O seu código chega em breve",
+    "notVerifiedText": "O seu código de convite aparecerá assim que o seu perfil for verificado.",
+    "loadError": "Não é possível mostrar a página Convidar.",
+    "copied": "Link copiado. Cole-o numa mensagem.",
+    "creditsUnit": "créditos",
+    "retry": "Tentar novamente",
+    "errorWomenOnly": "Esta página é só para mulheres.",
+    "errorAuth": "Entre novamente e tente outra vez.",
+    "errorGeneric": "Ocorreu um erro. Tente novamente."
+  },
   "inbox": {
     "title": "Mensagens",
     "visitors": "Visitantes",
@@ -632,7 +663,9 @@
     "openChrome": "Abrir no Chrome",
     "or": "ou",
     "metaTitle": "Instalar a Karea",
-    "metaDescription": "Instale a Karea no seu celular: um ícone na tela inicial, como um app."
+    "metaDescription": "Instale a Karea no seu celular: um ícone na tela inicial, como um app.",
+    "inviteCode": "Código de convite:",
+    "inviteCodeHint": "Anote este código. Na inscrição, se ele não estiver preenchido, digite-o no campo “Código de convite”."
   },
   "call": {
     "hideChat": "Ocultar o chat",

@@ -83,7 +83,11 @@
     "unexpectedError": "Hitilafu isiyotarajiwa imetokea wakati wa usajili.",
     "submit": "Fungua akaunti yangu",
     "legal": "Kwa kufungua akaunti, unathibitisha kuwa una angalau miaka 18 na unakubali <terms>masharti ya matumizi</terms> na <privacy>sera ya faragha</privacy> yetu.",
-    "haveAccount": "Tayari una akaunti?"
+    "haveAccount": "Tayari una akaunti?",
+    "inviteLabel": "Msimbo wa mwaliko (si lazima)",
+    "invitePlaceholder": "Mfano: K7M2QX",
+    "inviteHint": "Rafiki amekualika? Weka msimbo wake.",
+    "inviteInvalid": "Msimbo huu wa mwaliko haupo. Uangalie au acha sehemu hii tupu."
   },
   "countries": {
     "CD": "DR Kongo",
@@ -596,6 +600,33 @@
     "noBadges": "Bado hujapokea beji.",
     "badgeTimes": "{{name}} × {{count}}"
   },
+  "invite": {
+    "title": "Alika",
+    "codeLabel": "Msimbo wako wa mwaliko",
+    "copy": "Nakili",
+    "share": "Shiriki",
+    "shareText": "Jiunge nami kwenye Karea! Jisajili kwa msimbo wangu wa mwaliko {{code}}:",
+    "statsTitle": "Walioalikwa wako na bonasi zako",
+    "verifiedCount": "Walioalikwa waliothibitishwa",
+    "pendingCount": "{{count}} wanasubiri uthibitisho",
+    "weekBonus": "Bonasi wiki hii",
+    "totalBonus": "Jumla ya bonasi",
+    "howTitle": "Jinsi inavyofanya kazi",
+    "step1": "Shiriki kiungo chako au msimbo wako na rafiki.",
+    "step2": "Anajisajili kwa msimbo wako, kisha anathibitisha wasifu wake.",
+    "step3": "Kwa siku {{days}} baada ya kuthibitishwa kwake, unapokea {{percent}} ya anachopata kutokana na simu na zawadi.",
+    "paidByKarea": "Karea ndiyo hulipa bonasi hii: aliyealikwa wako hapotezi chochote.",
+    "signupOnly": "Msimbo unaweza kuingizwa wakati wa kujisajili tu.",
+    "notVerifiedTitle": "Msimbo wako unakuja hivi karibuni",
+    "notVerifiedText": "Msimbo wako wa mwaliko utaonekana mara tu wasifu wako utakapothibitishwa.",
+    "loadError": "Imeshindikana kuonyesha ukurasa wa Alika.",
+    "copied": "Kiungo kimenakiliwa. Kibandike kwenye ujumbe.",
+    "creditsUnit": "krediti",
+    "retry": "Jaribu tena",
+    "errorWomenOnly": "Ukurasa huu ni kwa wanawake pekee.",
+    "errorAuth": "Ingia tena kisha ujaribu tena.",
+    "errorGeneric": "Hitilafu imetokea. Jaribu tena."
+  },
   "inbox": {
     "title": "Ujumbe",
     "visitors": "Wageni",
@@ -632,7 +663,9 @@
     "openChrome": "Fungua kwenye Chrome",
     "or": "au",
     "metaTitle": "Sakinisha Karea",
-    "metaDescription": "Sakinisha Karea kwenye simu yako: aikoni kwenye skrini ya mwanzo, kama programu."
+    "metaDescription": "Sakinisha Karea kwenye simu yako: aikoni kwenye skrini ya mwanzo, kama programu.",
+    "inviteCode": "Msimbo wa mwaliko:",
+    "inviteCodeHint": "Andika msimbo huu. Unapojisajili, ikiwa haujajazwa tayari, uandike kwenye kisanduku cha “Msimbo wa mwaliko”."
   },
   "call": {
     "hideChat": "Ficha gumzo",
