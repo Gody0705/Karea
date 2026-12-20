@@ -510,6 +510,46 @@ export interface Database {
         }
         Relationships: []
       }
+      // ---- Traduction des messages (lues et écrites seulement par le serveur, clé service_role) ----
+      message_translations: {
+        Row: {
+          message_id: string
+          target_lang: string
+          source_lang: string | null
+          translated_text: string | null
+          characters: number
+          created_at: string
+        }
+        Insert: {
+          message_id: string
+          target_lang: string
+          source_lang?: string | null
+          translated_text?: string | null
+          characters?: number
+          created_at?: string
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
+      member_app_languages: {
+        Row: {
+          user_id: string
+          app_lang: string
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          app_lang: string
+          updated_at?: string
+        }
+        Update: {
+          app_lang?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

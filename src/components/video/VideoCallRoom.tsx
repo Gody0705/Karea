@@ -22,6 +22,8 @@ import { createClient } from '@/lib/supabase/client'
 import { GiftDrawer } from '@/components/gifts/GiftDrawer'
 import { ReportDialog } from '@/components/reports/ReportDialog'
 import { useI18n } from '@/components/i18n/I18nProvider'
+import { MessageTranslation } from '@/components/messaging/MessageTranslation'
+import { useMessageTranslations } from '@/components/messaging/useMessageTranslations'
 import { CALL_ENDED_EVENT, type CallEndedDetail } from '@/lib/reports'
 
 interface VideoCallRoomProps {
@@ -43,6 +45,8 @@ interface LiveChatMessage {
   content: string
   isMe: boolean
   timestamp: number
+  /** Identifiant du message enregistré en base (connu à son arrivée en base) : sert à la traduction */
+  messageId?: string
 }
 
 const FEMININE_GIFTS = new Set([
@@ -132,6 +136,8 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   const [chatInputText, setChatInputText] = useState('')
   const [isSendingMessage, setIsSendingMessage] = useState(false)
   const [keyboardOffset, setKeyboardOffset] = useState(0)
+  // Traduction des messages reçus dans une autre langue (DeepL, côté serveur)
+  const { request: requestTranslation, translationOf } = useMessageTranslations()
 
   // --- Gestion des CADEAUX pendant l'appel vidéo ---
   const [isGiftDrawerOpen, setIsGiftDrawerOpen] = useState(false)
@@ -535,9 +541,12 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           const newMsg = payload?.new
           if (newMsg && newMsg.sender_id === partner.id && newMsg.message_type === 'text') {
             setLiveMessages((prev) => {
-              if (prev.some((m) => m.content === newMsg.content && Math.abs(m.timestamp - new Date(newMsg.created_at).getTime()) < 3000)) {
-                return prev
-              }
+              if (prev.some((m) => m.messageId === newMsg.id)) return prev
+              // Déjà affiché par le direct (broadcast) : on lui associe le message enregistré (traduction)
+              const shown = prev.findIndex(
+                (m) => !m.isMe && !m.messageId && m.content === newMsg.content && Math.abs(m.timestamp - new Date(newMsg.created_at).getTime()) < 3000
+              )
+              if (shown >= 0) return prev.map((m, i) => (i === shown ? { ...m, messageId: newMsg.id } : m))
               return [
                 ...prev.slice(-4),
                 {
@@ -547,6 +556,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
                   content: newMsg.content,
                   isMe: false,
                   timestamp: new Date(newMsg.created_at).getTime(),
+                  messageId: newMsg.id,
                 },
               ]
             })
@@ -1025,6 +1035,15 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
               <span className="leading-snug text-stone-100 text-[11px] select-none">
                 {msg.content}
               </span>
+              {/* Message reçu dans une autre langue : sa traduction juste en dessous, en plus petit */}
+              {!msg.isMe && msg.messageId && (
+                <MessageTranslation
+                  messageId={msg.messageId}
+                  text={translationOf(msg.messageId)}
+                  onVisible={requestTranslation}
+                  className="mt-0.5 leading-snug text-[10px] text-white/70 select-none"
+                />
+              )}
             </div>
           ))}
         </div>

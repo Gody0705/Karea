@@ -52,6 +52,11 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
   auto_verification_max_attempts: { label: 'Tentatives automatiques par 24 heures', group: 'verification', unit: 'tentatives', min: 1, max: 20, integer: true, hint: 'Par femme. Au-delà, la demande passe en vérification manuelle.' },
   report_review_threshold: { label: 'Seuil « À étudier »', group: 'moderation', unit: 'personnes', hint: 'Nombre de personnes différentes qui signalent un membre (signalements rejetés exclus).' },
   message_retention_days: { label: 'Conservation des messages', group: 'moderation', unit: 'jours', hint: 'Les conversations signalées sont gardées jusqu’au traitement.' },
+  message_translation_enabled: {
+    label: 'Traduction automatique des messages (DeepL)',
+    group: 'other',
+    hint: 'Oui : un message reçu dans une autre langue que celle de l’appli est affiché avec sa traduction en dessous. Non : seulement l’original (plus aucun caractère envoyé à DeepL).',
+  },
   support_whatsapp: {
     label: 'Numéro WhatsApp du service client',
     group: 'other',

@@ -441,7 +441,8 @@
     "yesterday": "أمس",
     "locked": "المحادثة مقفلة",
     "loading": "جارٍ التحميل…",
-    "opening": "جارٍ فتح المحادثة…"
+    "opening": "جارٍ فتح المحادثة…",
+    "translation": "الترجمة:"
   },
   "install": {
     "button": "تثبيت Karea",

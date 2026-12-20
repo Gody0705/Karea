@@ -441,7 +441,8 @@
     "yesterday": "Hier",
     "locked": "Discussion verrouillée",
     "loading": "Chargement…",
-    "opening": "Ouverture de la discussion…"
+    "opening": "Ouverture de la discussion…",
+    "translation": "Traduction :"
   },
   "install": {
     "button": "Installer Karea",

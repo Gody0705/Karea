@@ -5,7 +5,8 @@ import type { Database } from '@/types/database'
  * Client Supabase « service » (clé secrète SUPABASE_SERVICE_ROLE_KEY) : UNIQUEMENT côté serveur.
  *
  * Il ignore les règles d'accès de la base : n'est utilisé que par la vérification automatique des
- * selfies, pour lire le selfie privé et enregistrer une décision que la membre ne peut pas falsifier.
+ * selfies, pour lire le selfie privé et enregistrer une décision que la membre ne peut pas falsifier,
+ * et par la traduction des messages, pour lire et enregistrer les traductions (tables fermées aux membres).
  * La clé n'a pas de préfixe NEXT_PUBLIC_ : elle n'est jamais envoyée au navigateur.
  *
  * Renvoie null si la clé n'est pas configurée (la demande reste alors en vérification manuelle).

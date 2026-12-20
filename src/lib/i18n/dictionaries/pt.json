@@ -441,7 +441,8 @@
     "yesterday": "Ontem",
     "locked": "Conversa bloqueada",
     "loading": "Carregando…",
-    "opening": "Abrindo a conversa…"
+    "opening": "Abrindo a conversa…",
+    "translation": "Tradução:"
   },
   "install": {
     "button": "Instalar a Karea",

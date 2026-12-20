@@ -26,6 +26,8 @@ import { useOnlineIds } from '@/contexts/PresenceContext'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { VerifiedBadge } from '@/components/verification/VerifiedBadge'
 import { getVerificationErrorCode, needsVerification } from '@/lib/verification'
+import { MessageTranslation } from '@/components/messaging/MessageTranslation'
+import { useMessageTranslations } from '@/components/messaging/useMessageTranslations'
 
 interface ChatRoomProps {
   conversation: Conversation
@@ -96,6 +98,17 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   useEffect(() => {
     scrollToBottom('auto')
   }, [scrollToBottom])
+
+  // Traduction des messages reçus (DeepL, côté serveur) : les traductions agrandissent les bulles.
+  // Si la discussion était tout en bas à leur arrivée, elle y reste (le dernier message reste visible).
+  const keepLatestInView = useCallback(() => {
+    const list = messagesEndRef.current?.parentElement
+    if (!list || list.scrollHeight - list.scrollTop - list.clientHeight > 80) return // lecture plus haut : on ne bouge pas
+    setTimeout(() => {
+      list.scrollTop = list.scrollHeight
+    }, 50)
+  }, [])
+  const { request: requestTranslation, translationOf } = useMessageTranslations({ onArrive: keepLatestInView })
 
   // Synchronisation du solde de l'utilisateur en direct
   useEffect(() => {
@@ -549,6 +562,16 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                 }`}
               >
                 <p className="whitespace-pre-wrap">{message.content}</p>
+
+                {/* Message reçu dans une autre langue : sa traduction juste en dessous, en plus petit */}
+                {!isMe && (
+                  <MessageTranslation
+                    messageId={message.id}
+                    text={translationOf(message.id)}
+                    onVisible={requestTranslation}
+                    className="mt-1.5 border-t border-[var(--app-border)] pt-1.5 text-[11px] leading-snug text-[var(--app-text-muted)] whitespace-pre-wrap"
+                  />
+                )}
 
                 {/* Heure et accusé de lecture */}
                 <div
