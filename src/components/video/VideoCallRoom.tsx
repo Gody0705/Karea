@@ -49,7 +49,24 @@ interface LiveChatMessage {
   timestamp: number
   /** Identifiant du message enregistré en base (connu à son arrivée en base) : sert à la traduction */
   messageId?: string
+  /** Identifiant du message reçu en direct (broadcast) : évite d'afficher deux fois le même message */
+  broadcastId?: string
 }
+
+interface ScreenBox {
+  /** Hauteur de l'écran sans clavier (px) */
+  fullHeight: number
+  /** Hauteur cachée par le clavier (0 si fermé) */
+  keyboardInset: number
+  /** Décalage de la partie visible quand le navigateur fait glisser la page vers le haut */
+  visibleTop: number
+}
+
+/** En dessous de cette hauteur, ce n'est pas le clavier (barre d'adresse qui apparaît…) */
+const KEYBOARD_MIN_HEIGHT = 100
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const isUuid = (value: unknown): value is string => typeof value === 'string' && UUID_PATTERN.test(value)
 
 const FEMININE_GIFTS = new Set([
   'sucette',
@@ -137,7 +154,11 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   const [liveMessages, setLiveMessages] = useState<LiveChatMessage[]>([])
   const [chatInputText, setChatInputText] = useState('')
   const [isSendingMessage, setIsSendingMessage] = useState(false)
-  const [keyboardOffset, setKeyboardOffset] = useState(0)
+  // Écran et clavier virtuel : hauteur de l'écran sans clavier, place prise par le clavier,
+  // et décalage quand le navigateur fait glisser la page vers le haut (voir 4.e)
+  const [screenBox, setScreenBox] = useState<ScreenBox | null>(() =>
+    typeof window === 'undefined' ? null : { fullHeight: window.innerHeight, keyboardInset: 0, visibleTop: 0 }
+  )
   const chatInputRef = useRef<HTMLInputElement>(null)
   // Zone de chat masquée (messages + saisie) : on voit l'autre en entier
   const [isChatHidden, setIsChatHidden] = useState(false)
@@ -491,16 +512,37 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         const data = payload?.payload || payload
         console.log(`CHAT APPEL : 4. Message reçu en temps réel par ${partnerDisplayName} :`, data)
         if (data && data.content) {
+          const broadcastId: string = data.id || `msg-${Date.now()}-${Math.random()}`
           const incomingMsg: LiveChatMessage = {
-            id: data.id || `msg-${Date.now()}-${Math.random()}`,
+            id: broadcastId,
+            broadcastId,
             senderId: data.senderId,
             senderName: data.senderName || partnerDisplayName,
             content: data.content,
             isMe: false,
             timestamp: data.timestamp || Date.now(),
           }
-          setLiveMessages((prev) => [...prev.slice(-4), incomingMsg])
+          setLiveMessages((prev) => {
+            if (prev.some((m) => m.broadcastId === broadcastId)) return prev
+            // Déjà arrivé par la base (avant le direct) : on ne l'affiche pas deux fois
+            const fromDb = prev.findIndex((m) => !m.isMe && !m.broadcastId && m.messageId && m.content === data.content)
+            if (fromDb >= 0) return prev.map((m, i) => (i === fromDb ? { ...m, broadcastId } : m))
+            return [...prev.slice(-4), incomingMsg]
+          })
         }
+      })
+      // Le message reçu en direct vient d'être enregistré chez l'autre : son identifiant arrive,
+      // la traduction s'affiche tout de suite sous le message
+      .on('broadcast', { event: 'chat_message_saved' }, (payload) => {
+        const data = (payload?.payload ?? null) as { id?: unknown; messageId?: unknown } | null
+        if (!data || typeof data.id !== 'string' || !isUuid(data.messageId)) return
+        const broadcastId = data.id
+        const messageId = data.messageId
+        setLiveMessages((prev) => {
+          if (prev.some((m) => m.messageId === messageId)) return prev
+          const shown = prev.findIndex((m) => !m.isMe && m.broadcastId === broadcastId)
+          return shown >= 0 ? prev.map((m, i) => (i === shown ? { ...m, messageId } : m)) : prev
+        })
       })
       // Réception de cadeau en direct (Broadcast)
       .on('broadcast', { event: 'call_gift' }, (payload: any) => {
@@ -528,10 +570,9 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           if (newMsg && newMsg.sender_id === partner.id && newMsg.message_type === 'text') {
             setLiveMessages((prev) => {
               if (prev.some((m) => m.messageId === newMsg.id)) return prev
-              // Déjà affiché par le direct (broadcast) : on lui associe le message enregistré (traduction)
-              const shown = prev.findIndex(
-                (m) => !m.isMe && !m.messageId && m.content === newMsg.content && Math.abs(m.timestamp - new Date(newMsg.created_at).getTime()) < 3000
-              )
+              // Déjà affiché par le direct (broadcast) : on lui associe le message enregistré (traduction).
+              // Pas de comparaison d'heures : l'horloge du téléphone de l'autre peut avoir quelques secondes d'écart.
+              const shown = prev.findIndex((m) => !m.isMe && !m.messageId && m.content === newMsg.content)
               if (shown >= 0) return prev.map((m, i) => (i === shown ? { ...m, messageId: newMsg.id } : m))
               return [
                 ...prev.slice(-4),
@@ -643,25 +684,53 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   const secondsLeft =
     lowBalanceDeadline === null ? 59 : Math.min(59, Math.max(0, lowBalanceDeadline - 1 - callDuration))
 
-  // 4.e Détection de l'ouverture du clavier virtuel sur mobile
+  // 4.e Clavier virtuel (Android comme iPhone) : la vidéo garde toute la hauteur de l'écran, derrière ;
+  //     seule la zone d'écriture (avec les messages) se place juste au-dessus du clavier.
+  //     - Certains Android rétrécissent toute la page : on garde la hauteur de l'écran sans clavier.
+  //     - D'autres font glisser la page vers le haut : on suit la partie visible (offsetTop).
   useEffect(() => {
     if (typeof window === 'undefined') return
     const vv = window.visualViewport
-    if (!vv) return
-
-    const updateKeyboardOffset = () => {
-      const offset = Math.max(0, window.innerHeight - vv.height)
-      setKeyboardOffset(offset)
+    let fullHeight = window.innerHeight
+    let width = window.innerWidth
+    const isTyping = () => {
+      const el = document.activeElement
+      return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable)
     }
 
-    vv.addEventListener('resize', updateKeyboardOffset)
-    vv.addEventListener('scroll', updateKeyboardOffset)
+    const update = () => {
+      const height = window.innerHeight
+      // Hauteur sans clavier : relevée quand personne n'écrit, quand elle grandit, ou après une rotation
+      if (window.innerWidth !== width || height > fullHeight || !isTyping()) fullHeight = height
+      width = window.innerWidth
+      const hidden = Math.round(fullHeight - (vv ? vv.height : height))
+      const isOpen = hidden > KEYBOARD_MIN_HEIGHT
+      const next: ScreenBox = {
+        fullHeight,
+        keyboardInset: isOpen ? hidden : 0,
+        visibleTop: isOpen && vv ? Math.max(0, Math.round(vv.offsetTop)) : 0,
+      }
+      setScreenBox((prev) =>
+        prev &&
+        prev.fullHeight === next.fullHeight &&
+        prev.keyboardInset === next.keyboardInset &&
+        prev.visibleTop === next.visibleTop
+          ? prev
+          : next
+      )
+    }
+
+    vv?.addEventListener('resize', update)
+    vv?.addEventListener('scroll', update)
+    window.addEventListener('resize', update)
 
     return () => {
-      vv.removeEventListener('resize', updateKeyboardOffset)
-      vv.removeEventListener('scroll', updateKeyboardOffset)
+      vv?.removeEventListener('resize', update)
+      vv?.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
     }
   }, [])
+  const isKeyboardOpen = (screenBox?.keyboardInset ?? 0) > 0
 
   // 4.f Minuteur de 3 secondes pour l'animation de cadeau
   useEffect(() => {
@@ -688,6 +757,37 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     const nextState = !isVideoMuted
     await videoTrackRef.current.setEnabled(!nextState)
     setIsVideoMuted(nextState)
+  }
+
+  // 7 bis. Message enregistré : son identifiant part en direct chez l'autre, qui affiche aussitôt
+  //        la traduction (même traduction DeepL et même mémoire que dans les conversations)
+  const announceSavedMessage = async (rpcData: unknown, text: string, broadcastId: string) => {
+    try {
+      let messageId: unknown = (rpcData as { message?: { id?: unknown } } | null)?.message?.id
+      if (!isUuid(messageId)) {
+        // Réponse sans identifiant : on retrouve le message qu'on vient d'enregistrer
+        const { data: saved } = await supabase
+          .from('messages')
+          .select('id')
+          .eq('sender_id', currentUserId)
+          .eq('receiver_id', partner.id)
+          .eq('message_type', 'text')
+          .eq('content', text)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle<{ id: string }>()
+        messageId = saved?.id
+      }
+      if (!isUuid(messageId) || !callChannelRef.current) return
+      callChannelRef.current.send({
+        type: 'broadcast',
+        event: 'chat_message_saved',
+        payload: { id: broadcastId, messageId },
+      })
+    } catch (err) {
+      // Sans identifiant, l'autre voit quand même le message original
+      console.warn('Identifiant du message d’appel non transmis :', err)
+    }
   }
 
   // 7. Envoi d'un message de chat pendant l'appel
@@ -746,6 +846,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         console.warn('Erreur send_call_message:', error.message)
       } else {
         console.log('CHAT APPEL : 3. Sauvegarde en base via send_call_message réussie', data)
+        void announceSavedMessage(data, text, newMsg.id)
       }
     } catch (rpcErr) {
       console.error('Erreur RPC chat appel:', rpcErr)
@@ -846,7 +947,17 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   const pipClasses = 'absolute top-4 right-4 z-20 w-28 sm:w-36 aspect-[3/4] rounded-2xl overflow-hidden bg-stone-900 border-2 border-stone-700/80 shadow-2xl shadow-black/80 cursor-pointer group transition-all duration-300 hover:scale-105 active:scale-95'
 
   return (
-    <div className="fixed inset-0 z-50 bg-black flex flex-col justify-between overflow-hidden animate-in fade-in duration-300">
+    <div
+      className="fixed inset-x-0 top-0 h-dvh z-50 bg-black flex flex-col justify-between overflow-hidden animate-in fade-in duration-300"
+      // Toute la hauteur de l'écran, même clavier ouvert : la vidéo reste en plein écran derrière le clavier.
+      // Le bas du contenu (zone d'écriture) s'arrête juste au-dessus du clavier.
+      style={
+        screenBox
+          ? { top: screenBox.visibleTop, height: screenBox.fullHeight, paddingBottom: screenBox.keyboardInset }
+          : undefined
+      }
+      data-testid="call-screen"
+    >
       {/* 1. CONTENEUR VIDÉO DISTANTE (Correspondant) */}
       <div
         className={!isSwapped ? fullScreenClasses : pipClasses}
@@ -1076,14 +1187,10 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
       </div>
 
       {/* 5. ZONE INFÉRIEURE : BARRE DE CHAT & CONTRÔLES D'APPEL */}
-      <div
-        className="relative z-20 flex flex-col gap-2 transition-transform duration-200"
-        style={{
-          transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
-        }}
-      >
-        {/* Bouton masquer / afficher le chat + barre de saisie transparente ("Écris un message…") */}
-        <div className="px-5 flex items-center gap-2">
+      <div className="relative z-20 flex flex-col gap-2" data-testid="call-bottom">
+        {/* Bouton masquer / afficher le chat + barre de saisie transparente ("Écris un message…").
+            Clavier ouvert : posée juste au-dessus du clavier (voir 4.e). */}
+        <div className={`px-5 flex items-center gap-2 ${isKeyboardOpen ? 'pb-2' : ''}`} data-testid="call-input-row">
           <button
             type="button"
             onClick={toggleChat}
@@ -1129,8 +1236,12 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           )}
         </div>
 
-        {/* Barre de contrôles flottante (Micro, Raccrocher, Caméra, Cadeau pour l'homme) */}
-        <footer className="pb-8 px-6 pt-1 flex items-center justify-center gap-4 sm:gap-5 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+        {/* Barre de contrôles flottante (Micro, Raccrocher, Caméra, Cadeau pour l'homme).
+            Masquée pendant l'écriture (clavier ouvert), elle revient dès que le clavier se ferme. */}
+        <footer
+          className={`pb-8 px-6 pt-1 ${isKeyboardOpen ? 'hidden' : 'flex'} items-center justify-center gap-4 sm:gap-5 bg-gradient-to-t from-black/90 via-black/40 to-transparent`}
+          data-testid="call-controls"
+        >
           {/* Bouton Microphone */}
           <button
             type="button"
