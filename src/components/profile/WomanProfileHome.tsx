@@ -30,6 +30,9 @@ export function WomanProfileHome({
   onEdit,
   onSettings,
   onCredits,
+  level,
+  onLevel,
+  onChatSettings,
   onInvite,
   onToast,
 }: {
@@ -38,6 +41,10 @@ export function WomanProfileHome({
   onEdit: () => void
   onSettings: () => void
   onCredits: () => void
+  /** Niveau calculé par le serveur ; null tant qu'il n'est pas chargé */
+  level: number | null
+  onLevel: () => void
+  onChatSettings: () => void
   onInvite: () => void
   onToast: (message: string) => void
 }) {
@@ -60,8 +67,22 @@ export function WomanProfileHome({
       value: formatNumber(tokens),
       onClick: () => onToast(t('me.tokensBalance', { count: formatNumber(tokens) })),
     },
-    { id: 'chat', label: t('me.chatSettings'), icon: MessageCircleMore, tint: 'bg-sky-500/10 text-sky-600', soon: true },
-    { id: 'level', label: t('me.level'), icon: Crown, tint: 'bg-violet-500/10 text-violet-600', soon: true },
+    {
+      id: 'chat',
+      label: t('me.chatSettings'),
+      icon: MessageCircleMore,
+      tint: 'bg-sky-500/10 text-sky-600',
+      value: profile.price_per_minute ? t('me.priceValue', { price: formatNumber(Math.floor(Number(profile.price_per_minute))) }) : undefined,
+      onClick: onChatSettings,
+    },
+    {
+      id: 'level',
+      label: t('me.level'),
+      icon: Crown,
+      tint: 'bg-violet-500/10 text-violet-600',
+      value: level !== null ? formatNumber(level) : undefined,
+      onClick: onLevel,
+    },
     { id: 'rating', label: t('me.rating'), icon: Star, tint: 'bg-orange-500/10 text-orange-500', soon: true },
     { id: 'invite', label: t('me.invite'), icon: UserPlus, tint: 'bg-emerald-500/10 text-emerald-600', onClick: onInvite },
   ]

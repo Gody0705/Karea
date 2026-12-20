@@ -27,6 +27,8 @@ export interface Database {
           token_balance: number
           earned_tokens: number
           is_available_for_random?: boolean
+          // Interrupteur des appels vidéo directs (niveaux_femmes.sql), modifiable par set_my_video_calls uniquement
+          accepts_video_calls?: boolean
           // Modifiable uniquement par les RPC d'administration (protégé par trigger)
           is_verified: boolean
           // Centres d'intérêt (migration 20261127120000) : absent tant qu'elle n'est pas appliquée
@@ -553,6 +555,22 @@ export interface Database {
         }
         Relationships: []
       }
+      female_levels: {
+        // Type écrit en entier (pas une interface) : le client Supabase l'exige pour les tables
+        Row: {
+          level: number
+          min_weekly_credits: number
+          max_price_per_minute: number
+          updated_at: string
+        }
+        Insert: {
+          [_ in never]: never
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
       member_app_languages: {
         Row: {
           user_id: string
@@ -962,6 +980,23 @@ export interface Database {
         /** Motif obligatoire pour un refus (les tokens sont alors rendus) */
         Args: { p_withdrawal_id: string; p_action: 'paid' | 'rejected'; p_note?: string | null }
         Returns: { id: string; status: WithdrawalStatus; tokens_refunded: boolean }
+      }
+      get_my_female_level: {
+        Args: Record<PropertyKey, never>
+        Returns: FemaleLevelInfo
+      }
+      set_my_call_price: {
+        Args: { p_price: number }
+        Returns: FemaleLevelInfo
+      }
+      set_my_video_calls: {
+        Args: { p_enabled: boolean }
+        Returns: FemaleLevelInfo
+      }
+      admin_save_female_level: {
+        /** Motif obligatoire ; renvoie le nombre de femmes dont le prix a été remis dans les limites */
+        Args: { p_level: number; p_min_weekly_credits: number; p_max_price_per_minute: number; p_reason?: string | null }
+        Returns: FemaleLevel & { prices_adjusted: number }
       }
     }
     Enums: {
@@ -1532,6 +1567,39 @@ export type Withdrawal = {
   created_at: string
   processed_at: string | null
   processed_by: string | null
+}
+
+/** Un niveau des femmes (table female_levels) : gains de la semaine requis et prix maximum débloqué. */
+export interface FemaleLevel {
+  level: number
+  min_weekly_credits: number
+  max_price_per_minute: number
+}
+
+/** Niveau d'une femme, calculé par le serveur (get_my_female_level). */
+export interface FemaleLevelInfo {
+  level: number
+  /** Niveau final de la semaine dernière ; le niveau ne descend pas sous floor_level cette semaine */
+  previous_week_level: number
+  floor_level: number
+  /** Semaine en cours, du lundi au dimanche (heure de Kinshasa), dates AAAA-MM-JJ */
+  week_start: string
+  week_end: string
+  this_week_credits: number
+  last_week_credits: number
+  /** Prix choisi, déjà remis dans les limites du niveau */
+  price_per_minute: number
+  max_price_per_minute: number
+  next_level: number | null
+  next_level_credits: number | null
+  next_level_max_price: number | null
+  /** Crédits à gagner cette semaine pour le niveau suivant (null au niveau le plus haut) */
+  credits_to_next: number | null
+  progress_percent: number
+  /** Prix que la femme peut choisir (ceux des niveaux atteints) */
+  allowed_prices: number[]
+  accepts_video_calls: boolean
+  levels: FemaleLevel[]
 }
 
 export interface WithdrawalRequestResult {

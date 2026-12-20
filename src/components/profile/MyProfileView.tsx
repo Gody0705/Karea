@@ -61,6 +61,8 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
 
   const [profile, setProfile] = useState<Profile | null>(null)
   const [counts, setCounts] = useState<{ fans: number; following: number } | null>(null)
+  // Niveau des femmes, calculé par le serveur (case « Niveau » de la grille)
+  const [femaleLevel, setFemaleLevel] = useState<number | null>(null)
   const [supportNumber, setSupportNumber] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -109,6 +111,18 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
           return
         }
         setProfile(p)
+        if (p.gender === 'female') {
+          // Sans bloquer l'affichage : le serveur recalcule le niveau (et remet le prix dans les limites)
+          void supabase.rpc('get_my_female_level').then(({ data, error }) => {
+            if (!isMounted) return
+            if (error || !data) {
+              console.error('[profil] Niveau indisponible :', error)
+              return
+            }
+            setFemaleLevel(data.level)
+            setProfile((prev) => (prev ? { ...prev, price_per_minute: data.price_per_minute } : prev))
+          })
+        }
         if (fans.error || following.error) console.error('[profil] Fans / Suivis indisponibles :', fans.error ?? following.error)
         else setCounts({ fans: fans.count ?? 0, following: following.count ?? 0 })
         setSupportNumber(support)
@@ -206,6 +220,9 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
           onEdit={() => router.push('/profile/edit')}
           onSettings={() => router.push('/settings')}
           onCredits={() => router.push('/credits')}
+          level={femaleLevel}
+          onLevel={() => router.push('/niveau')}
+          onChatSettings={() => router.push('/parametres-chat')}
           onInvite={() => void invite()}
           onToast={showToast}
         />

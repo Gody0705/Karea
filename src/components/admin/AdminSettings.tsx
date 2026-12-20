@@ -1,12 +1,12 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Clock3, Code2, Loader2, Lock, Pencil, Plus, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock3, Code2, Crown, Loader2, Lock, Pencil, Plus, ShieldCheck } from 'lucide-react'
 import type { PostgrestError } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { adminErrorMessage, formatDateTime, formatUsd, formatUsdRate } from '@/lib/admin/format'
 import { CONFIG_GROUPS, HARDCODED_PRICES, configMeta, parseNumberInput } from '@/lib/admin/settings'
-import type { AdminCountryCurrency, AdminGift, AdminSettingChange, AdminSettings as Settings, AdminTokenPack, Json, PricingSafety } from '@/types/database'
+import type { AdminCountryCurrency, AdminGift, AdminSettingChange, AdminSettings as Settings, AdminTokenPack, FemaleLevel, Json, PricingSafety } from '@/types/database'
 import { BTN_GHOST, Badge, CARD, ConfirmDialog, ErrorBox, INPUT, PageHeader, Toast } from './ui'
 
 type Client = ReturnType<typeof createClient>
@@ -19,6 +19,7 @@ type Editor =
   | { kind: 'pack'; pack: AdminTokenPack | null }
   | { kind: 'gift'; gift: AdminGift | null }
   | { kind: 'currency'; currency: AdminCountryCurrency | null }
+  | { kind: 'level'; level: FemaleLevel }
 
 /** Clés de app_config qui entrent dans le contrôle anti-perte. */
 const SAFETY_KEYS = new Set(['female_share_percentage', 'gift_female_share_percent', 'hasard_female_share_percentage', 'withdrawal_rate_usd'])
@@ -456,6 +457,101 @@ function CurrencyEditor({ currency, onDone, onClose }: { currency: AdminCountryC
   )
 }
 
+/**
+ * Modifier un niveau des femmes (table female_levels) : gains de la semaine requis et prix maximum débloqué.
+ * Les mêmes règles que la base sont vérifiées dès la saisie ; la base les revérifie (admin_save_female_level).
+ */
+function LevelEditor({ level, levels, onDone, onClose }: { level: FemaleLevel; levels: FemaleLevel[]; onDone: (m: string) => void; onClose: () => void }) {
+  const supabase = useMemo(() => createClient(), [])
+  const [credits, setCredits] = useState(String(level.min_weekly_credits))
+  const [price, setPrice] = useState(String(level.max_price_per_minute))
+
+  const isFirst = levels.length > 0 && level.level === Math.min(...levels.map((l) => l.level))
+  const prev = [...levels].filter((l) => l.level < level.level).sort((a, b) => b.level - a.level)[0]
+  const next = [...levels].filter((l) => l.level > level.level).sort((a, b) => a.level - b.level)[0]
+  const c = parseNumberInput(credits)
+  const p = parseNumberInput(price)
+  const unchanged = c === Number(level.min_weekly_credits) && p === Number(level.max_price_per_minute)
+
+  const invalid = !Number.isInteger(c) || c < 0
+    ? 'Crédits : nombre entier, 0 ou plus.'
+    : !Number.isInteger(p) || p < 1
+      ? 'Prix : nombre entier de tokens, au moins 1.'
+      : isFirst && c !== 0
+        ? 'Le premier niveau commence toujours à 0 crédit.'
+        : prev && (c <= Number(prev.min_weekly_credits) || p <= Number(prev.max_price_per_minute))
+          ? `Le niveau ${level.level} doit demander plus de ${formatNumber(prev.min_weekly_credits)} crédits et débloquer plus de ${prev.max_price_per_minute} tokens/min (niveau ${prev.level}).`
+          : next && (c >= Number(next.min_weekly_credits) || p >= Number(next.max_price_per_minute))
+            ? `Le niveau ${level.level} doit demander moins de ${formatNumber(next.min_weekly_credits)} crédits et débloquer moins de ${next.max_price_per_minute} tokens/min (niveau ${next.level}).`
+            : null
+
+  return (
+    <ConfirmDialog
+      title={`Modifier le niveau ${level.level}`}
+      confirmLabel="Enregistrer"
+      reason="required"
+      reasonPlaceholder="Motif de la modification (enregistré dans le Journal)"
+      valid={!invalid && !unchanged}
+      onConfirm={async (reason) => {
+        const { data, error } = await supabase.rpc('admin_save_female_level', {
+          p_level: level.level,
+          p_min_weekly_credits: c,
+          p_max_price_per_minute: p,
+          p_reason: reason,
+        })
+        if (error) throw error
+        const adjusted = Number(data?.prices_adjusted ?? 0)
+        onDone(
+          adjusted > 0
+            ? `Niveau ${level.level} enregistré et inscrit au Journal. Prix baissé automatiquement pour ${formatNumber(adjusted)} femme(s).`
+            : `Niveau ${level.level} enregistré et inscrit au Journal.`
+        )
+      }}
+      onClose={onClose}
+    >
+      <div className="space-y-3">
+        <p className="font-mono text-[11px] text-white/40">female_levels · niveau {level.level}</p>
+        <p className="text-xs text-white/55">
+          Toutes les femmes sont recalculées avec les nouvelles valeurs. Si son prix dépasse le maximum de son niveau, il baisse tout seul.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <label className={LABEL}>
+            <span>Dès (crédits par semaine)</span>
+            <input
+              value={credits}
+              onChange={(e) => setCredits(e.target.value)}
+              inputMode="numeric"
+              disabled={isFirst}
+              className={`${INPUT} disabled:opacity-60`}
+              data-testid="level-credits-input"
+            />
+          </label>
+          <label className={LABEL}>
+            <span>Prix maximum (tokens/min)</span>
+            <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="numeric" className={INPUT} data-testid="level-price-input" autoFocus />
+          </label>
+        </div>
+        {invalid ? (
+          <p className="text-xs font-semibold text-amber-200" data-testid="change-invalid">{invalid}</p>
+        ) : unchanged ? (
+          <p className="text-xs text-white/55" data-testid="change-unchanged">Aucun changement par rapport à la valeur actuelle.</p>
+        ) : (
+          <ChangePreview
+            preview={{
+              before: { min_weekly_credits: Number(level.min_weekly_credits), max_price_per_minute: Number(level.max_price_per_minute) },
+              after: { min_weekly_credits: c, max_price_per_minute: p },
+            }}
+            labels={LEVEL_LABELS}
+          />
+        )}
+      </div>
+    </ConfirmDialog>
+  )
+}
+
+const LEVEL_LABELS = { min_weekly_credits: 'Dès (crédits / semaine)', max_price_per_minute: 'Prix maximum (tokens/min)' }
+const formatNumber = (n: number) => Number(n).toLocaleString('fr-FR')
+
 function Section({ title, description, action, children, testId }: { title: string; description?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; testId?: string }) {
   return (
     <section className={`${CARD} p-4 sm:p-5`} data-testid={testId}>
@@ -485,6 +581,8 @@ const TD = 'py-2 pe-3 tabular-nums'
 export function AdminSettings() {
   const supabase = useMemo(() => createClient(), [])
   const [settings, setSettings] = useState<Settings | null>(null)
+  const [levels, setLevels] = useState<FemaleLevel[] | null>(null)
+  const [levelsError, setLevelsError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [forbidden, setForbidden] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -493,13 +591,23 @@ export function AdminSettings() {
 
   const load = useCallback(
     () =>
-      supabase.rpc('admin_get_settings').then(({ data, error: rpcError }) => {
+      Promise.all([
+        supabase.rpc('admin_get_settings'),
+        supabase.from('female_levels').select('level, min_weekly_credits, max_price_per_minute').order('level'),
+      ]).then(([{ data, error: rpcError }, levelsResult]) => {
         if (rpcError) {
           if (rpcError.message?.includes('KAREA_ADMIN_ONLY')) setForbidden(true)
           else setError(adminErrorMessage(rpcError))
         } else {
           setSettings(data)
           setError(null)
+        }
+        if (levelsResult.error) {
+          console.error('[réglages] Niveaux des femmes indisponibles :', levelsResult.error)
+          setLevelsError(adminErrorMessage(levelsResult.error))
+        } else {
+          setLevels(levelsResult.data as FemaleLevel[])
+          setLevelsError(null)
         }
         setIsLoading(false)
       }),
@@ -536,7 +644,7 @@ export function AdminSettings() {
 
   return (
     <div className="space-y-5" data-testid="admin-settings">
-      <PageHeader title="Réglages" subtitle="Valeurs lues par l’application dans app_config, token_packs, gifts et country_currencies. Chaque modification demande un motif et va au Journal." />
+      <PageHeader title="Réglages" subtitle="Valeurs lues par l’application dans app_config, female_levels, token_packs, gifts et country_currencies. Chaque modification demande un motif et va au Journal." />
 
       <ErrorBox message={error} />
 
@@ -600,6 +708,49 @@ export function AdminSettings() {
               </ul>
             </Section>
           ))}
+
+          {/* Niveaux des femmes */}
+          <Section
+            title="Niveaux des femmes"
+            description="Le niveau dépend des crédits gagnés dans la semaine (appels et cadeaux, meilleure des deux dernières semaines) et débloque un prix maximum par minute pour les appels directs. Le Hasard garde son propre tarif."
+            testId="settings-levels"
+          >
+            {levelsError ? (
+              <ErrorBox message={levelsError} />
+            ) : !levels || levels.length === 0 ? (
+              <p className="text-xs text-white/50">Aucun niveau trouvé dans la table female_levels.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[420px] text-left text-xs">
+                  <thead>
+                    <tr>
+                      <th className={TH}>Niveau</th>
+                      <th className={`${TH} text-end`}>Dès (crédits / semaine)</th>
+                      <th className={`${TH} text-end`}>Prix maximum</th>
+                      <th className={TH} />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05]">
+                    {levels.map((l) => (
+                      <tr key={l.level} data-testid={`level-admin-row-${l.level}`}>
+                        <td className={`${TD} font-bold`}>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Crown className="h-3.5 w-3.5 text-[#FF7AA8]" />
+                            Niveau {l.level}
+                          </span>
+                        </td>
+                        <td className={`${TD} text-end`} data-testid="level-admin-credits">{formatNumber(l.min_weekly_credits)}</td>
+                        <td className={`${TD} text-end`} data-testid="level-admin-price">{formatNumber(l.max_price_per_minute)} tokens/min</td>
+                        <td className="py-2 text-end">
+                          <EditButton onClick={() => setEditor({ kind: 'level', level: l })} testId={`edit-level-${l.level}`} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Section>
 
           {/* Packs */}
           <Section
@@ -750,6 +901,7 @@ export function AdminSettings() {
       {editor?.kind === 'pack' && <PackEditor pack={editor.pack} onDone={done} onClose={closeEditor} />}
       {editor?.kind === 'gift' && <GiftEditor gift={editor.gift} onDone={done} onClose={closeEditor} />}
       {editor?.kind === 'currency' && <CurrencyEditor currency={editor.currency} onDone={done} onClose={closeEditor} />}
+      {editor?.kind === 'level' && <LevelEditor level={editor.level} levels={levels ?? []} onDone={done} onClose={closeEditor} />}
 
       <Toast message={toast} />
     </div>

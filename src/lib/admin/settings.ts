@@ -20,7 +20,7 @@ export interface ConfigMeta {
 export const CONFIG_GROUPS: { key: ConfigGroup; title: string; description?: string }[] = [
   { key: 'share', title: 'Partage des gains et retrait', description: 'Lus par les appels, les cadeaux et la page Retrait des femmes.' },
   { key: 'hasard', title: 'Appels Hasard', description: 'Lus par la facturation des appels Hasard (process_call_billing_tick) : une modification s’applique aux appels suivants.' },
-  { key: 'rates', title: 'Tarifs par minute', description: 'Prévus pour les niveaux des femmes : aucun code ne lit encore ces valeurs.' },
+  { key: 'rates', title: 'Anciens tarifs par minute', description: 'Aucun code ne lit ces valeurs : les prix des appels directs viennent du tableau « Niveaux des femmes ».' },
   {
     key: 'verification',
     title: 'Vérification automatique des selfies',
@@ -41,10 +41,10 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
   hasard_price_per_minute: { label: 'Tarif du Hasard', group: 'hasard', unit: 'tokens/min', hint: 'Débité à chaque minute après les 30 premières secondes.' },
   hasard_intro_price: { label: 'Forfait de départ du Hasard (30 premières secondes)', group: 'hasard', unit: 'tokens', hint: 'C’est aussi le solde minimum pour lancer le Hasard.' },
   hasard_female_share_percentage: { label: 'Part des femmes sur le Hasard', group: 'hasard', unit: '%', hint: 'Comptée dans le contrôle anti-perte.' },
-  default_call_price_per_minute: { label: 'Tarif de départ', group: 'rates', unit: 'tokens/min', unused: true },
-  min_call_price_per_minute: { label: 'Tarif minimum', group: 'rates', unit: 'tokens/min', unused: true },
-  max_call_price_per_minute: { label: 'Tarif maximum', group: 'rates', unit: 'tokens/min', unused: true },
-  call_price_step: { label: 'Palier entre deux tarifs', group: 'rates', unit: 'tokens/min', unused: true },
+  default_call_price_per_minute: { label: 'Tarif de départ', group: 'rates', unit: 'tokens/min', unused: true, hint: 'Remplacé par les niveaux des femmes.' },
+  min_call_price_per_minute: { label: 'Tarif minimum', group: 'rates', unit: 'tokens/min', unused: true, hint: 'Remplacé par le prix du niveau 0.' },
+  max_call_price_per_minute: { label: 'Tarif maximum', group: 'rates', unit: 'tokens/min', unused: true, hint: 'Remplacé par le prix du niveau le plus haut.' },
+  call_price_step: { label: 'Palier entre deux tarifs', group: 'rates', unit: 'tokens/min', unused: true, hint: 'Remplacé par les prix des niveaux.' },
   min_precall_seconds_required: { label: 'Solde minimum avant un appel', group: 'rates', unit: 'secondes', unused: true },
   auto_verification_enabled: { label: 'Vérification automatique activée', group: 'verification', hint: 'Non : tous les selfies attendent une décision manuelle dans Vérifications.' },
   face_match_threshold: { label: 'Seuil de ressemblance', group: 'verification', unit: '%', min: 1, max: 100, hint: 'À partir de ce score, le profil est validé automatiquement. En dessous, la demande attend votre décision.' },
@@ -76,7 +76,6 @@ export function configMeta(key: string): ConfigMeta {
  */
 export const HARDCODED_PRICES: { label: string; value: string; where: string }[] = [
   { label: 'Déblocage d’une conversation', value: '500', where: 'Valeur par défaut de la colonne conversations.unlock_price' },
-  { label: 'Tarif minimum facturé pour un appel direct', value: '25 tokens/min', where: 'Fonction de facturation des appels (process_call_billing_tick), appels directs uniquement' },
 ]
 
 /** Lecture d'une saisie numérique (virgule ou point, espaces ignorés) ; NaN si invalide. */

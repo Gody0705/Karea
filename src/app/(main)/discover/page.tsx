@@ -22,6 +22,7 @@ import { fetchCoverPhotoUrls } from '@/lib/photos/profilePhotos'
 import { subscribeAvatarChanges, withAvatar } from '@/lib/photos/avatarSync'
 import { profileHref, rememberOpenedFromDiscover } from '@/lib/profile/navigation'
 import { isAccountRestricted, isAccountRestrictedError } from '@/lib/account'
+import { isCallsDisabledError } from '@/lib/femaleLevels'
 import { countryName, toCountryCode } from '@/lib/utils/country'
 
 interface ActiveCallState {
@@ -470,6 +471,12 @@ export default function DiscoverGalleryPage() {
       return
     }
 
+    // Elle a coupé ses appels vidéo (Paramètres du chat) ; le serveur le vérifie aussi
+    if (callee.accepts_video_calls === false) {
+      showToast(t('gallery.partnerCallsOff', { name: calleeName }))
+      return
+    }
+
     // Vérification du solde de tokens (doit avoir au moins 1 minute de tarif)
     const requiredTokens = Number(callee.price_per_minute ?? 25)
     const currentTokens = Number(myProfile.token_balance ?? 0)
@@ -517,6 +524,8 @@ export default function DiscoverGalleryPage() {
       showToast(
         isAccountRestrictedError(err?.message)
           ? t('account.restrictedError')
+          : isCallsDisabledError(err?.message)
+          ? t('gallery.partnerCallsOff', { name: calleeName })
           : verificationCode === 'partner'
           ? t('verification.partnerUnavailable')
           : verificationCode === 'self'

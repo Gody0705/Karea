@@ -116,6 +116,7 @@ export const LOG_ACTION_LABELS: Record<string, string> = {
   save_currency: 'Monnaie modifiée',
   withdrawal_paid: 'Retrait payé',
   withdrawal_rejected: 'Retrait refusé (tokens rendus)',
+  update_female_level: 'Niveau des femmes modifié',
 }
 
 /** Résultat d'une analyse automatique de selfie (Amazon Rekognition), tel qu'affiché à l'admin */
@@ -201,6 +202,7 @@ export function adminErrorMessage(error: unknown): string {
     ['KAREA_PACK_DUPLICATE', 'Un pack avec ce nombre de tokens existe déjà.'],
     ['KAREA_LAST_ACTIVE_PACK', 'Impossible de désactiver le dernier pack actif.'],
     ['KAREA_INVALID_SETTING', 'Valeur invalide.'],
+    ['KAREA_LEVEL_NOT_FOUND', 'Ce niveau n’existe plus.'],
     ['KAREA_WITHDRAWAL_NOT_FOUND', 'Cette demande de retrait n’existe plus.'],
     ['KAREA_WITHDRAWAL_ALREADY_PROCESSED', 'Cette demande de retrait a déjà été traitée.'],
     ['KAREA_NOTE_TOO_LONG', 'Message trop long (500 caractères au plus).'],

@@ -32,6 +32,7 @@ const WARNING = new Set([
   'save_token_pack',
   'save_gift',
   'save_currency',
+  'update_female_level',
 ])
 
 /** Noms lisibles des champs modifiés dans les Réglages (packs, cadeaux, monnaies). */
@@ -49,6 +50,8 @@ const FIELD_LABELS: Record<string, string> = {
   currency_symbol: 'symbole',
   usd_rate: 'taux pour 1 $',
   rounding_step: 'arrondi',
+  min_weekly_credits: 'dès (crédits / semaine)',
+  max_price_per_minute: 'prix max. (tokens/min)',
 }
 
 const show = (v: unknown) => (v === null || v === undefined ? '—' : typeof v === 'boolean' ? (v ? 'oui' : 'non') : typeof v === 'object' ? JSON.stringify(v) : String(v))
@@ -89,6 +92,11 @@ function summary(log: AdminLogRow): string | null {
       const what = log.action === 'save_token_pack' ? 'Pack' : log.action === 'save_gift' ? 'Cadeau' : `Monnaie ${String(d.key ?? '')}`
       const change = diff(d.before, d.after)
       return `${what} ${d.created ? 'créé' : 'modifié'}${change ? ` : ${change}` : ''}`
+    }
+    case 'update_female_level': {
+      const change = diff(d.before, d.after)
+      const adjusted = Number(d.prices_adjusted ?? 0)
+      return `Niveau ${String(d.level ?? '?')}${change ? ` : ${change}` : ''}${adjusted > 0 ? ` · prix baissé pour ${formatNumber(adjusted)} femme(s)` : ''}`
     }
     case 'suspend_user':
       return d.days ? `${d.days === 1 ? '24 heures' : `${d.days} jours`}` : null
