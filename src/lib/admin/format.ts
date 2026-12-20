@@ -114,6 +114,8 @@ export const LOG_ACTION_LABELS: Record<string, string> = {
   save_token_pack: 'Pack de tokens modifié',
   save_gift: 'Cadeau modifié',
   save_currency: 'Monnaie modifiée',
+  withdrawal_paid: 'Retrait payé',
+  withdrawal_rejected: 'Retrait refusé (tokens rendus)',
 }
 
 /** Résultat d'une analyse automatique de selfie (Amazon Rekognition), tel qu'affiché à l'admin */
@@ -199,6 +201,9 @@ export function adminErrorMessage(error: unknown): string {
     ['KAREA_PACK_DUPLICATE', 'Un pack avec ce nombre de tokens existe déjà.'],
     ['KAREA_LAST_ACTIVE_PACK', 'Impossible de désactiver le dernier pack actif.'],
     ['KAREA_INVALID_SETTING', 'Valeur invalide.'],
+    ['KAREA_WITHDRAWAL_NOT_FOUND', 'Cette demande de retrait n’existe plus.'],
+    ['KAREA_WITHDRAWAL_ALREADY_PROCESSED', 'Cette demande de retrait a déjà été traitée.'],
+    ['KAREA_NOTE_TOO_LONG', 'Message trop long (500 caractères au plus).'],
     ['PHOTO_NOT_FOUND', 'Cette photo n’existe plus.'],
     ['INVALID_AVATAR_URL', 'Cette photo ne peut pas devenir la photo de profil.'],
     [

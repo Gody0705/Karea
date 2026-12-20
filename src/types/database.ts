@@ -542,6 +542,17 @@ export interface Database {
         }
         Relationships: []
       }
+      // ---- Demandes de retrait des femmes (lecture de ses demandes ; écriture par les fonctions seulement) ----
+      withdrawals: {
+        Row: Withdrawal
+        Insert: {
+          [_ in never]: never
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
       member_app_languages: {
         Row: {
           user_id: string
@@ -938,6 +949,19 @@ export interface Database {
       admin_list_logs: {
         Args: { p_action?: string | null; p_target?: string | null; p_limit?: number; p_offset?: number }
         Returns: AdminLogRow[]
+      }
+      request_withdrawal: {
+        Args: { p_method: WithdrawalMethod; p_details: Json; p_tokens: number }
+        Returns: WithdrawalRequestResult
+      }
+      admin_list_withdrawals: {
+        Args: { p_status?: WithdrawalStatus | 'all'; p_limit?: number }
+        Returns: AdminWithdrawalList
+      }
+      admin_process_withdrawal: {
+        /** Motif obligatoire pour un refus (les tokens sont alors rendus) */
+        Args: { p_withdrawal_id: string; p_action: 'paid' | 'rejected'; p_note?: string | null }
+        Returns: { id: string; status: WithdrawalStatus; tokens_refunded: boolean }
       }
     }
     Enums: {
@@ -1475,4 +1499,64 @@ export interface AdminLogRow {
   reason: string | null
   details: Record<string, unknown>
   total_count: number
+}
+
+// ---- Retraits des femmes (supabase/sql/retraits_femmes.sql) ----
+export type WithdrawalMethod = 'mobile_money' | 'binance' | 'epay'
+export type WithdrawalStatus = 'pending' | 'paid' | 'rejected'
+
+/** Informations de paiement : Mobile Money (pays, réseau, nom, numéro) ou Binance / ePay (identifiant) */
+export type WithdrawalDetails = {
+  country?: string
+  network?: string
+  full_name?: string
+  phone?: string
+  account?: string
+}
+
+export type Withdrawal = {
+  id: string
+  user_id: string | null
+  method: WithdrawalMethod
+  details: WithdrawalDetails
+  tokens: number
+  /** Taux de retrait (dollars par token) au moment de la demande */
+  rate_usd: number
+  /** Montant en dollars US */
+  amount: number
+  currency_code: string | null
+  local_amount: number | null
+  status: WithdrawalStatus
+  /** Message de l'équipe, visible par la membre (raison du refus, référence du paiement) */
+  note: string | null
+  created_at: string
+  processed_at: string | null
+  processed_by: string | null
+}
+
+export interface WithdrawalRequestResult {
+  id: string
+  status: WithdrawalStatus
+  tokens: number
+  amount: number
+  currency_code: string | null
+  local_amount: number | null
+  /** Solde de gains après la demande */
+  earned_tokens: number
+}
+
+export interface AdminWithdrawalRow extends Omit<Withdrawal, 'processed_by'> {
+  first_name: string | null
+  avatar_url: string | null
+  profile_country: string | null
+  /** Solde de gains actuel de la membre */
+  earned_tokens_now: number | null
+  member_label: string | null
+  processed_by_label: string | null
+  sort_key: number
+}
+
+export interface AdminWithdrawalList {
+  counts: { pending: number; paid: number; rejected: number; pending_amount: number }
+  items: AdminWithdrawalRow[]
 }

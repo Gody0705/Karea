@@ -14,13 +14,13 @@ const NAV: NavItem[] = [
   { href: '/admin/verifications', label: 'Vérifications', short: 'Vérif.', icon: BadgeCheck, badge: 'verifications', mobile: 'bar' },
   { href: '/admin/reports', label: 'Signalements', short: 'Signal.', icon: Flag, badge: 'reports', mobile: 'bar' },
   { href: '/admin/photos', label: 'Photos', short: 'Photos', icon: Images, mobile: 'bar' },
-  { href: '/admin/withdrawals', label: 'Retraits', short: 'Retraits', icon: Wallet, soon: true, mobile: 'more' },
+  { href: '/admin/withdrawals', label: 'Retraits', short: 'Retraits', icon: Wallet, badge: 'withdrawals', mobile: 'more' },
   { href: '/admin/finances', label: 'Finances', short: 'Finances', icon: ChartLine, mobile: 'more' },
   { href: '/admin/settings', label: 'Réglages', short: 'Réglages', icon: Settings, mobile: 'more' },
   { href: '/admin/logs', label: 'Journal', short: 'Journal', icon: ScrollText, mobile: 'more' },
 ]
 
-type Counts = { verifications: number; reports: number }
+type Counts = { verifications: number; reports: number; withdrawals: number }
 
 type NavItem = {
   href: string
@@ -46,11 +46,16 @@ export function AdminShell({ adminEmail, children }: { adminEmail: string | null
   const [counts, setCounts] = useState<Counts | null>(null)
   const [isMoreOpen, setIsMoreOpen] = useState(false)
 
-  // Pastilles : vérifications en attente et signalements ouverts (actualisées à chaque page)
+  // Pastilles : vérifications en attente, signalements ouverts et retraits à payer (actualisées à chaque page)
   useEffect(() => {
     let cancelled = false
     supabase.rpc('admin_dashboard_stats').then(({ data }) => {
-      if (!cancelled && data) setCounts({ verifications: data.verifications.pending, reports: data.reports.open })
+      if (!cancelled && data)
+        setCounts({
+          verifications: data.verifications.pending,
+          reports: data.reports.open,
+          withdrawals: data.withdrawals?.available ? Number(data.withdrawals.pending_count ?? 0) : 0,
+        })
     })
     return () => {
       cancelled = true
@@ -62,6 +67,8 @@ export function AdminShell({ adminEmail, children }: { adminEmail: string | null
   const barItems = NAV.filter((item) => item.mobile === 'bar')
   const moreItems = NAV.filter((item) => item.mobile === 'more')
   const isMoreActive = moreItems.some(isActive)
+  // Pastille du bouton « Plus » : retraits à payer, etc.
+  const moreCount = counts ? moreItems.reduce((sum, item) => sum + (item.badge ? counts[item.badge] : 0), 0) : 0
 
   return (
     <div className="min-h-screen w-full bg-[#06050F] text-white">
@@ -135,6 +142,7 @@ export function AdminShell({ adminEmail, children }: { adminEmail: string | null
           >
             {moreItems.map((item) => {
               const active = isActive(item)
+              const count = item.badge && counts ? counts[item.badge] : 0
               return (
                 <Link
                   key={item.href}
@@ -146,6 +154,9 @@ export function AdminShell({ adminEmail, children }: { adminEmail: string | null
                   <item.icon className={`h-5 w-5 ${active ? 'text-[#FD6C5D]' : ''}`} />
                   <span className="flex-1">{item.label}</span>
                   {item.soon && <SoonTag />}
+                  {count > 0 && (
+                    <span className={`rounded-full ${BRAND_GRADIENT} px-1.5 py-0.5 text-[10px] font-black text-white`}>{count}</span>
+                  )}
                 </Link>
               )
             })}
@@ -184,10 +195,15 @@ export function AdminShell({ adminEmail, children }: { adminEmail: string | null
           onClick={() => setIsMoreOpen((open) => !open)}
           aria-expanded={isMoreOpen}
           aria-controls="admin-more-menu"
-          className={`flex cursor-pointer flex-col items-center gap-1 py-2.5 text-[10px] font-bold ${isMoreOpen || isMoreActive ? 'text-white' : 'text-white/50'}`}
+          className={`relative flex cursor-pointer flex-col items-center gap-1 py-2.5 text-[10px] font-bold ${isMoreOpen || isMoreActive ? 'text-white' : 'text-white/50'}`}
         >
           <Ellipsis className={`h-5 w-5 ${isMoreActive ? 'text-[#FD6C5D]' : ''}`} />
           Plus
+          {moreCount > 0 && (
+            <span className={`absolute end-[22%] top-1.5 min-w-4 rounded-full ${BRAND_GRADIENT} px-1 text-center text-[9px] font-black leading-4 text-white`}>
+              {moreCount}
+            </span>
+          )}
         </button>
       </nav>
     </div>
