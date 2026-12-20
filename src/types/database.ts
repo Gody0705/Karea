@@ -31,6 +31,8 @@ export interface Database {
           accepts_video_calls?: boolean
           // Modifiable uniquement par les RPC d'administration (protégé par trigger)
           is_verified: boolean
+          // Badge « Choisie par Karea » (niveau_manuel_et_choix_karea.sql) : admin_set_karea_pick uniquement
+          is_karea_pick?: boolean
           // Centres d'intérêt (migration 20261127120000) : absent tant qu'elle n'est pas appliquée
           interests?: string[] | null
           // Statut du compte (migration 20261128120000), modifiable uniquement par les admins
@@ -1122,6 +1124,21 @@ export interface Database {
         Args: { p_days?: number }
         Returns: AdminReferralStats
       }
+      admin_get_female_level: {
+        /** Fiche admin d'une femme : niveau (recalculé), niveau manuel en cours, badge « Choisie par Karea » */
+        Args: { p_user_id: string }
+        Returns: AdminFemaleLevel
+      }
+      admin_set_female_manual_level: {
+        /** p_level null = retirer le niveau manuel ; p_until = dernier jour inclus (null = sans fin) ; motif obligatoire */
+        Args: { p_user_id: string; p_level: number | null; p_until?: string | null; p_reason?: string | null }
+        Returns: AdminFemaleLevel
+      }
+      admin_set_karea_pick: {
+        /** Activer ou retirer le badge « Choisie par Karea » ; motif obligatoire */
+        Args: { p_user_id: string; p_enabled: boolean; p_reason?: string | null }
+        Returns: { karea_pick: boolean }
+      }
     }
     Enums: {
       [_ in never]: never
@@ -1912,4 +1929,30 @@ export interface AdminReferralStats {
   referrals_verified: number
   referrals_pending: number
   referrals_active: number
+}
+
+/** Admin › fiche d'une femme : niveau et badge (admin_get_female_level, niveau_manuel_et_choix_karea.sql). */
+export interface AdminFemaleLevel {
+  /** Niveau appliqué (le plus haut entre ses gains et le niveau manuel en cours) */
+  level: number
+  /** Niveau donné par ses gains seuls */
+  computed_level: number
+  this_week_credits: number
+  last_week_credits: number
+  week_start: string
+  price_per_minute: number
+  /** Niveau fixé par l'admin, encore en cours (null s'il n'y en a pas) */
+  manual: {
+    level: number
+    /** Dernier jour inclus (AAAA-MM-JJ, heure de Kinshasa) ; null = sans date de fin */
+    until: string | null
+    reason: string
+    set_at: string
+    set_by: string | null
+  } | null
+  karea_pick: boolean
+  levels: FemaleLevel[]
+  /** Aujourd'hui (AAAA-MM-JJ, heure de Kinshasa) : date de fin minimale */
+  today: string
+  can_edit: boolean
 }

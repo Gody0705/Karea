@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { Video, MessageCircle } from 'lucide-react'
+import { Video, MessageCircle, Sparkles } from 'lucide-react'
 import type { Profile } from '@/types/database'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
@@ -87,38 +87,50 @@ export const GalleryProfileCard: React.FC<GalleryProfileCardProps> = ({
         </span>
       )}
 
-      {/* En bas : prénom + pays à gauche, gros bouton rond blanc à droite */}
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2.5">
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-semibold leading-tight text-white drop-shadow" data-testid="gallery-name">
-            {displayName}
-          </h3>
-          {country && (
-            <p className="mt-1 flex min-w-0 items-start gap-1.5 text-[13px] leading-tight text-white drop-shadow" data-testid="gallery-country">
-              <CountryFlag code={code} round className="h-3.5 w-3.5" />
-              <span className="line-clamp-2 break-words">{country}</span>
-            </p>
-          )}
-        </div>
+      {/* En bas : badge éventuel sur toute la largeur, puis prénom + pays à gauche, gros bouton rond blanc à droite */}
+      <div className="absolute inset-x-0 bottom-0 p-2.5">
+        {/* Badge « Choisie par Karea » (donné par l'équipe, ce n'est pas une note) */}
+        {profile.gender === 'female' && profile.is_karea_pick === true && (
+          <span
+            className="mb-1.5 flex w-fit max-w-full items-center gap-1 rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-bold leading-tight text-stone-950 shadow-sm"
+            data-testid="gallery-karea-pick"
+          >
+            <Sparkles aria-hidden="true" className="h-3 w-3 shrink-0" />
+            <span className="truncate">{t('gallery.kareaPick')}</span>
+          </span>
+        )}
+        <div className="flex items-end justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-base font-semibold leading-tight text-white drop-shadow" data-testid="gallery-name">
+              {displayName}
+            </h3>
+            {country && (
+              <p className="mt-1 flex min-w-0 items-start gap-1.5 text-[13px] leading-tight text-white drop-shadow" data-testid="gallery-country">
+                <CountryFlag code={code} round className="h-3.5 w-3.5" />
+                <span className="line-clamp-2 break-words">{country}</span>
+              </p>
+            )}
+          </div>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            if (showCall) onCallClick(profile)
-            else onMessageClick(profile)
-          }}
-          aria-label={t(showCall ? 'gallery.call' : 'gallery.message', { name: displayName })}
-          title={t(showCall ? 'gallery.call' : 'gallery.message', { name: displayName })}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#FE2B72] shadow-md transition-transform duration-150 cursor-pointer active:scale-95"
-          data-testid={showCall ? 'gallery-call' : 'gallery-message'}
-        >
-          {showCall ? (
-            <Video aria-hidden="true" className="h-6 w-6" fill="currentColor" strokeWidth={1.5} />
-          ) : (
-            <MessageCircle aria-hidden="true" className="h-6 w-6" strokeWidth={2.2} />
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              if (showCall) onCallClick(profile)
+              else onMessageClick(profile)
+            }}
+            aria-label={t(showCall ? 'gallery.call' : 'gallery.message', { name: displayName })}
+            title={t(showCall ? 'gallery.call' : 'gallery.message', { name: displayName })}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#FE2B72] shadow-md transition-transform duration-150 cursor-pointer active:scale-95"
+            data-testid={showCall ? 'gallery-call' : 'gallery-message'}
+          >
+            {showCall ? (
+              <Video aria-hidden="true" className="h-6 w-6" fill="currentColor" strokeWidth={1.5} />
+            ) : (
+              <MessageCircle aria-hidden="true" className="h-6 w-6" strokeWidth={2.2} />
+            )}
+          </button>
+        </div>
       </div>
     </div>
   )

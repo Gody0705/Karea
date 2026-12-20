@@ -292,7 +292,8 @@
     "emptyFollowing": "You’re not following anyone",
     "emptyFollowingHint": "Open her profile and tap “Follow”.",
     "emptyCountry": "No one from this country yet",
-    "partnerCallsOff": "{{name}} is not accepting video calls right now."
+    "partnerCallsOff": "{{name}} is not accepting video calls right now.",
+    "kareaPick": "Karea’s pick"
   },
   "profileView": {
     "loading": "Loading profile…",

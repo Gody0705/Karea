@@ -8,6 +8,11 @@ const dateTimeFormat = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month:
 export const formatNumber = (value: number | string | null | undefined) => numberFormat.format(Math.round(Number(value ?? 0)))
 export const formatDate = (value: string | null | undefined) => (value ? dateFormat.format(new Date(value)) : '—')
 export const formatDateTime = (value: string | null | undefined) => (value ? dateTimeFormat.format(new Date(value)) : '—')
+/** Date seule « AAAA-MM-JJ » (jour de Kinshasa renvoyé par le serveur) : affichée sans décalage de fuseau */
+export const formatDay = (value: string | null | undefined) => {
+  const m = value ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null
+  return m ? dateFormat.format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : formatDate(value)
+}
 
 const timeFormat = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 export const formatTime = (value: string | null | undefined) => (value ? timeFormat.format(new Date(value)) : '—')
@@ -119,6 +124,10 @@ export const LOG_ACTION_LABELS: Record<string, string> = {
   update_female_level: 'Niveau des femmes modifié',
   update_female_task: 'Tâche des femmes modifiée',
   save_rating_badge: 'Badge de notation enregistré',
+  set_female_manual_level: 'Niveau fixé à la main',
+  remove_female_manual_level: 'Niveau manuel retiré',
+  add_karea_pick: 'Badge « Choisie par Karea » activé',
+  remove_karea_pick: 'Badge « Choisie par Karea » retiré',
 }
 
 /** Noms des tâches des femmes (table female_tasks), tels qu'affichés à l'admin */
@@ -222,6 +231,7 @@ export function adminErrorMessage(error: unknown): string {
     ['KAREA_LAST_ACTIVE_PACK', 'Impossible de désactiver le dernier pack actif.'],
     ['KAREA_INVALID_SETTING', 'Valeur invalide.'],
     ['KAREA_LEVEL_NOT_FOUND', 'Ce niveau n’existe plus.'],
+    ['KAREA_WOMEN_ONLY', 'Réservé aux profils de femmes.'],
     ['KAREA_TASK_NOT_FOUND', 'Cette tâche n’existe plus.'],
     ['KAREA_BADGE_NOT_FOUND', 'Ce badge n’existe plus.'],
     ['KAREA_BADGE_DUPLICATE', 'Un badge porte déjà ce nom en français.'],

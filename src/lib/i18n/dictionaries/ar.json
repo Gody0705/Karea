@@ -292,7 +292,8 @@
     "emptyFollowing": "أنت لا تتابع أحدًا",
     "emptyFollowingHint": "افتح ملفها الشخصي والمس «متابعة».",
     "emptyCountry": "لا يوجد أحد من هذا البلد بعد",
-    "partnerCallsOff": "{{name}} لا تقبل مكالمات الفيديو حاليًا."
+    "partnerCallsOff": "{{name}} لا تقبل مكالمات الفيديو حاليًا.",
+    "kareaPick": "اختيار Karea"
   },
   "profileView": {
     "loading": "جارٍ تحميل الملف الشخصي…",

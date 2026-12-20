@@ -292,7 +292,8 @@
     "emptyFollowing": "Tsy manaraka olona ianao",
     "emptyFollowingHint": "Sokafy ny mombamomba azy ary tsindrio ny « Hanaraka ».",
     "emptyCountry": "Mbola tsy misy olona avy amin’ity firenena ity",
-    "partnerCallsOff": "Tsy mandray antso video amin’izao i {{name}}."
+    "partnerCallsOff": "Tsy mandray antso video amin’izao i {{name}}.",
+    "kareaPick": "Nofidin’i Karea"
   },
   "profileView": {
     "loading": "Mampiditra ny mombamomba…",

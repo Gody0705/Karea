@@ -292,7 +292,8 @@
     "emptyFollowing": "Vous ne suivez personne",
     "emptyFollowingHint": "Ouvrez son profil et touchez « Suivre ».",
     "emptyCountry": "Personne dans ce pays pour l’instant",
-    "partnerCallsOff": "{{name}} n’accepte pas les appels vidéo pour l’instant."
+    "partnerCallsOff": "{{name}} n’accepte pas les appels vidéo pour l’instant.",
+    "kareaPick": "Choisie par Karea"
   },
   "profileView": {
     "loading": "Chargement du profil…",

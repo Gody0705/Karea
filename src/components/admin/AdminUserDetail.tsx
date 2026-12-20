@@ -21,6 +21,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Star,
   Timer,
   Trash2,
@@ -41,6 +42,7 @@ import {
   countryName,
   formatDate,
   formatDateTime,
+  formatDay,
   formatDays,
   formatDuration,
   formatNumber,
@@ -50,7 +52,7 @@ import {
 import { getProfileInterests } from '@/lib/profile/interests'
 import { calculateAge } from '@/lib/utils/age'
 import fr from '@/lib/i18n/dictionaries/fr.json'
-import type { AdminReportAction, AdminUserDetail as Detail } from '@/types/database'
+import type { AdminFemaleLevel, AdminReportAction, AdminUserDetail as Detail } from '@/types/database'
 import {
   AccountStatusBadge,
   Badge,
@@ -72,6 +74,7 @@ import {
   isValidSuspensionDays,
 } from './ui'
 import { AdminUserRatings } from './AdminUserRatings'
+import { AdminUserLevel } from './AdminUserLevel'
 
 type Photo = Detail['photos'][number]
 type Dialog =
@@ -175,6 +178,9 @@ export function AdminUserDetail({ userId }: { userId: string }) {
 
   // Seuil « À étudier » (app_config.report_review_threshold, étape 3) : nombre de personnes différentes
   const [reviewThreshold, setReviewThreshold] = useState<number | null>(null)
+  // Femmes : niveau (calculé par le serveur), niveau fixé à la main, badge « Choisie par Karea »
+  const [levelInfo, setLevelInfo] = useState<AdminFemaleLevel | null>(null)
+  const [levelError, setLevelError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -194,9 +200,19 @@ export function AdminUserDetail({ userId }: { userId: string }) {
     }
   }, [supabase])
 
+  const loadLevel = useCallback(async () => {
+    const { data, error: rpcError } = await supabase.rpc('admin_get_female_level', { p_user_id: userId })
+    if (rpcError || !data) {
+      setLevelError(adminErrorMessage(rpcError))
+      return
+    }
+    setLevelInfo(data)
+    setLevelError(null)
+  }, [supabase, userId])
+
   const load = useCallback(
     () =>
-      supabase.rpc('admin_get_user', { p_user_id: userId }).then(({ data, error: rpcError }) => {
+      supabase.rpc('admin_get_user', { p_user_id: userId }).then(async ({ data, error: rpcError }) => {
         if (rpcError) {
           setError(adminErrorMessage(rpcError))
           setState('ready')
@@ -211,8 +227,9 @@ export function AdminUserDetail({ userId }: { userId: string }) {
         if (data.verification?.selfie_path) {
           getSelfieSignedUrl(supabase, data.verification.selfie_path).then(setSelfieUrl).catch(() => setSelfieUrl(null))
         }
+        if (data.profile?.gender === 'female') await loadLevel()
       }),
-    [supabase, userId]
+    [supabase, userId, loadLevel]
   )
 
   useEffect(() => {
@@ -355,6 +372,14 @@ export function AdminUserDetail({ userId }: { userId: string }) {
             <div className="flex flex-wrap items-center gap-2">
               <AccountStatusBadge status={detail.account_status} until={p.suspended_until} />
               {isFemale && <VerificationBadge status={verificationStatus} />}
+              {isFemale && levelInfo?.karea_pick && (
+                <span data-testid="admin-user-karea-pick">
+                  <Badge tone="amber">
+                    <Sparkles className="h-3 w-3" />
+                    Choisie par Karea
+                  </Badge>
+                </span>
+              )}
               <PresenceBadge profile={p} />
               {openReports > 0 && (
                 <Badge tone={toReview ? 'red' : 'amber'}>
@@ -414,7 +439,18 @@ export function AdminUserDetail({ userId }: { userId: string }) {
               <Fact label="Vérification selfie">
                 <VerificationBadge status={verificationStatus} />
               </Fact>
-              <Fact label="Niveau" soon hint="Règles des niveaux à définir" />
+              <Fact
+                label="Niveau"
+                hint={
+                  levelInfo
+                    ? levelInfo.manual && levelInfo.manual.level > levelInfo.computed_level
+                      ? `fixé à la main ${levelInfo.manual.until ? `jusqu’au ${formatDay(levelInfo.manual.until)}` : 'sans date de fin'} (gains : ${levelInfo.computed_level})`
+                      : 'selon ses gains'
+                    : undefined
+                }
+              >
+                <span data-testid="admin-fact-level">{levelInfo ? levelInfo.level : '—'}</span>
+              </Fact>
               <Fact label="Tarif">{formatNumber(p.price_per_minute)} tokens/min</Fact>
               <Fact
                 label="Tokens gagnés"
@@ -707,7 +743,21 @@ export function AdminUserDetail({ userId }: { userId: string }) {
           </Section>
         )}
 
-        {/* Notation (femmes) : moyenne, badges, notes récentes */}
+        {/* Niveau (femmes) : niveau calculé, niveau fixé à la main, badge « Choisie par Karea » */}
+        {isFemale && (
+          <AdminUserLevel
+            userId={userId}
+            name={name}
+            info={levelInfo}
+            error={levelError}
+            onChanged={async (message) => {
+              flash(message)
+              await load()
+            }}
+          />
+        )}
+
+        {/* Notation (femmes) : moyenne, badges, notes récentes (vraies notes des hommes, non modifiables) */}
         {isFemale && <AdminUserRatings userId={userId} />}
 
         {/* Appels */}

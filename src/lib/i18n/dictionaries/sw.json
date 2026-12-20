@@ -292,7 +292,8 @@
     "emptyFollowing": "Humfuati mtu yeyote",
     "emptyFollowingHint": "Fungua wasifu wake kisha gusa “Fuata”.",
     "emptyCountry": "Bado hakuna mtu kutoka nchi hii",
-    "partnerCallsOff": "{{name}} hapokei simu za video kwa sasa."
+    "partnerCallsOff": "{{name}} hapokei simu za video kwa sasa.",
+    "kareaPick": "Chaguo la Karea"
   },
   "profileView": {
     "loading": "Inapakia wasifu…",

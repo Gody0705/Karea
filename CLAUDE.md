@@ -73,3 +73,18 @@
 - Bonus enregistrés dans `referral_bonuses`, jamais dans `transactions` : ils ne comptent ni pour les niveaux ni pour les tâches.
 - Page `/inviter` (affiche `get_my_invite`), case « Inviter » du profil des femmes (les hommes gardent le simple partage du site),
   Admin › Réglages « Parrainage des femmes », Admin › Finances « Bonus parrainage » (`admin_referral_stats`).
+
+## Niveau manuel et badge « Choisie par Karea »
+
+État (`supabase/sql/niveau_manuel_et_choix_karea.sql`, exécuté en production le 2026-12-20) :
+
+- Niveau manuel : table `female_level_overrides` (niveau, date de fin facultative, motif), lue seulement par l'équipe.
+  `_refresh_female_level` prend le plus haut entre le niveau de ses gains et le niveau fixé tant qu'il est actif
+  (dernier jour inclus, heure de Kinshasa). À la fin, elle revient tout de suite au niveau de ses gains.
+  `previous_week_level` reste calculé sur les gains seulement.
+- Badge : colonne `profiles.is_karea_pick`, protégée par `trg_protect_profile_karea_pick` (personne d'autre que le
+  serveur ne peut la changer). Ce n'est pas une note : `call_ratings` et la moyenne ne sont pas touchés.
+- Fonctions admin (rôle 'admin' seulement, motif obligatoire, journal admin) : `admin_get_female_level`,
+  `admin_set_female_manual_level`, `admin_set_karea_pick`.
+- Fiche admin : section « Niveau et badge » (`AdminUserLevel`) et case « Niveau ». Le badge s'affiche dans la galerie
+  (`GalleryProfileCard`) et sur le profil public (`PublicProfileView`).

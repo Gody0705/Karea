@@ -14,6 +14,7 @@ import {
   adminErrorMessage,
   countryName,
   formatDateTime,
+  formatDay,
   formatNumber,
   formatPercent,
 } from '@/lib/admin/format'
@@ -103,6 +104,16 @@ function summary(log: AdminLogRow): string | null {
       const change = diff(d.before, d.after)
       const adjusted = Number(d.prices_adjusted ?? 0)
       return `Niveau ${String(d.level ?? '?')}${change ? ` : ${change}` : ''}${adjusted > 0 ? ` · prix baissé pour ${formatNumber(adjusted)} femme(s)` : ''}`
+    }
+    case 'set_female_manual_level':
+    case 'remove_female_manual_level': {
+      const before = d.before as { level?: number; until?: string | null } | null | undefined
+      const period = (until: unknown) => (until ? `jusqu’au ${formatDay(String(until))} inclus` : 'sans date de fin')
+      const head =
+        log.action === 'set_female_manual_level'
+          ? `Niveau ${String(d.level ?? '?')} fixé ${period(d.until)}${before ? ` (remplace le niveau ${String(before.level ?? '?')} ${period(before.until)})` : ''}`
+          : `Niveau ${String(before?.level ?? '?')} retiré`
+      return `${head} · niveau appliqué ${String(d.level_before ?? '?')} → ${String(d.level_after ?? '?')}`
     }
     case 'update_female_task': {
       const change = diff(d.before, d.after)
