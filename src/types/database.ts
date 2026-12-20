@@ -571,6 +571,26 @@ export interface Database {
         }
         Relationships: []
       }
+      female_tasks: {
+        // Tâches des femmes (taches_femmes.sql), modifiables par admin_save_female_task uniquement
+        Row: {
+          task_key: FemaleTaskKey
+          period: 'day' | 'week'
+          target: number
+          reward_credits: number
+          min_call_seconds: number | null
+          is_active: boolean
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          [_ in never]: never
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
       member_app_languages: {
         Row: {
           user_id: string
@@ -997,6 +1017,34 @@ export interface Database {
         /** Motif obligatoire ; renvoie le nombre de femmes dont le prix a été remis dans les limites */
         Args: { p_level: number; p_min_weekly_credits: number; p_max_price_per_minute: number; p_reason?: string | null }
         Returns: FemaleLevel & { prices_adjusted: number }
+      }
+      get_my_female_tasks: {
+        Args: Record<PropertyKey, never>
+        Returns: FemaleTasksState
+      }
+      claim_my_female_task: {
+        Args: { p_task_key: FemaleTaskKey }
+        Returns: FemaleTasksClaimResult
+      }
+      claim_all_my_female_tasks: {
+        Args: Record<PropertyKey, never>
+        Returns: FemaleTasksClaimResult
+      }
+      admin_save_female_task: {
+        /** Motif obligatoire ; la durée minimale ne sert qu'à la tâche des appels */
+        Args: {
+          p_task_key: FemaleTaskKey
+          p_target: number
+          p_reward_credits: number
+          p_is_active: boolean
+          p_min_call_seconds?: number | null
+          p_reason?: string | null
+        }
+        Returns: Omit<FemaleTask, 'period' | 'sort_order'>
+      }
+      admin_female_task_stats: {
+        Args: { p_days?: number }
+        Returns: AdminFemaleTaskStats
       }
     }
     Enums: {
@@ -1600,6 +1648,67 @@ export interface FemaleLevelInfo {
   allowed_prices: number[]
   accepts_video_calls: boolean
   levels: FemaleLevel[]
+}
+
+/** Les quatre tâches des femmes (table female_tasks). */
+export type FemaleTaskKey = 'daily_online' | 'daily_calls' | 'daily_replies' | 'weekly_credits'
+
+/** Une tâche et sa récompense, telles que réglées dans l'admin. */
+export interface FemaleTask {
+  task_key: FemaleTaskKey
+  /** 'day' : remise à zéro chaque jour à minuit ; 'week' : chaque lundi (heure de Kinshasa) */
+  period: 'day' | 'week'
+  target: number
+  reward_credits: number
+  /** Tâche des appels seulement : durée minimale d'un appel pour qu'il compte */
+  min_call_seconds: number | null
+  is_active: boolean
+  sort_order: number
+}
+
+/** Une tâche vue par la femme, calculée par le serveur. */
+export interface FemaleTaskProgress {
+  task_key: FemaleTaskKey
+  period: 'day' | 'week'
+  target: number
+  /** Jamais plus haut que l'objectif */
+  progress: number
+  reward_credits: number
+  min_call_seconds: number | null
+  /** in_progress : pas finie · completed : à réclamer · claimed : déjà réclamée (« Terminé ») */
+  status: 'in_progress' | 'completed' | 'claimed'
+  claimed_at: string | null
+}
+
+/** Page Tâches (get_my_female_tasks) : tout est calculé par le serveur. */
+export interface FemaleTasksState {
+  /** Seule une femme vérifiée peut réclamer */
+  verified: boolean
+  /** Jour et semaine en cours (heure de Kinshasa), dates AAAA-MM-JJ */
+  day: string
+  week_start: string
+  week_end: string
+  earned_tokens: number
+  claimable_count: number
+  claimable_credits: number
+  tasks: FemaleTaskProgress[]
+}
+
+export interface FemaleTasksClaimResult extends FemaleTasksState {
+  /** Crédits versés par cette réclamation */
+  credited: number
+  claimed_count: number
+}
+
+/** Admin › Finances : bonus tâches versés (table female_task_claims). */
+export interface AdminFemaleTaskStats {
+  days: number
+  total_credits: number
+  total_claims: number
+  period_credits: number
+  period_claims: number
+  period_women: number
+  by_task: { task_key: FemaleTaskKey; total_credits: number; period_credits: number; period_claims: number }[]
 }
 
 export interface WithdrawalRequestResult {

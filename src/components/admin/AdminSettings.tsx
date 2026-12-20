@@ -1,12 +1,12 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Clock3, Code2, Crown, Loader2, Lock, Pencil, Plus, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ClipboardList, Clock3, Code2, Crown, Loader2, Lock, Pencil, Plus, ShieldCheck } from 'lucide-react'
 import type { PostgrestError } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
-import { adminErrorMessage, formatDateTime, formatUsd, formatUsdRate } from '@/lib/admin/format'
+import { FEMALE_TASK_LABELS, adminErrorMessage, formatDateTime, formatUsd, formatUsdRate } from '@/lib/admin/format'
 import { CONFIG_GROUPS, HARDCODED_PRICES, configMeta, parseNumberInput } from '@/lib/admin/settings'
-import type { AdminCountryCurrency, AdminGift, AdminSettingChange, AdminSettings as Settings, AdminTokenPack, FemaleLevel, Json, PricingSafety } from '@/types/database'
+import type { AdminCountryCurrency, AdminGift, AdminSettingChange, AdminSettings as Settings, AdminTokenPack, FemaleLevel, FemaleTask, Json, PricingSafety } from '@/types/database'
 import { BTN_GHOST, Badge, CARD, ConfirmDialog, ErrorBox, INPUT, PageHeader, Toast } from './ui'
 
 type Client = ReturnType<typeof createClient>
@@ -20,6 +20,7 @@ type Editor =
   | { kind: 'gift'; gift: AdminGift | null }
   | { kind: 'currency'; currency: AdminCountryCurrency | null }
   | { kind: 'level'; level: FemaleLevel }
+  | { kind: 'task'; task: FemaleTask }
 
 /** Clés de app_config qui entrent dans le contrôle anti-perte. */
 const SAFETY_KEYS = new Set(['female_share_percentage', 'gift_female_share_percent', 'hasard_female_share_percentage', 'withdrawal_rate_usd'])
@@ -550,6 +551,108 @@ function LevelEditor({ level, levels, onDone, onClose }: { level: FemaleLevel; l
 }
 
 const LEVEL_LABELS = { min_weekly_credits: 'Dès (crédits / semaine)', max_price_per_minute: 'Prix maximum (tokens/min)' }
+
+/** Unité de l'objectif de chaque tâche. */
+const TASK_UNITS: Record<string, string> = {
+  daily_online: 'minutes en ligne',
+  daily_calls: 'appels',
+  daily_replies: 'réponses',
+  weekly_credits: 'crédits gagnés',
+}
+const TASK_LABELS = { target: 'Objectif', reward_credits: 'Récompense (crédits)', min_call_seconds: 'Durée min. d’un appel (s)', is_active: 'Active' }
+
+/**
+ * Modifier une tâche des femmes (table female_tasks) : objectif, récompense, durée minimale d'un appel, active ou non.
+ * Les mêmes règles que la base sont vérifiées dès la saisie ; la base les revérifie (admin_save_female_task).
+ */
+function TaskEditor({ task, onDone, onClose }: { task: FemaleTask; onDone: (m: string) => void; onClose: () => void }) {
+  const supabase = useMemo(() => createClient(), [])
+  const isCalls = task.task_key === 'daily_calls'
+  const [target, setTarget] = useState(String(task.target))
+  const [reward, setReward] = useState(String(task.reward_credits))
+  const [minCall, setMinCall] = useState(String(task.min_call_seconds ?? 60))
+  const [active, setActive] = useState(task.is_active)
+
+  const tg = parseNumberInput(target)
+  const rw = parseNumberInput(reward)
+  const mc = isCalls ? parseNumberInput(minCall) : null
+  const unchanged = tg === Number(task.target) && rw === Number(task.reward_credits) && active === task.is_active && (!isCalls || mc === Number(task.min_call_seconds))
+
+  const invalid = !Number.isInteger(tg) || tg < 1 || tg > 1_000_000_000
+    ? 'Objectif : nombre entier, au moins 1.'
+    : task.task_key === 'daily_online' && tg > 1440
+      ? 'Une journée compte 1 440 minutes au plus.'
+      : !Number.isInteger(rw) || rw < 1 || rw > 1_000_000
+        ? 'Récompense : nombre entier de crédits, au moins 1.'
+        : isCalls && (!Number.isInteger(mc) || (mc ?? 0) < 1 || (mc ?? 0) > 86400)
+          ? 'Durée minimale d’un appel : nombre entier de secondes, au moins 1.'
+          : null
+
+  const name = FEMALE_TASK_LABELS[task.task_key] ?? task.task_key
+  const before: { [key: string]: Json } = { target: Number(task.target), reward_credits: Number(task.reward_credits), is_active: task.is_active }
+  const after: { [key: string]: Json } = { target: tg, reward_credits: rw, is_active: active }
+  if (isCalls) {
+    before.min_call_seconds = task.min_call_seconds
+    after.min_call_seconds = mc
+  }
+
+  return (
+    <ConfirmDialog
+      title={`Modifier la tâche « ${name} »`}
+      confirmLabel="Enregistrer"
+      reason="required"
+      reasonPlaceholder="Motif de la modification (enregistré dans le Journal)"
+      valid={!invalid && !unchanged}
+      onConfirm={async (reason) => {
+        const { error } = await supabase.rpc('admin_save_female_task', {
+          p_task_key: task.task_key,
+          p_target: tg,
+          p_reward_credits: rw,
+          p_is_active: active,
+          p_min_call_seconds: isCalls ? mc : null,
+          p_reason: reason,
+        })
+        if (error) throw error
+        onDone(`Tâche « ${name} » enregistrée et inscrite au Journal.`)
+      }}
+      onClose={onClose}
+    >
+      <div className="space-y-3">
+        <p className="font-mono text-[11px] text-white/40">female_tasks · {task.task_key}</p>
+        <p className="text-xs text-white/55">
+          La nouvelle valeur s’applique tout de suite. Une tâche déjà réclamée aujourd’hui (ou cette semaine) reste réclamée.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <label className={LABEL}>
+            <span>Objectif ({TASK_UNITS[task.task_key] ?? 'nombre'})</span>
+            <input value={target} onChange={(e) => setTarget(e.target.value)} inputMode="numeric" className={INPUT} data-testid="task-target-input" autoFocus />
+          </label>
+          <label className={LABEL}>
+            <span>Récompense (crédits)</span>
+            <input value={reward} onChange={(e) => setReward(e.target.value)} inputMode="numeric" className={INPUT} data-testid="task-reward-input" />
+          </label>
+          {isCalls && (
+            <label className={LABEL}>
+              <span>Durée min. d’un appel (secondes)</span>
+              <input value={minCall} onChange={(e) => setMinCall(e.target.value)} inputMode="numeric" className={INPUT} data-testid="task-min-call-input" />
+            </label>
+          )}
+        </div>
+        <label className={CHECK}>
+          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} data-testid="task-active" />
+          Tâche active (visible par les femmes)
+        </label>
+        {invalid ? (
+          <p className="text-xs font-semibold text-amber-200" data-testid="change-invalid">{invalid}</p>
+        ) : unchanged ? (
+          <p className="text-xs text-white/55" data-testid="change-unchanged">Aucun changement par rapport à la valeur actuelle.</p>
+        ) : (
+          <ChangePreview preview={{ before, after }} labels={TASK_LABELS} />
+        )}
+      </div>
+    </ConfirmDialog>
+  )
+}
 const formatNumber = (n: number) => Number(n).toLocaleString('fr-FR')
 
 function Section({ title, description, action, children, testId }: { title: string; description?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; testId?: string }) {
@@ -583,6 +686,8 @@ export function AdminSettings() {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [levels, setLevels] = useState<FemaleLevel[] | null>(null)
   const [levelsError, setLevelsError] = useState<string | null>(null)
+  const [tasks, setTasks] = useState<FemaleTask[] | null>(null)
+  const [tasksError, setTasksError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [forbidden, setForbidden] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -594,7 +699,8 @@ export function AdminSettings() {
       Promise.all([
         supabase.rpc('admin_get_settings'),
         supabase.from('female_levels').select('level, min_weekly_credits, max_price_per_minute').order('level'),
-      ]).then(([{ data, error: rpcError }, levelsResult]) => {
+        supabase.from('female_tasks').select('task_key, period, target, reward_credits, min_call_seconds, is_active, sort_order').order('sort_order'),
+      ]).then(([{ data, error: rpcError }, levelsResult, tasksResult]) => {
         if (rpcError) {
           if (rpcError.message?.includes('KAREA_ADMIN_ONLY')) setForbidden(true)
           else setError(adminErrorMessage(rpcError))
@@ -608,6 +714,13 @@ export function AdminSettings() {
         } else {
           setLevels(levelsResult.data as FemaleLevel[])
           setLevelsError(null)
+        }
+        if (tasksResult.error) {
+          console.error('[réglages] Tâches des femmes indisponibles :', tasksResult.error)
+          setTasksError(adminErrorMessage(tasksResult.error))
+        } else {
+          setTasks(tasksResult.data as FemaleTask[])
+          setTasksError(null)
         }
         setIsLoading(false)
       }),
@@ -644,7 +757,7 @@ export function AdminSettings() {
 
   return (
     <div className="space-y-5" data-testid="admin-settings">
-      <PageHeader title="Réglages" subtitle="Valeurs lues par l’application dans app_config, female_levels, token_packs, gifts et country_currencies. Chaque modification demande un motif et va au Journal." />
+      <PageHeader title="Réglages" subtitle="Valeurs lues par l’application dans app_config, female_levels, female_tasks, token_packs, gifts et country_currencies. Chaque modification demande un motif et va au Journal." />
 
       <ErrorBox message={error} />
 
@@ -743,6 +856,59 @@ export function AdminSettings() {
                         <td className={`${TD} text-end`} data-testid="level-admin-price">{formatNumber(l.max_price_per_minute)} tokens/min</td>
                         <td className="py-2 text-end">
                           <EditButton onClick={() => setEditor({ kind: 'level', level: l })} testId={`edit-level-${l.level}`} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Section>
+
+          {/* Tâches des femmes */}
+          <Section
+            title="Tâches des femmes"
+            description="Tâches du jour (remises à zéro à minuit, heure de Kinshasa) et de la semaine (du lundi au dimanche). Réservées aux femmes vérifiées, une réclamation par jour ou par semaine. Les récompenses s’ajoutent à leurs crédits retirables, à part des gains d’appels (« Bonus tâches » dans Finances), et ne comptent pas pour les niveaux."
+            testId="settings-tasks"
+          >
+            {tasksError ? (
+              <ErrorBox message={tasksError} />
+            ) : !tasks || tasks.length === 0 ? (
+              <p className="text-xs text-white/50">Aucune tâche trouvée dans la table female_tasks.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px] text-left text-xs">
+                  <thead>
+                    <tr>
+                      <th className={TH}>Tâche</th>
+                      <th className={`${TH} text-end`}>Objectif</th>
+                      <th className={`${TH} text-end`}>Récompense</th>
+                      <th className={TH}>État</th>
+                      <th className={TH} />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05]">
+                    {tasks.map((task) => (
+                      <tr key={task.task_key} className={task.is_active ? '' : 'text-white/40'} data-testid={`task-admin-row-${task.task_key}`}>
+                        <td className={`${TD} font-bold`}>
+                          <span className="inline-flex items-center gap-1.5">
+                            <ClipboardList className="h-3.5 w-3.5 text-[#FF7AA8]" />
+                            {FEMALE_TASK_LABELS[task.task_key] ?? task.task_key}
+                          </span>
+                          <span className="block font-mono text-[10px] font-normal text-white/35">
+                            {task.task_key} · {task.period === 'week' ? 'chaque semaine' : 'chaque jour'}
+                          </span>
+                        </td>
+                        <td className={`${TD} text-end`} data-testid="task-admin-target">
+                          {formatNumber(task.target)} {TASK_UNITS[task.task_key] ?? ''}
+                          {task.task_key === 'daily_calls' && task.min_call_seconds !== null && (
+                            <span className="block text-[10px] text-white/45">d’au moins {formatNumber(task.min_call_seconds)} s</span>
+                          )}
+                        </td>
+                        <td className={`${TD} text-end`} data-testid="task-admin-reward">+{formatNumber(task.reward_credits)} crédits</td>
+                        <td className={TD}>{task.is_active ? <Badge tone="green">active</Badge> : <Badge tone="neutral">désactivée</Badge>}</td>
+                        <td className="py-2 text-end">
+                          <EditButton onClick={() => setEditor({ kind: 'task', task })} testId={`edit-task-${task.task_key}`} />
                         </td>
                       </tr>
                     ))}
@@ -902,6 +1068,7 @@ export function AdminSettings() {
       {editor?.kind === 'gift' && <GiftEditor gift={editor.gift} onDone={done} onClose={closeEditor} />}
       {editor?.kind === 'currency' && <CurrencyEditor currency={editor.currency} onDone={done} onClose={closeEditor} />}
       {editor?.kind === 'level' && <LevelEditor level={editor.level} levels={levels ?? []} onDone={done} onClose={closeEditor} />}
+      {editor?.kind === 'task' && <TaskEditor task={editor.task} onDone={done} onClose={closeEditor} />}
 
       <Toast message={toast} />
     </div>

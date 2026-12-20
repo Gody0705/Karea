@@ -23,3 +23,18 @@
 - Admin › Réglages : tableau « Niveaux des femmes » modifiable (motif obligatoire) ; le « 25 » a été retiré
   des « Tarifs fixés dans le code ». Un appel vers une femme qui a coupé ses appels affiche un message clair
   (`KAREA_CALLS_DISABLED`).
+
+## Tâches des femmes
+
+État (`supabase/sql/taches_femmes.sql`, exécuté en production le 2026-12-20) :
+
+- Les 4 tâches (en ligne, appels, réponses, crédits de la semaine), leur objectif et leur récompense sont dans la
+  table `female_tasks`, modifiable par `admin_save_female_task` (motif obligatoire, journal admin).
+- Progression calculée par le serveur : temps en ligne mesuré par le déclencheur `trg_track_female_online_time`
+  (battement de présence, trous de plus de 90 s ignorés), appels d'au moins `min_call_seconds`, réponses
+  (message juste après celui de l'homme), crédits de la semaine (même calcul que les niveaux).
+- Réclamation (`claim_my_female_task`, `claim_all_my_female_tasks`) : femmes vérifiées seulement, une fois par jour
+  ou par semaine. Les bonus vont sur `earned_tokens` et sont enregistrés dans `female_task_claims`, jamais dans
+  `transactions` : ils ne comptent ni pour les niveaux ni pour la tâche de la semaine.
+- Page `/taches` (affiche `get_my_female_tasks`), case « Tâches » du profil, Admin › Réglages « Tâches des femmes »,
+  Admin › Finances « Bonus tâches » (`admin_female_task_stats`).

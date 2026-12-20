@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import {
   AUTO_RESULT_LABELS,
   DETECTED_GENDER_LABELS,
+  FEMALE_TASK_LABELS,
   LOG_ACTION_LABELS,
   REPORT_DECISION_LABELS,
   REPORT_REASON_LABELS,
@@ -33,6 +34,7 @@ const WARNING = new Set([
   'save_gift',
   'save_currency',
   'update_female_level',
+  'update_female_task',
 ])
 
 /** Noms lisibles des champs modifiés dans les Réglages (packs, cadeaux, monnaies). */
@@ -52,6 +54,9 @@ const FIELD_LABELS: Record<string, string> = {
   rounding_step: 'arrondi',
   min_weekly_credits: 'dès (crédits / semaine)',
   max_price_per_minute: 'prix max. (tokens/min)',
+  target: 'objectif',
+  reward_credits: 'récompense (crédits)',
+  min_call_seconds: 'durée min. d’un appel (s)',
 }
 
 const show = (v: unknown) => (v === null || v === undefined ? '—' : typeof v === 'boolean' ? (v ? 'oui' : 'non') : typeof v === 'object' ? JSON.stringify(v) : String(v))
@@ -97,6 +102,11 @@ function summary(log: AdminLogRow): string | null {
       const change = diff(d.before, d.after)
       const adjusted = Number(d.prices_adjusted ?? 0)
       return `Niveau ${String(d.level ?? '?')}${change ? ` : ${change}` : ''}${adjusted > 0 ? ` · prix baissé pour ${formatNumber(adjusted)} femme(s)` : ''}`
+    }
+    case 'update_female_task': {
+      const change = diff(d.before, d.after)
+      const name = FEMALE_TASK_LABELS[String(d.task_key)] ?? String(d.task_key ?? '?')
+      return `Tâche « ${name} »${change ? ` : ${change}` : ''}`
     }
     case 'suspend_user':
       return d.days ? `${d.days === 1 ? '24 heures' : `${d.days} jours`}` : null

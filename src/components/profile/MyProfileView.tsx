@@ -63,6 +63,8 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
   const [counts, setCounts] = useState<{ fans: number; following: number } | null>(null)
   // Niveau des femmes, calculé par le serveur (case « Niveau » de la grille)
   const [femaleLevel, setFemaleLevel] = useState<number | null>(null)
+  // Tâches finies pas encore réclamées (case « Tâches »), calculées par le serveur
+  const [tasksToClaim, setTasksToClaim] = useState<number | null>(null)
   const [supportNumber, setSupportNumber] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -121,6 +123,14 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
             }
             setFemaleLevel(data.level)
             setProfile((prev) => (prev ? { ...prev, price_per_minute: data.price_per_minute } : prev))
+          })
+          void supabase.rpc('get_my_female_tasks').then(({ data, error }) => {
+            if (!isMounted) return
+            if (error || !data) {
+              console.error('[profil] Tâches indisponibles :', error)
+              return
+            }
+            setTasksToClaim(data.claimable_count)
           })
         }
         if (fans.error || following.error) console.error('[profil] Fans / Suivis indisponibles :', fans.error ?? following.error)
@@ -222,6 +232,8 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
           onCredits={() => router.push('/credits')}
           level={femaleLevel}
           onLevel={() => router.push('/niveau')}
+          tasksToClaim={tasksToClaim}
+          onTasks={() => router.push('/taches')}
           onChatSettings={() => router.push('/parametres-chat')}
           onInvite={() => void invite()}
           onToast={showToast}

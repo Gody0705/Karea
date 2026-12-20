@@ -32,6 +32,8 @@ export function WomanProfileHome({
   onCredits,
   level,
   onLevel,
+  tasksToClaim,
+  onTasks,
   onChatSettings,
   onInvite,
   onToast,
@@ -44,6 +46,9 @@ export function WomanProfileHome({
   /** Niveau calculé par le serveur ; null tant qu'il n'est pas chargé */
   level: number | null
   onLevel: () => void
+  /** Tâches finies pas encore réclamées ; null tant qu'elles ne sont pas chargées */
+  tasksToClaim: number | null
+  onTasks: () => void
   onChatSettings: () => void
   onInvite: () => void
   onToast: (message: string) => void
@@ -58,7 +63,14 @@ export function WomanProfileHome({
   const tokens = Math.floor(Number(profile.token_balance ?? 0))
 
   const tiles: Tile[] = [
-    { id: 'tasks', label: t('me.tasks'), icon: ClipboardList, tint: 'bg-amber-500/10 text-amber-600', soon: true },
+    {
+      id: 'tasks',
+      label: t('me.tasks'),
+      icon: ClipboardList,
+      tint: 'bg-amber-500/10 text-amber-600',
+      value: tasksToClaim ? t('me.tasksToClaim', { count: formatNumber(tasksToClaim) }) : undefined,
+      onClick: onTasks,
+    },
     {
       id: 'tokens',
       label: t('me.tokens'),

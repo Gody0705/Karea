@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Info, Loader2, RefreshCw } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { adminErrorMessage, formatDateTime, formatNumber, formatUsd, formatUsdRate } from '@/lib/admin/format'
-import type { AdminFinanceMarginPeriod, AdminFinanceStats } from '@/types/database'
+import type { AdminFemaleTaskStats, AdminFinanceMarginPeriod, AdminFinanceStats } from '@/types/database'
 import { CashAlert, CashTile } from './cash'
 import { DailyColumnChart } from './charts'
 import { BTN_GHOST, CARD, ErrorBox, PageHeader, StatTile, Toast } from './ui'
@@ -53,6 +53,8 @@ export function AdminFinances() {
   const supabase = useMemo(() => createClient(), [])
   const [days, setDays] = useState<Days>(30)
   const [stats, setStats] = useState<AdminFinanceStats | null>(null)
+  // Bonus tâches des femmes (taches_femmes.sql), enregistrés à part des transactions
+  const [taskStats, setTaskStats] = useState<AdminFemaleTaskStats | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [toast, setToast] = useState<string | null>(null)
@@ -60,14 +62,21 @@ export function AdminFinances() {
 
   const load = useCallback(
     () =>
-      supabase.rpc('admin_finance_stats', { p_days: days }).then(({ data, error: rpcError }) => {
-        if (rpcError) setError(adminErrorMessage(rpcError))
-        else {
-          setStats(data)
-          setError(null)
+      Promise.all([supabase.rpc('admin_finance_stats', { p_days: days }), supabase.rpc('admin_female_task_stats', { p_days: days })]).then(
+        ([{ data, error: rpcError }, tasksResult]) => {
+          if (rpcError) setError(adminErrorMessage(rpcError))
+          else {
+            setStats(data)
+            setError(null)
+          }
+          // Sans bloquer le reste de la page si les tâches ne répondent pas
+          if (tasksResult.error) {
+            console.error('[finances] Bonus tâches indisponibles :', tasksResult.error)
+            setTaskStats(null)
+          } else setTaskStats(tasksResult.data)
+          setIsLoading(false)
         }
-        setIsLoading(false)
-      }),
+      ),
     [supabase, days]
   )
 
@@ -273,6 +282,15 @@ export function AdminFinances() {
                   <StatTile label="Dépensés en déblocages" value={formatNumber(totals.spent_unlocks)} hint={`Depuis le début · ${formatNumber(period.spent_unlocks)} sur ${days} j`} />
                 )}
                 {Number(totals.bonus) > 0 && <StatTile label="Bonus quotidiens" value={formatNumber(totals.bonus)} hint={`${formatNumber(period.bonus)} sur ${days} j`} />}
+                {taskStats && (
+                  <div data-testid="finance-task-bonus">
+                    <StatTile
+                      label="Bonus tâches"
+                      value={formatNumber(taskStats.total_credits)}
+                      hint={`${formatNumber(taskStats.period_credits)} sur ${days} j · ${formatNumber(taskStats.period_claims)} réclamation(s) · ${formatNumber(taskStats.period_women)} femme(s). Ajoutés à leurs crédits retirables, à part des gains d’appels.`}
+                    />
+                  </div>
+                )}
                 {Number(circulation.other_balance) > 0 && (
                   <StatTile label="Comptes sans genre" value={formatNumber(circulation.other_balance)} hint="Solde de comptes sans genre renseigné" />
                 )}
