@@ -16,13 +16,12 @@ import {
   ShieldCheck,
   UserPlus,
   UserRound,
-  Wallet,
   X,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { BottomNav } from '@/components/navigation/BottomNav'
 import { CountryFlag } from '@/components/gallery/CountryFlag'
-import { VerifiedBadge } from '@/components/verification/VerifiedBadge'
+import { WomanProfileHome } from '@/components/profile/WomanProfileHome'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import type { MessageKey } from '@/lib/i18n/translate'
 import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
@@ -185,7 +184,6 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
   const country = countryCode ? countryName(countryCode, locale, (key) => t(key as MessageKey)) : null
   const formatNumber = (n: number) => new Intl.NumberFormat(locale).format(n)
   const tokenBalance = Math.floor(Number(profile.token_balance ?? 0))
-  const credits = Math.floor(Number(profile.earned_tokens ?? 0))
 
   const ROW = 'flex min-h-14 w-full items-center gap-4 px-4 py-2 text-start text-lg font-medium text-[var(--app-text-primary)] cursor-pointer touch-manipulation active:bg-[var(--app-surface-hover)] transition-colors'
   const ICON = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full'
@@ -200,123 +198,120 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
     >
       <h1 className="sr-only">{t('me.title')}</h1>
 
-      {/* Roue des réglages en haut à droite */}
-      <div className="flex justify-end px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <button
-          type="button"
-          onClick={() => router.push('/settings')}
-          aria-label={t('me.settings')}
-          className="flex h-12 w-12 items-center justify-center rounded-full text-[var(--app-text-primary)] cursor-pointer touch-manipulation"
-          data-testid="profile-settings"
-        >
-          <Settings aria-hidden="true" className="h-7 w-7" strokeWidth={1.5} />
-        </button>
-      </div>
-
-      {/* En haut : photo ronde (crayon → modifier), prénom, identifiant court, drapeau + pays */}
-      <section className="flex flex-col items-center px-6 text-center">
-        <button
-          type="button"
-          onClick={() => router.push('/profile/edit')}
-          aria-label={t('me.edit')}
-          className="relative h-28 w-28 shrink-0 cursor-pointer touch-manipulation"
-          data-testid="profile-edit"
-        >
-          <span className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-[var(--app-surface-subtle)]">
-            {profile.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" data-testid="profile-avatar" />
-            ) : (
-              <UserRound aria-hidden="true" className="h-14 w-14 text-[var(--app-text-muted)]" strokeWidth={1.5} />
-            )}
-          </span>
-          <span
-            aria-hidden="true"
-            className="absolute -bottom-1 -end-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-[var(--app-surface)] bg-[#FE2B72] text-white shadow-md"
+      {isFemale ? (
+        // Femmes : photo + prénom et âge + pays + « Vérifiée », carte des crédits, grille de 6 cases
+        <WomanProfileHome
+          profile={profile}
+          counts={counts}
+          onEdit={() => router.push('/profile/edit')}
+          onSettings={() => router.push('/settings')}
+          onCredits={() => router.push('/credits')}
+          onInvite={() => void invite()}
+          onToast={showToast}
+        />
+      ) : (
+        <>
+        {/* Roue des réglages en haut à droite */}
+        <div className="flex justify-end px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+          <button
+            type="button"
+            onClick={() => router.push('/settings')}
+            aria-label={t('me.settings')}
+            className="flex h-12 w-12 items-center justify-center rounded-full text-[var(--app-text-primary)] cursor-pointer touch-manipulation"
+            data-testid="profile-settings"
           >
-            <Pencil className="h-4 w-4" strokeWidth={2.5} />
-          </span>
-        </button>
+            <Settings aria-hidden="true" className="h-7 w-7" strokeWidth={1.5} />
+          </button>
+        </div>
 
-        <h2 className="mt-4 flex max-w-full items-center gap-1.5 text-2xl font-bold" data-testid="profile-name">
-          <span className="truncate">{displayName}</span>
-          {isFemale && profile.is_verified && <VerifiedBadge variant="icon" className="h-6 w-6 shrink-0" />}
-        </h2>
-        <p className="mt-1 font-mono text-sm text-[var(--app-text-muted)]" data-testid="profile-id">
-          {t('me.id', { id: shortId })}
-        </p>
-        {countryCode && country && (
-          <p className="mt-2 flex items-center gap-2 text-base text-[var(--app-text-primary)]" data-testid="profile-country">
-            <CountryFlag code={countryCode} round className="h-5 w-5" />
-            <span>{country}</span>
+        {/* En haut : photo ronde (crayon → modifier), prénom, identifiant court, drapeau + pays */}
+        <section className="flex flex-col items-center px-6 text-center">
+          <button
+            type="button"
+            onClick={() => router.push('/profile/edit')}
+            aria-label={t('me.edit')}
+            className="relative h-28 w-28 shrink-0 cursor-pointer touch-manipulation"
+            data-testid="profile-edit"
+          >
+            <span className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-[var(--app-surface-subtle)]">
+              {profile.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" data-testid="profile-avatar" />
+              ) : (
+                <UserRound aria-hidden="true" className="h-14 w-14 text-[var(--app-text-muted)]" strokeWidth={1.5} />
+              )}
+            </span>
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-1 -end-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-[var(--app-surface)] bg-[#FE2B72] text-white shadow-md"
+            >
+              <Pencil className="h-4 w-4" strokeWidth={2.5} />
+            </span>
+          </button>
+
+          <h2 className="mt-4 flex max-w-full items-center gap-1.5 text-2xl font-bold" data-testid="profile-name">
+            <span className="truncate">{displayName}</span>
+          </h2>
+          <p className="mt-1 font-mono text-sm text-[var(--app-text-muted)]" data-testid="profile-id">
+            {t('me.id', { id: shortId })}
           </p>
-        )}
+          {countryCode && country && (
+            <p className="mt-2 flex items-center gap-2 text-base text-[var(--app-text-primary)]" data-testid="profile-country">
+              <CountryFlag code={countryCode} round className="h-5 w-5" />
+              <span>{country}</span>
+            </p>
+          )}
 
-        {/* Deux chiffres : Fans et Suivis */}
-        <dl className="mt-6 grid w-full max-w-xs grid-cols-2" data-testid="profile-counts">
-          {(
-            [
-              ['fans', 'me.fans', counts?.fans],
-              ['following', 'me.following', counts?.following],
-            ] as const
-          ).map(([id, label, value]) => (
-            <div key={id} className="flex flex-col-reverse items-center gap-0.5" data-testid={`profile-${id}`}>
-              <dt className="text-sm text-[var(--app-text-muted)]">{t(label)}</dt>
-              <dd className="text-2xl font-bold">{value === undefined ? '–' : formatNumber(value)}</dd>
+          {/* Deux chiffres : Fans et Suivis */}
+          <dl className="mt-6 grid w-full max-w-xs grid-cols-2" data-testid="profile-counts">
+            {(
+              [
+                ['fans', 'me.fans', counts?.fans],
+                ['following', 'me.following', counts?.following],
+              ] as const
+            ).map(([id, label, value]) => (
+              <div key={id} className="flex flex-col-reverse items-center gap-0.5" data-testid={`profile-${id}`}>
+                <dt className="text-sm text-[var(--app-text-muted)]">{t(label)}</dt>
+                <dd className="text-2xl font-bold">{value === undefined ? '–' : formatNumber(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Carte Tokens (boutique) */}
+        <section className="mt-6 grid gap-3 px-4 grid-cols-1">
+          {isMan ? (
+            <button
+              type="button"
+              onClick={() => router.push('/recharge')}
+              className={`${CARD} cursor-pointer touch-manipulation active:scale-[0.98] transition-transform`}
+              data-testid="profile-tokens"
+            >
+              <span className="flex w-full items-center gap-2 text-base font-medium text-[var(--app-text-muted)]">
+                <Coins aria-hidden="true" className="h-5 w-5 text-amber-500" />
+                {t('me.tokens')}
+                {chevron}
+              </span>
+              <span className="text-3xl font-bold text-[var(--app-text-primary)]" data-testid="profile-tokens-value">
+                {formatNumber(tokenBalance)}
+              </span>
+            </button>
+          ) : (
+            <div className={CARD} data-testid="profile-tokens">
+              <span className="flex items-center gap-2 text-base font-medium text-[var(--app-text-muted)]">
+                <Coins aria-hidden="true" className="h-5 w-5 text-amber-500" />
+                {t('me.tokens')}
+              </span>
+              <span className="text-3xl font-bold text-[var(--app-text-primary)]" data-testid="profile-tokens-value">
+                {formatNumber(tokenBalance)}
+              </span>
             </div>
-          ))}
-        </dl>
-      </section>
+          )}
+        </section>
+        </>
+      )}
 
-      {/* Deux cartes : Tokens (boutique, hommes) et Crédits (gains des femmes → retrait) */}
-      <section className={`mt-6 grid gap-3 px-4 ${isFemale ? 'grid-cols-2' : 'grid-cols-1'}`}>
-        {isMan ? (
-          <button
-            type="button"
-            onClick={() => router.push('/recharge')}
-            className={`${CARD} cursor-pointer touch-manipulation active:scale-[0.98] transition-transform`}
-            data-testid="profile-tokens"
-          >
-            <span className="flex w-full items-center gap-2 text-base font-medium text-[var(--app-text-muted)]">
-              <Coins aria-hidden="true" className="h-5 w-5 text-amber-500" />
-              {t('me.tokens')}
-              {chevron}
-            </span>
-            <span className="text-3xl font-bold text-[var(--app-text-primary)]" data-testid="profile-tokens-value">
-              {formatNumber(tokenBalance)}
-            </span>
-          </button>
-        ) : (
-          <div className={CARD} data-testid="profile-tokens">
-            <span className="flex items-center gap-2 text-base font-medium text-[var(--app-text-muted)]">
-              <Coins aria-hidden="true" className="h-5 w-5 text-amber-500" />
-              {t('me.tokens')}
-            </span>
-            <span className="text-3xl font-bold text-[var(--app-text-primary)]" data-testid="profile-tokens-value">
-              {formatNumber(tokenBalance)}
-            </span>
-          </div>
-        )}
-        {isFemale && (
-          <button
-            type="button"
-            onClick={() => router.push('/retrait')}
-            className={`${CARD} cursor-pointer touch-manipulation active:scale-[0.98] transition-transform`}
-            data-testid="profile-credits"
-          >
-            <span className="flex w-full items-center gap-2 text-base font-medium text-[var(--app-text-muted)]">
-              <Wallet aria-hidden="true" className="h-5 w-5 text-emerald-500" />
-              {t('me.credits')}
-              {chevron}
-            </span>
-            <span className="text-3xl font-bold text-[var(--app-text-primary)]" data-testid="profile-credits-value">
-              {formatNumber(credits)}
-            </span>
-          </button>
-        )}
-      </section>
-
-      {/* Liste courte : une icône + un mot */}
+      {/* Liste courte : une icône + un mot (pour les femmes, « Inviter » est dans la grille) */}
       <nav aria-label={t('me.title')} className="mt-6 px-4">
         <ul className="divide-y divide-[var(--app-border-subtle)] overflow-hidden rounded-2xl bg-[var(--app-surface-subtle)]" data-testid="profile-list">
           {isMan && (
@@ -330,15 +325,17 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
               </button>
             </li>
           )}
-          <li>
-            <button type="button" onClick={() => void invite()} className={ROW} data-testid="profile-invite">
-              <span className={`${ICON} bg-sky-500/10 text-sky-600`}>
-                <UserPlus aria-hidden="true" className="h-5 w-5" />
-              </span>
-              {t('me.invite')}
-              {chevron}
-            </button>
-          </li>
+          {!isFemale && (
+            <li>
+              <button type="button" onClick={() => void invite()} className={ROW} data-testid="profile-invite">
+                <span className={`${ICON} bg-sky-500/10 text-sky-600`}>
+                  <UserPlus aria-hidden="true" className="h-5 w-5" />
+                </span>
+                {t('me.invite')}
+                {chevron}
+              </button>
+            </li>
+          )}
           {install.visible && install.mode !== 'installed' && (
             <li>
               <button
