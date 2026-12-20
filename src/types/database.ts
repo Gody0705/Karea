@@ -591,6 +591,25 @@ export interface Database {
         }
         Relationships: []
       }
+      rating_badges: {
+        // Badges positifs de la notation (notation_femmes.sql), modifiables par admin_save_rating_badge uniquement
+        Row: {
+          badge_key: string
+          emoji: string | null
+          labels: RatingBadgeLabels
+          is_active: boolean
+          sort_order: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          [_ in never]: never
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
       member_app_languages: {
         Row: {
           user_id: string
@@ -1045,6 +1064,49 @@ export interface Database {
       admin_female_task_stats: {
         Args: { p_days?: number }
         Returns: AdminFemaleTaskStats
+      }
+      get_call_rating_form: {
+        /** Fenêtre de notation après un appel (hommes) : le serveur dit si cet appel peut être noté */
+        Args: { p_session_id: string }
+        Returns: CallRatingForm
+      }
+      rate_call: {
+        /** Une seule note par appel, jamais modifiable ; 3 badges au plus */
+        Args: {
+          p_session_id: string
+          p_video: number
+          p_messages: number
+          p_behavior: number
+          p_charm: number
+          p_profile: number
+          p_badges?: string[]
+        }
+        Returns: { ok: boolean; rating_id: string }
+      }
+      get_my_rating: {
+        Args: Record<PropertyKey, never>
+        Returns: MyRating
+      }
+      get_profile_top_badges: {
+        /** Liste vide avant le nombre minimal de notes */
+        Args: { p_user_id: string }
+        Returns: RatingBadgeCount[]
+      }
+      admin_get_user_ratings: {
+        Args: { p_user_id: string; p_limit?: number }
+        Returns: AdminUserRatings
+      }
+      admin_save_rating_badge: {
+        /** p_badge_key null = nouveau badge ; motif obligatoire */
+        Args: {
+          p_badge_key: string | null
+          p_labels: RatingBadgeLabels
+          p_emoji: string | null
+          p_is_active: boolean
+          p_sort_order: number
+          p_reason?: string | null
+        }
+        Returns: RatingBadge & { created: boolean }
       }
     }
     Enums: {
@@ -1709,6 +1771,73 @@ export interface AdminFemaleTaskStats {
   period_claims: number
   period_women: number
   by_task: { task_key: FemaleTaskKey; total_credits: number; period_credits: number; period_claims: number }[]
+}
+
+/** Nom d'un badge dans chaque langue ; le français est toujours présent. */
+export type RatingBadgeLabels = { fr: string } & Partial<Record<'en' | 'ar' | 'es' | 'mg' | 'pt' | 'sw', string>>
+
+/** Un badge de notation (table rating_badges). */
+export interface RatingBadge {
+  badge_key: string
+  emoji: string | null
+  labels: RatingBadgeLabels
+  is_active: boolean
+  sort_order: number
+}
+
+/** Un badge et le nombre de fois où il a été reçu. */
+export interface RatingBadgeCount {
+  badge_key: string
+  emoji: string | null
+  labels: RatingBadgeLabels
+  count: number
+}
+
+/** Les cinq points notés de 1 à 5 étoiles. */
+export type RatingCriterion = 'video' | 'messages' | 'behavior' | 'charm' | 'profile'
+
+/** Moyennes calculées par le serveur (arrondies à une décimale). */
+export interface RatingSummary {
+  count: number
+  average: number | null
+  criteria: Record<RatingCriterion, number | null>
+  /** Les plus reçus d'abord */
+  badges: RatingBadgeCount[]
+}
+
+/** Fenêtre de notation (get_call_rating_form). */
+export type CallRatingForm =
+  | { eligible: false; reason: 'men_only' | 'not_found' | 'not_ended' | 'too_short' | 'already_rated' }
+  | {
+      eligible: true
+      session_id: string
+      woman: { id: string; first_name: string | null; avatar_url: string | null }
+      max_badges: number
+      badges: Omit<RatingBadge, 'is_active' | 'sort_order'>[]
+    }
+
+/** Page Notation de la femme (get_my_rating) : rien avant min_count notes. */
+export type MyRating = { enough: false; min_count: number } | ({ enough: true; min_count: number } & RatingSummary)
+
+/** Une note vue par l'équipe (fiche d'une femme). */
+export interface AdminRatingEntry extends Record<RatingCriterion, number> {
+  id: string
+  created_at: string
+  session_id: string
+  call_type: 'direct' | 'random' | null
+  duration_seconds: number | null
+  rater_id: string
+  rater_name: string | null
+  rater_avatar_url: string | null
+  average: number
+  badges: string[]
+}
+
+/** Admin › fiche d'une femme (admin_get_user_ratings). */
+export interface AdminUserRatings extends RatingSummary {
+  min_count: number
+  enough: boolean
+  recent: AdminRatingEntry[]
 }
 
 export interface WithdrawalRequestResult {

@@ -71,6 +71,7 @@ import {
   VerificationBadge,
   isValidSuspensionDays,
 } from './ui'
+import { AdminUserRatings } from './AdminUserRatings'
 
 type Photo = Detail['photos'][number]
 type Dialog =
@@ -705,6 +706,9 @@ export function AdminUserDetail({ userId }: { userId: string }) {
             )}
           </Section>
         )}
+
+        {/* Notation (femmes) : moyenne, badges, notes récentes */}
+        {isFemale && <AdminUserRatings userId={userId} />}
 
         {/* Appels */}
         <Section title="Historique des appels" icon={PhoneCall} count={detail.calls.length}>

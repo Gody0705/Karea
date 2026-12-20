@@ -65,6 +65,8 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
   const [femaleLevel, setFemaleLevel] = useState<number | null>(null)
   // Tâches finies pas encore réclamées (case « Tâches »), calculées par le serveur
   const [tasksToClaim, setTasksToClaim] = useState<number | null>(null)
+  // Note moyenne (case « Notation ») : null avant le nombre minimal de notes
+  const [ratingAverage, setRatingAverage] = useState<number | null>(null)
   const [supportNumber, setSupportNumber] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -131,6 +133,14 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
               return
             }
             setTasksToClaim(data.claimable_count)
+          })
+          void supabase.rpc('get_my_rating').then(({ data, error }) => {
+            if (!isMounted) return
+            if (error || !data) {
+              console.error('[profil] Notation indisponible :', error)
+              return
+            }
+            setRatingAverage(data.enough ? data.average : null)
           })
         }
         if (fans.error || following.error) console.error('[profil] Fans / Suivis indisponibles :', fans.error ?? following.error)
@@ -234,6 +244,8 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
           onLevel={() => router.push('/niveau')}
           tasksToClaim={tasksToClaim}
           onTasks={() => router.push('/taches')}
+          ratingAverage={ratingAverage}
+          onRating={() => router.push('/notation')}
           onChatSettings={() => router.push('/parametres-chat')}
           onInvite={() => void invite()}
           onToast={showToast}

@@ -38,3 +38,19 @@
   `transactions` : ils ne comptent ni pour les niveaux ni pour la tâche de la semaine.
 - Page `/taches` (affiche `get_my_female_tasks`), case « Tâches » du profil, Admin › Réglages « Tâches des femmes »,
   Admin › Finances « Bonus tâches » (`admin_female_task_stats`).
+
+## Notation des femmes
+
+État (`supabase/sql/notation_femmes.sql`, exécuté en production le 2026-12-20) :
+
+- Après un appel vidéo, l'homme note la femme de 1 à 5 étoiles sur 5 points (Vidéo, Messages, Comportement, Charme,
+  Profil) et peut ajouter jusqu'à 3 badges positifs, ou passer. Une note par appel (`call_ratings`), jamais modifiable.
+- Le serveur décide si un appel peut être noté (`get_call_rating_form`, `rate_call`) : homme qui a eu l'appel, appel
+  terminé, d'au moins `rating_min_call_seconds` (même calcul de durée que les tâches), pas déjà noté.
+- Badges dans la table `rating_badges` (noms en 7 langues), modifiables par `admin_save_rating_badge` (motif obligatoire,
+  journal) ; jamais supprimés, seulement désactivés.
+- Rien n'est montré (ni moyenne, ni badges, ni nombre de notes) avant `rating_min_count` notes. La femme ne voit jamais
+  qui a noté : seule l'équipe lit `call_ratings`.
+- Fenêtre `CallRatingPrompt` (montée dans `MainAppShell`, écoute `karea:call-ended`), page `/notation` (`get_my_rating`),
+  case « Notation » du profil, 3 badges sur le profil public (`get_profile_top_badges`), section « Notation » de la fiche
+  admin (`admin_get_user_ratings`), Admin › Réglages « Notation des femmes » et « Badges de notation ».

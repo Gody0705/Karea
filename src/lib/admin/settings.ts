@@ -1,6 +1,6 @@
 /** Réglages de l'admin : libellés lisibles des clés de app_config et tarifs encore écrits dans le code. */
 
-export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'verification' | 'moderation' | 'bonus' | 'other'
+export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'verification' | 'moderation' | 'rating' | 'bonus' | 'other'
 
 export interface ConfigMeta {
   label: string
@@ -27,6 +27,7 @@ export const CONFIG_GROUPS: { key: ConfigGroup; title: string; description?: str
     description: 'Amazon Rekognition compare le selfie à la photo de profil. Les cas douteux restent dans Vérifications pour une décision manuelle.',
   },
   { key: 'moderation', title: 'Modération' },
+  { key: 'rating', title: 'Notation des femmes', description: 'Lus par le serveur à chaque note et à chaque affichage. Les badges se modifient dans le tableau « Badges de notation » plus bas.' },
   { key: 'bonus', title: 'Bonus quotidien' },
   { key: 'other', title: 'Autres réglages' },
 ]
@@ -52,6 +53,15 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
   auto_verification_max_attempts: { label: 'Tentatives automatiques par 24 heures', group: 'verification', unit: 'tentatives', min: 1, max: 20, integer: true, hint: 'Par femme. Au-delà, la demande passe en vérification manuelle.' },
   report_review_threshold: { label: 'Seuil « À étudier »', group: 'moderation', unit: 'personnes', hint: 'Nombre de personnes différentes qui signalent un membre (signalements rejetés exclus).' },
   message_retention_days: { label: 'Conservation des messages', group: 'moderation', unit: 'jours', hint: 'Les conversations signalées sont gardées jusqu’au traitement.' },
+  rating_min_count: {
+    label: 'Notes avant d’afficher la note',
+    group: 'rating',
+    unit: 'notes',
+    min: 1,
+    integer: true,
+    hint: 'En dessous, ni la femme ni son profil public ne montrent la note ou les badges (elle ne peut pas deviner qui a noté).',
+  },
+  rating_min_call_seconds: { label: 'Durée minimale d’un appel pour noter', group: 'rating', unit: 'secondes', min: 1, integer: true, hint: 'Un appel plus court ne peut pas être noté.' },
   message_translation_enabled: {
     label: 'Traduction automatique des messages (DeepL)',
     group: 'other',

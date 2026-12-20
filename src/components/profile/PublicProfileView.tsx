@@ -34,7 +34,8 @@ import { calculateAge } from '@/lib/utils/age'
 import { getLocalizedCountry } from '@/lib/utils/country'
 import { getInterestEmoji, getProfileInterests } from '@/lib/profile/interests'
 import { discoverCallHref, isProfileId, openedFromDiscover } from '@/lib/profile/navigation'
-import type { Profile } from '@/types/database'
+import { badgeLabel } from '@/lib/ratings'
+import type { Profile, RatingBadgeCount } from '@/types/database'
 
 type LoadState = 'loading' | 'ready' | 'notFound'
 
@@ -62,6 +63,8 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
   const followFailedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [viewerIndex, setViewerIndex] = useState<number | null>(null)
   const [isReportOpen, setIsReportOpen] = useState(false)
+  // Badges les plus reçus (calculés par le serveur)
+  const [topBadges, setTopBadges] = useState<RatingBadgeCount[]>([])
 
   // 1. Chargement : moi, le profil consulté, ses photos et l'abonnement
   useEffect(() => {
@@ -111,6 +114,16 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
       fetchGalleryPhotos(supabase, profileId)
         .then((list) => !cancelled && setPhotos(list))
         .catch((err) => console.error('[profil] Galerie indisponible :', err))
+
+      // Femme : ses 3 badges les plus reçus (liste vide tant qu'elle n'a pas assez de notes)
+      setTopBadges([])
+      if (target.data.gender === 'female') {
+        void supabase.rpc('get_profile_top_badges', { p_user_id: profileId }).then(({ data, error }) => {
+          if (cancelled) return
+          if (error) console.error('[profil] Badges indisponibles :', error)
+          else setTopBadges(Array.isArray(data) ? data : [])
+        })
+      }
     }
 
     load().catch((err) => {
@@ -380,6 +393,26 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
               )
             )}
           </div>
+        )}
+
+        {isFemale && topBadges.length > 0 && (
+          <section className="space-y-2">
+            <h2 className="text-xs uppercase tracking-wider font-bold text-[var(--app-text-muted)] px-1 rtl:tracking-normal">
+              {t('profileView.topBadges')}
+            </h2>
+            <ul className="flex flex-wrap gap-2" data-testid="profile-top-badges">
+              {topBadges.map((badge) => (
+                <li
+                  key={badge.badge_key}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--app-text-primary)]"
+                  data-testid={`profile-top-badge-${badge.badge_key}`}
+                >
+                  {badge.emoji && <span aria-hidden="true">{badge.emoji}</span>}
+                  {t('rating.badgeTimes', { name: badgeLabel(badge.labels, locale), count: new Intl.NumberFormat(locale).format(badge.count) })}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         <section className="space-y-2">

@@ -5,6 +5,7 @@ import { CountryFlag } from '@/components/gallery/CountryFlag'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { BRAND_GRADIENT } from '@/components/brand/styles'
 import type { MessageKey } from '@/lib/i18n/translate'
+import { formatAverage } from '@/lib/ratings'
 import { calculateAge } from '@/lib/utils/age'
 import { countryName, toCountryCode } from '@/lib/utils/country'
 import type { Profile } from '@/types/database'
@@ -34,6 +35,8 @@ export function WomanProfileHome({
   onLevel,
   tasksToClaim,
   onTasks,
+  ratingAverage,
+  onRating,
   onChatSettings,
   onInvite,
   onToast,
@@ -49,6 +52,9 @@ export function WomanProfileHome({
   /** Tâches finies pas encore réclamées ; null tant qu'elles ne sont pas chargées */
   tasksToClaim: number | null
   onTasks: () => void
+  /** Note moyenne calculée par le serveur ; null avant le nombre minimal de notes */
+  ratingAverage: number | null
+  onRating: () => void
   onChatSettings: () => void
   onInvite: () => void
   onToast: (message: string) => void
@@ -95,7 +101,14 @@ export function WomanProfileHome({
       value: level !== null ? formatNumber(level) : undefined,
       onClick: onLevel,
     },
-    { id: 'rating', label: t('me.rating'), icon: Star, tint: 'bg-orange-500/10 text-orange-500', soon: true },
+    {
+      id: 'rating',
+      label: t('me.rating'),
+      icon: Star,
+      tint: 'bg-orange-500/10 text-orange-500',
+      value: ratingAverage !== null ? t('me.ratingValue', { average: formatAverage(ratingAverage, locale) }) : undefined,
+      onClick: onRating,
+    },
     { id: 'invite', label: t('me.invite'), icon: UserPlus, tint: 'bg-emerald-500/10 text-emerald-600', onClick: onInvite },
   ]
 

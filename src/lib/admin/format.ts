@@ -118,6 +118,7 @@ export const LOG_ACTION_LABELS: Record<string, string> = {
   withdrawal_rejected: 'Retrait refusé (tokens rendus)',
   update_female_level: 'Niveau des femmes modifié',
   update_female_task: 'Tâche des femmes modifiée',
+  save_rating_badge: 'Badge de notation enregistré',
 }
 
 /** Noms des tâches des femmes (table female_tasks), tels qu'affichés à l'admin */
@@ -126,6 +127,15 @@ export const FEMALE_TASK_LABELS: Record<string, string> = {
   daily_calls: 'Appels vidéo',
   daily_replies: 'Répondre aux messages',
   weekly_credits: 'Crédits de la semaine',
+}
+
+/** Les cinq points de la notation des femmes, tels qu'affichés à l'admin */
+export const RATING_CRITERIA_LABELS: Record<'video' | 'messages' | 'behavior' | 'charm' | 'profile', string> = {
+  video: 'Vidéo',
+  messages: 'Messages',
+  behavior: 'Comportement',
+  charm: 'Charme',
+  profile: 'Profil',
 }
 
 /** Résultat d'une analyse automatique de selfie (Amazon Rekognition), tel qu'affiché à l'admin */
@@ -213,6 +223,8 @@ export function adminErrorMessage(error: unknown): string {
     ['KAREA_INVALID_SETTING', 'Valeur invalide.'],
     ['KAREA_LEVEL_NOT_FOUND', 'Ce niveau n’existe plus.'],
     ['KAREA_TASK_NOT_FOUND', 'Cette tâche n’existe plus.'],
+    ['KAREA_BADGE_NOT_FOUND', 'Ce badge n’existe plus.'],
+    ['KAREA_BADGE_DUPLICATE', 'Un badge porte déjà ce nom en français.'],
     ['KAREA_WITHDRAWAL_NOT_FOUND', 'Cette demande de retrait n’existe plus.'],
     ['KAREA_WITHDRAWAL_ALREADY_PROCESSED', 'Cette demande de retrait a déjà été traitée.'],
     ['KAREA_NOTE_TOO_LONG', 'Message trop long (500 caractères au plus).'],

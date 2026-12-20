@@ -35,6 +35,7 @@ const WARNING = new Set([
   'save_currency',
   'update_female_level',
   'update_female_task',
+  'save_rating_badge',
 ])
 
 /** Noms lisibles des champs modifiés dans les Réglages (packs, cadeaux, monnaies). */
@@ -107,6 +108,25 @@ function summary(log: AdminLogRow): string | null {
       const change = diff(d.before, d.after)
       const name = FEMALE_TASK_LABELS[String(d.task_key)] ?? String(d.task_key ?? '?')
       return `Tâche « ${name} »${change ? ` : ${change}` : ''}`
+    }
+    case 'save_rating_badge': {
+      // Les noms dans les autres langues sont résumés en « traductions modifiées »
+      const withoutLabels = (v: unknown) => {
+        if (!v) return v
+        const copy = { ...(v as Record<string, unknown>) }
+        delete copy.labels
+        return copy
+      }
+      const otherLabels = (v: unknown) => {
+        const labels = { ...(((v as Record<string, unknown> | null)?.labels ?? {}) as Record<string, unknown>) }
+        delete labels.fr
+        return JSON.stringify(Object.entries(labels).sort())
+      }
+      const after = (d.after ?? {}) as Record<string, unknown>
+      const parts = [diff(withoutLabels(d.before), withoutLabels(d.after)), d.before && otherLabels(d.before) !== otherLabels(d.after) ? 'traductions modifiées' : null]
+        .filter(Boolean)
+        .join(', ')
+      return `Badge « ${String(after.name ?? d.key ?? '?')} » ${d.created ? 'créé' : 'modifié'}${parts ? ` : ${parts}` : ''}`
     }
     case 'suspend_user':
       return d.days ? `${d.days === 1 ? '24 heures' : `${d.days} jours`}` : null

@@ -6,7 +6,19 @@ import type { PostgrestError } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { FEMALE_TASK_LABELS, adminErrorMessage, formatDateTime, formatUsd, formatUsdRate } from '@/lib/admin/format'
 import { CONFIG_GROUPS, HARDCODED_PRICES, configMeta, parseNumberInput } from '@/lib/admin/settings'
-import type { AdminCountryCurrency, AdminGift, AdminSettingChange, AdminSettings as Settings, AdminTokenPack, FemaleLevel, FemaleTask, Json, PricingSafety } from '@/types/database'
+import type {
+  AdminCountryCurrency,
+  AdminGift,
+  AdminSettingChange,
+  AdminSettings as Settings,
+  AdminTokenPack,
+  FemaleLevel,
+  FemaleTask,
+  Json,
+  PricingSafety,
+  RatingBadge,
+  RatingBadgeLabels,
+} from '@/types/database'
 import { BTN_GHOST, Badge, CARD, ConfirmDialog, ErrorBox, INPUT, PageHeader, Toast } from './ui'
 
 type Client = ReturnType<typeof createClient>
@@ -21,6 +33,7 @@ type Editor =
   | { kind: 'currency'; currency: AdminCountryCurrency | null }
   | { kind: 'level'; level: FemaleLevel }
   | { kind: 'task'; task: FemaleTask }
+  | { kind: 'badge'; badge: RatingBadge | null }
 
 /** Clés de app_config qui entrent dans le contrôle anti-perte. */
 const SAFETY_KEYS = new Set(['female_share_percentage', 'gift_female_share_percent', 'hasard_female_share_percentage', 'withdrawal_rate_usd'])
@@ -653,6 +666,133 @@ function TaskEditor({ task, onDone, onClose }: { task: FemaleTask; onDone: (m: s
     </ConfirmDialog>
   )
 }
+/** Langues des noms de badges (le français est obligatoire, les autres reprennent le français si vides). */
+const BADGE_LANGS: { code: keyof RatingBadgeLabels; label: string }[] = [
+  { code: 'fr', label: 'Français (obligatoire)' },
+  { code: 'en', label: 'Anglais' },
+  { code: 'ar', label: 'Arabe' },
+  { code: 'es', label: 'Espagnol' },
+  { code: 'mg', label: 'Malgache' },
+  { code: 'pt', label: 'Portugais' },
+  { code: 'sw', label: 'Swahili' },
+]
+const BADGE_LABELS: Record<string, string> = {
+  name: 'Nom (français)',
+  emoji: 'Emoji',
+  sort_order: 'Ordre',
+  is_active: 'Actif',
+  label_en: 'Anglais',
+  label_ar: 'Arabe',
+  label_es: 'Espagnol',
+  label_mg: 'Malgache',
+  label_pt: 'Portugais',
+  label_sw: 'Swahili',
+}
+
+/**
+ * Créer ou modifier un badge de notation (table rating_badges) : nom dans les 7 langues, emoji, ordre, actif.
+ * Un badge ne se supprime pas : on le désactive (les badges déjà reçus restent comptés).
+ */
+function BadgeEditor({ badge, nextOrder, onDone, onClose }: { badge: RatingBadge | null; nextOrder: number; onDone: (m: string) => void; onClose: () => void }) {
+  const supabase = useMemo(() => createClient(), [])
+  const [labels, setLabels] = useState<Record<string, string>>(() => Object.fromEntries(BADGE_LANGS.map(({ code }) => [code, badge?.labels[code] ?? ''])))
+  const [emoji, setEmoji] = useState(badge?.emoji ?? '')
+  const [order, setOrder] = useState(String(badge?.sort_order ?? nextOrder))
+  const [active, setActive] = useState(badge?.is_active ?? true)
+
+  const clean = Object.fromEntries(BADGE_LANGS.map(({ code }) => [code, (labels[code] ?? '').trim()]))
+  const so = parseNumberInput(order)
+  const em = emoji.trim()
+  const describe = (l: Record<string, string>, e: string, s: number, a: boolean): { [key: string]: Json } => ({
+    name: l.fr ?? '',
+    emoji: e || null,
+    sort_order: s,
+    is_active: a,
+    ...Object.fromEntries(BADGE_LANGS.filter(({ code }) => code !== 'fr').map(({ code }) => [`label_${code}`, l[code] || null])),
+  })
+  const before = badge
+    ? describe(Object.fromEntries(BADGE_LANGS.map(({ code }) => [code, badge.labels[code] ?? ''])), badge.emoji ?? '', badge.sort_order, badge.is_active)
+    : null
+  const after = describe(clean, em, so, active)
+  const unchanged = before !== null && JSON.stringify(before) === JSON.stringify(after)
+
+  const invalid = !clean.fr
+    ? 'Le nom en français est obligatoire.'
+    : BADGE_LANGS.some(({ code }) => clean[code].length > 40)
+      ? 'Chaque nom : 40 caractères au plus.'
+      : [...em].length > 16
+        ? 'Emoji trop long.'
+        : !Number.isInteger(so) || so < 0 || so > 1000
+          ? 'Ordre : nombre entier de 0 à 1000.'
+          : null
+
+  return (
+    <ConfirmDialog
+      title={badge ? `Modifier le badge « ${badge.labels.fr} »` : 'Ajouter un badge'}
+      confirmLabel="Enregistrer"
+      reason="required"
+      reasonPlaceholder="Motif de la modification (enregistré dans le Journal)"
+      valid={!invalid && !unchanged}
+      onConfirm={async (reason) => {
+        const payload = Object.fromEntries(Object.entries(clean).filter(([, v]) => v)) as RatingBadgeLabels
+        const { error } = await supabase.rpc('admin_save_rating_badge', {
+          p_badge_key: badge?.badge_key ?? null,
+          p_labels: payload,
+          p_emoji: em || null,
+          p_is_active: active,
+          p_sort_order: so,
+          p_reason: reason,
+        })
+        if (error) throw error
+        onDone(`Badge « ${clean.fr} » ${badge ? 'enregistré' : 'ajouté'} et inscrit au Journal.`)
+      }}
+      onClose={onClose}
+    >
+      <div className="space-y-3">
+        <p className="font-mono text-[11px] text-white/40">rating_badges · {badge?.badge_key ?? 'nouveau (clé créée par le serveur)'}</p>
+        <p className="text-xs text-white/55">
+          Uniquement des badges positifs. Un nom vide dans une langue affiche le nom français. Un badge désactivé n’est plus proposé aux hommes, mais ceux déjà reçus restent comptés.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          {BADGE_LANGS.map(({ code, label }) => (
+            <label key={code} className={`${LABEL} ${code === 'fr' ? 'col-span-2' : ''}`}>
+              <span>{label}</span>
+              <input
+                value={labels[code] ?? ''}
+                onChange={(e) => setLabels((prev) => ({ ...prev, [code]: e.target.value }))}
+                maxLength={40}
+                dir={code === 'ar' ? 'rtl' : undefined}
+                className={INPUT}
+                data-testid={`badge-label-${code}`}
+                autoFocus={code === 'fr'}
+              />
+            </label>
+          ))}
+          <label className={LABEL}>
+            <span>Emoji</span>
+            <input value={emoji} onChange={(e) => setEmoji(e.target.value)} maxLength={16} className={INPUT} data-testid="badge-emoji" />
+          </label>
+          <label className={LABEL}>
+            <span>Ordre d’affichage</span>
+            <input value={order} onChange={(e) => setOrder(e.target.value)} inputMode="numeric" className={INPUT} data-testid="badge-order" />
+          </label>
+        </div>
+        <label className={CHECK}>
+          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} data-testid="badge-active" />
+          Badge actif (proposé aux hommes après un appel)
+        </label>
+        {invalid ? (
+          <p className="text-xs font-semibold text-amber-200" data-testid="change-invalid">{invalid}</p>
+        ) : unchanged ? (
+          <p className="text-xs text-white/55" data-testid="change-unchanged">Aucun changement par rapport à la valeur actuelle.</p>
+        ) : (
+          <ChangePreview preview={{ before, after }} labels={BADGE_LABELS} />
+        )}
+      </div>
+    </ConfirmDialog>
+  )
+}
+
 const formatNumber = (n: number) => Number(n).toLocaleString('fr-FR')
 
 function Section({ title, description, action, children, testId }: { title: string; description?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; testId?: string }) {
@@ -688,6 +828,8 @@ export function AdminSettings() {
   const [levelsError, setLevelsError] = useState<string | null>(null)
   const [tasks, setTasks] = useState<FemaleTask[] | null>(null)
   const [tasksError, setTasksError] = useState<string | null>(null)
+  const [badges, setBadges] = useState<RatingBadge[] | null>(null)
+  const [badgesError, setBadgesError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [forbidden, setForbidden] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -700,7 +842,15 @@ export function AdminSettings() {
         supabase.rpc('admin_get_settings'),
         supabase.from('female_levels').select('level, min_weekly_credits, max_price_per_minute').order('level'),
         supabase.from('female_tasks').select('task_key, period, target, reward_credits, min_call_seconds, is_active, sort_order').order('sort_order'),
-      ]).then(([{ data, error: rpcError }, levelsResult, tasksResult]) => {
+        supabase.from('rating_badges').select('badge_key, emoji, labels, is_active, sort_order').order('sort_order').order('badge_key'),
+      ]).then(([{ data, error: rpcError }, levelsResult, tasksResult, badgesResult]) => {
+        if (badgesResult.error) {
+          console.error('[réglages] Badges de notation indisponibles :', badgesResult.error)
+          setBadgesError(adminErrorMessage(badgesResult.error))
+        } else {
+          setBadges(badgesResult.data as RatingBadge[])
+          setBadgesError(null)
+        }
         if (rpcError) {
           if (rpcError.message?.includes('KAREA_ADMIN_ONLY')) setForbidden(true)
           else setError(adminErrorMessage(rpcError))
@@ -757,7 +907,7 @@ export function AdminSettings() {
 
   return (
     <div className="space-y-5" data-testid="admin-settings">
-      <PageHeader title="Réglages" subtitle="Valeurs lues par l’application dans app_config, female_levels, female_tasks, token_packs, gifts et country_currencies. Chaque modification demande un motif et va au Journal." />
+      <PageHeader title="Réglages" subtitle="Valeurs lues par l’application dans app_config, female_levels, female_tasks, rating_badges, token_packs, gifts et country_currencies. Chaque modification demande un motif et va au Journal." />
 
       <ErrorBox message={error} />
 
@@ -918,6 +1068,53 @@ export function AdminSettings() {
             )}
           </Section>
 
+          {/* Badges de notation */}
+          <Section
+            title="Badges de notation"
+            description="Badges positifs que l’homme peut donner à la femme après un appel vidéo (3 au plus par note). Un badge ne se supprime pas : désactivez-le."
+            action={<EditButton label="Ajouter" onClick={() => setEditor({ kind: 'badge', badge: null })} testId="add-badge" />}
+            testId="settings-badges"
+          >
+            {badgesError ? (
+              <ErrorBox message={badgesError} />
+            ) : !badges || badges.length === 0 ? (
+              <p className="text-xs text-white/50">Aucun badge trouvé dans la table rating_badges.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[420px] text-left text-xs">
+                  <thead>
+                    <tr>
+                      <th className={TH}>Badge</th>
+                      <th className={`${TH} text-end`}>Ordre</th>
+                      <th className={TH}>État</th>
+                      <th className={TH} />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05]">
+                    {badges.map((b) => (
+                      <tr key={b.badge_key} className={b.is_active ? '' : 'text-white/40'} data-testid={`badge-admin-row-${b.badge_key}`}>
+                        <td className={`${TD} font-bold`}>
+                          <span className="inline-flex items-center gap-1.5">
+                            {b.emoji && <span aria-hidden="true">{b.emoji}</span>}
+                            {b.labels.fr}
+                          </span>
+                          <span className="block font-mono text-[10px] font-normal text-white/35">
+                            {b.badge_key} · {BADGE_LANGS.filter(({ code }) => b.labels[code]).length}/7 langues
+                          </span>
+                        </td>
+                        <td className={`${TD} text-end`}>{b.sort_order}</td>
+                        <td className={TD}>{b.is_active ? <Badge tone="green">actif</Badge> : <Badge tone="neutral">désactivé</Badge>}</td>
+                        <td className="py-2 text-end">
+                          <EditButton onClick={() => setEditor({ kind: 'badge', badge: b })} testId={`edit-badge-${b.badge_key}`} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Section>
+
           {/* Packs */}
           <Section
             title="Packs de tokens"
@@ -1069,6 +1266,14 @@ export function AdminSettings() {
       {editor?.kind === 'currency' && <CurrencyEditor currency={editor.currency} onDone={done} onClose={closeEditor} />}
       {editor?.kind === 'level' && <LevelEditor level={editor.level} levels={levels ?? []} onDone={done} onClose={closeEditor} />}
       {editor?.kind === 'task' && <TaskEditor task={editor.task} onDone={done} onClose={closeEditor} />}
+      {editor?.kind === 'badge' && (
+        <BadgeEditor
+          badge={editor.badge}
+          nextOrder={Math.max(0, ...(badges ?? []).map((b) => b.sort_order)) + 1}
+          onDone={done}
+          onClose={closeEditor}
+        />
+      )}
 
       <Toast message={toast} />
     </div>

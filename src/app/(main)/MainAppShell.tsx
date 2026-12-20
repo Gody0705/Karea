@@ -12,6 +12,7 @@ import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { AccountGuard } from '@/components/account/AccountGuard'
 import { VerificationApprovedNotice } from '@/components/verification/VerificationApprovedNotice'
 import { PostCallReportPrompt } from '@/components/reports/PostCallReportPrompt'
+import { CallRatingPrompt } from '@/components/rating/CallRatingPrompt'
 import {
   fetchOnboardingVerification,
   isOnboardingPostponed,
@@ -351,6 +352,9 @@ export function MainAppShell({
 
       {/* Après un appel : proposition de signaler la personne */}
       <PostCallReportPrompt userId={currentUser?.id ?? null} />
+
+      {/* Hommes, après un appel vidéo : noter la femme (cachée si un nouvel appel arrive) */}
+      <CallRatingPrompt userId={currentUser?.id ?? null} gender={currentProfile?.gender} suspended={!!activeCall || !!incomingCall} />
 
       {/* Visioconférence globale si acceptée depuis n'importe quelle page */}
       {activeCall && currentProfile && currentUser && (
