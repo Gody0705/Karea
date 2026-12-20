@@ -8,15 +8,18 @@ import { isThisDeviceBanned } from '@/lib/device'
 
 interface GoogleButtonProps {
   text?: string
+  /** Appelé avant d'aller chez Google : false arrête tout (ex. case des conditions pas cochée sur /register). */
+  onBeforeStart?: () => boolean
 }
 
-export const GoogleButton: React.FC<GoogleButtonProps> = ({ text }) => {
+export const GoogleButton: React.FC<GoogleButtonProps> = ({ text, onBeforeStart }) => {
   const { t } = useI18n()
   const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const supabase = createClient()
 
   const handleGoogleLogin = async () => {
+    if (onBeforeStart && !onBeforeStart()) return
     try {
       setIsLoading(true)
       setErrorMessage(null)

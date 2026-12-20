@@ -32,6 +32,7 @@ import {
 import type { Profile } from '@/types/database'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { useMyVerification } from '@/lib/hooks/useMyVerification'
+import { LEGAL_PATHS } from '@/content/legal/constants'
 
 export default function SettingsPage() {
   const router = useRouter()
@@ -515,7 +516,7 @@ export default function SettingsPage() {
             {/* Conditions d'utilisation */}
             <button
               type="button"
-              onClick={() => router.push('/legal#cgu')}
+              onClick={() => router.push(LEGAL_PATHS.terms)}
               className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[var(--app-surface-subtle)] transition-colors cursor-pointer group"
             >
               <div className="flex items-center gap-3">
@@ -537,7 +538,7 @@ export default function SettingsPage() {
             {/* Politique de confidentialité */}
             <button
               type="button"
-              onClick={() => router.push('/legal#confidentialite')}
+              onClick={() => router.push(LEGAL_PATHS.privacy)}
               className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[var(--app-surface-subtle)] transition-colors cursor-pointer group"
             >
               <div className="flex items-center gap-3">

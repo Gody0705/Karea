@@ -12,6 +12,9 @@
     "logoAlt": "Logo de Karea",
     "terms": "Condiciones de uso",
     "privacy": "Política de privacidad",
+    "safety": "Seguridad",
+    "acceptTerms": "Tengo 18 años o más y acepto las <terms>condiciones de uso</terms> y la <privacy>política de privacidad</privacy>.",
+    "acceptRequired": "Marca la casilla para continuar.",
     "adultsOnly": "Exclusivamente para adultos de 18 años o más.",
     "legalNav": "Información legal y contacto"
   },
@@ -82,7 +85,6 @@
     "emailTaken": "Este correo ya está en uso. Mejor inicia sesión.",
     "unexpectedError": "Se produjo un error inesperado durante el registro.",
     "submit": "Crear mi cuenta",
-    "legal": "Al crear una cuenta, confirmas que tienes al menos 18 años y aceptas nuestras <terms>condiciones de uso</terms> y nuestra <privacy>política de privacidad</privacy>.",
     "haveAccount": "¿Ya tienes una cuenta?",
     "inviteLabel": "Código de invitación (opcional)",
     "invitePlaceholder": "Ej.: K7M2QX",
@@ -149,7 +151,9 @@
     "start": "Empezar",
     "female": "Mujer",
     "male": "Hombre",
-    "saveFailed": "No se pudo guardar tu perfil. Inténtalo de nuevo."
+    "saveFailed": "No se pudo guardar tu perfil. Inténtalo de nuevo.",
+    "termsTitle": "Antes de empezar",
+    "termsHint": "Karea es solo para adultos. Confirma tu edad y acepta nuestras normas."
   },
   "verification": {
     "badge": "Perfil verificado",

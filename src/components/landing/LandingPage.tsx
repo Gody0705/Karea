@@ -5,6 +5,7 @@ import { LogIn, UserPlus } from 'lucide-react'
 import { BRAND_GRADIENT, FOCUS_RING, GRADIENT_TEXT } from '@/components/brand/styles'
 import { InstallButton } from '@/components/install/InstallButton'
 import { getServerI18n } from '@/lib/i18n/server'
+import { LEGAL_PATHS } from '@/content/legal/constants'
 
 const SIGNUP_PATH = '/register/gender'
 
@@ -93,22 +94,23 @@ export async function LandingPage() {
         </div>
       </main>
 
-      {/* Mentions minimales : réservé aux adultes, conditions et confidentialité (exigées notamment par Google) */}
+      {/* Mentions minimales : réservé aux adultes, conditions, confidentialité (exigées notamment par Google) et sécurité */}
       <footer className="relative pb-4 pt-2">
         <nav
           aria-label={t('common.legalNav')}
-          className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-5 text-xs text-white/45"
+          className="flex flex-wrap items-center justify-center gap-x-4 px-5 text-xs text-white/45"
         >
           <span dir="ltr" title={t('common.adultsOnly')} aria-label={t('common.adultsOnly')} className="font-black text-[#FF6A98]">
             18+
           </span>
-          <span aria-hidden="true">·</span>
-          <Link href="/legal#cgu" className="hover:text-white">
+          <Link href={LEGAL_PATHS.terms} className="inline-flex min-h-11 items-center hover:text-white" data-testid="landing-terms">
             {t('common.terms')}
           </Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/legal#confidentialite" className="hover:text-white">
+          <Link href={LEGAL_PATHS.privacy} className="inline-flex min-h-11 items-center hover:text-white" data-testid="landing-privacy">
             {t('common.privacy')}
+          </Link>
+          <Link href={LEGAL_PATHS.safety} className="inline-flex min-h-11 items-center hover:text-white" data-testid="landing-safety">
+            {t('common.safety')}
           </Link>
         </nav>
       </footer>

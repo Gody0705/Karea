@@ -9,6 +9,7 @@ import { useI18n } from '@/components/i18n/I18nProvider'
 import { EYEBROW, GRADIENT_TEXT, PRIMARY_BTN, SECONDARY_BTN } from '@/components/brand/styles'
 import { readSignupGender } from '@/lib/auth/signupGender'
 import type { MessageKey } from '@/lib/i18n/translate'
+import { LEGAL_PATHS } from '@/content/legal/constants'
 
 const POINTS: { icon: typeof Video; title: MessageKey; text: MessageKey }[] = [
   { icon: Video, title: 'women.callsTitle', text: 'women.callsText' },
@@ -151,7 +152,7 @@ export function WomenInfo({ mode = 'signup' }: { mode?: 'signup' | 'member' }) {
         <p className="text-xs leading-relaxed text-white/45">
           {t.rich('women.finePrint', {
             terms: (chunk) => (
-              <Link href="/legal#cgu" className="underline underline-offset-2 hover:text-white/80">
+              <Link href={LEGAL_PATHS.terms} className="underline underline-offset-2 hover:text-white/80">
                 {chunk}
               </Link>
             ),

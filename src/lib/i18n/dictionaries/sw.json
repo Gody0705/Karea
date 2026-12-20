@@ -12,6 +12,9 @@
     "logoAlt": "Nembo ya Karea",
     "terms": "Masharti ya matumizi",
     "privacy": "Sera ya faragha",
+    "safety": "Usalama",
+    "acceptTerms": "Nina umri wa miaka 18 au zaidi na ninakubali <terms>masharti ya matumizi</terms> na <privacy>sera ya faragha</privacy>.",
+    "acceptRequired": "Weka alama kwenye kisanduku ili kuendelea.",
     "adultsOnly": "Ni kwa watu wazima wenye umri wa miaka 18 na zaidi pekee.",
     "legalNav": "Taarifa za kisheria na mawasiliano"
   },
@@ -82,7 +85,6 @@
     "emailTaken": "Anwani hii ya barua pepe tayari inatumika. Tafadhali ingia badala yake.",
     "unexpectedError": "Hitilafu isiyotarajiwa imetokea wakati wa usajili.",
     "submit": "Fungua akaunti yangu",
-    "legal": "Kwa kufungua akaunti, unathibitisha kuwa una angalau miaka 18 na unakubali <terms>masharti ya matumizi</terms> na <privacy>sera ya faragha</privacy> yetu.",
     "haveAccount": "Tayari una akaunti?",
     "inviteLabel": "Msimbo wa mwaliko (si lazima)",
     "invitePlaceholder": "Mfano: K7M2QX",
@@ -149,7 +151,9 @@
     "start": "Anza",
     "female": "Mwanamke",
     "male": "Mwanamume",
-    "saveFailed": "Imeshindikana kuhifadhi wasifu wako. Tafadhali jaribu tena."
+    "saveFailed": "Imeshindikana kuhifadhi wasifu wako. Tafadhali jaribu tena.",
+    "termsTitle": "Kabla ya kuanza",
+    "termsHint": "Karea ni kwa watu wazima pekee. Thibitisha umri wako na ukubali sheria zetu."
   },
   "verification": {
     "badge": "Wasifu umethibitishwa",

@@ -12,6 +12,9 @@
     "logoAlt": "Sary famantarana Karea",
     "terms": "Fepetra fampiasana",
     "privacy": "Politikan'ny tsiambaratelo",
+    "safety": "Fiarovana",
+    "acceptTerms": "Feno 18 taona na mihoatra aho ary manaiky ny <terms>fepetra fampiasana</terms> sy ny <privacy>politikan’ny tsiambaratelo</privacy>.",
+    "acceptRequired": "Asio marika ny boaty raha hanohy.",
     "adultsOnly": "Natokana ho an'ny olon-dehibe 18 taona no ho miakatra ihany.",
     "legalNav": "Fampahalalana ara-dalàna sy fifandraisana"
   },
@@ -82,7 +85,6 @@
     "emailTaken": "Efa ampiasaina io adiresy mailaka io. Midira kosa.",
     "unexpectedError": "Nisy olana tsy nampoizina nandritra ny fisoratana anarana.",
     "submit": "Hamorona ny kaontiko",
-    "legal": "Amin'ny famoronana kaonty, manamafy ianao fa 18 taona farafahakeliny ary manaiky ny <terms>fepetra fampiasana</terms> sy ny <privacy>politikan'ny tsiambaratelo</privacy>.",
     "haveAccount": "Efa manana kaonty ve ianao?",
     "inviteLabel": "Kaody fanasana (tsy voatery)",
     "invitePlaceholder": "Ohatra: K7M2QX",
@@ -149,7 +151,9 @@
     "start": "Hanomboka",
     "female": "Vehivavy",
     "male": "Lehilahy",
-    "saveFailed": "Tsy voatahiry ny mombamomba anao. Andramo indray azafady."
+    "saveFailed": "Tsy voatahiry ny mombamomba anao. Andramo indray azafady.",
+    "termsTitle": "Alohan’ny hanombohana",
+    "termsHint": "Ho an’ny olon-dehibe ihany i Karea. Hamafiso ny taonao ary ekeo ny fitsipikay."
   },
   "verification": {
     "badge": "Mombamomba voamarina",

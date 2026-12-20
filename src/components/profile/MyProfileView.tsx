@@ -30,6 +30,7 @@ import { needsVerification } from '@/lib/verification'
 import { fetchSupportWhatsapp, whatsappHref } from '@/lib/support'
 import { useInstall } from '@/components/install/InstallButton'
 import type { Profile } from '@/types/database'
+import { LEGAL_PATHS } from '@/content/legal/constants'
 
 /**
  * Ligne « Admin » : affichée seulement quand le serveur a répondu oui à is_admin().
@@ -436,6 +437,29 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
           <Suspense fallback={null}>
             <AdminRow isAdmin={isAdmin} className={ROW} icon={ICON} label={t('me.admin')} chevron={chevron} />
           </Suspense>
+        </ul>
+      </nav>
+
+      {/* Informations légales : discrètes, sous la liste (comme en bas de la page d'accueil) */}
+      <nav aria-label={t('common.legalNav')} className="mt-4 px-4" data-testid="profile-legal">
+        <ul className="flex flex-wrap items-center justify-center gap-x-4 text-sm text-[var(--app-text-muted)]">
+          {(
+            [
+              ['terms', 'common.terms'],
+              ['privacy', 'common.privacy'],
+              ['safety', 'common.safety'],
+            ] as const
+          ).map(([key, label]) => (
+            <li key={key}>
+              <Link
+                href={LEGAL_PATHS[key]}
+                className="inline-flex min-h-11 items-center px-1.5 underline-offset-2 hover:text-[var(--app-text-primary)] hover:underline"
+                data-testid={`profile-legal-${key}`}
+              >
+                {t(label)}
+              </Link>
+            </li>
+          ))}
         </ul>
       </nav>
 

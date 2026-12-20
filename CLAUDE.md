@@ -88,3 +88,17 @@
   `admin_set_female_manual_level`, `admin_set_karea_pick`.
 - Fiche admin : section « Niveau et badge » (`AdminUserLevel`) et case « Niveau ». Le badge s'affiche dans la galerie
   (`GalleryProfileCard`) et sur le profil public (`PublicProfileView`).
+
+## Pages légales
+
+- Trois pages publiques (lisibles sans compte) : `/legal/conditions`, `/legal/confidentialite`, `/legal/securite`.
+  `/legal` est un sommaire ; les anciens liens `/legal#cgu`, `#confidentialite`, `#securite` y sont redirigés.
+- Textes : `src/content/legal/<langue>.ts` (7 langues, `fr.ts` fait foi), forme dans `types.ts`, éditeur, e-mail,
+  adresses et version dans `constants.ts`. Après une modification : mettre à jour `LEGAL_VERSION` et la date `ui.date`
+  de chaque langue. Aucun prix, taux ni pourcentage dans les textes : ils renvoient aux pages de l'appli.
+  Seule valeur lue dans la base : `{{messageDays}}` (`app_config.message_retention_days`, lue côté serveur).
+- Case obligatoire « 18 ans ou plus + conditions + confidentialité » (`TermsCheckbox`) : sur `/register` (vaut pour Google
+  et pour l'e-mail) et au début de l'onboarding pour un compte sans profil qui ne l'a jamais cochée (compte Google créé
+  depuis `/login`). L'acceptation est gardée dans les métadonnées du compte : `terms_accepted_at`, `terms_version`
+  (`src/lib/legal/consent.ts`). Aucun SQL.
+- Liens : bas de la page d'accueil, bas du Profil, page Réglages, écran d'information des femmes.

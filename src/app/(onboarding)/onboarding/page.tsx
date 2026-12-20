@@ -13,6 +13,7 @@ import {
   Loader2,
   LogOut,
   RefreshCw,
+  ScrollText,
   ShieldAlert,
   UserRound,
 } from 'lucide-react'
@@ -21,6 +22,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { clearSignupGender, getPendingSignupGender, type SignupGender } from '@/lib/auth/signupGender'
 import { attachPendingInviteCode, clearPendingInviteCode } from '@/lib/referral'
+import { acceptTermsNow, attachPendingTermsAcceptance } from '@/lib/legal/consent'
+import { TermsCheckbox } from '@/components/legal/TermsCheckbox'
 import { signOutAndGoOffline } from '@/lib/auth/signOut'
 import {
   FIRST_NAME_MAX,
@@ -50,6 +53,8 @@ interface OnboardingData {
   user: SupabaseUser
   profile: OnboardingProfile | null
   verification: MyVerification | null
+  /** Compte sans profil qui n'a jamais coché la case des conditions (ex. compte Google créé depuis /login) */
+  needsTerms: boolean
 }
 
 const LATER_BUTTON =
@@ -89,6 +94,12 @@ async function fetchOnboardingData(supabase: Client): Promise<OnboardingData | n
 
   let profile = await fetchProfile(supabase, user.id)
 
+  // Case « 18 ans ou plus + conditions + confidentialité » : obligatoire avant de créer le profil.
+  // Cochée sur /register avant Google : écrite maintenant dans le compte ; sinon, demandée ici.
+  if (!profile && !(await attachPendingTermsAcceptance(supabase, user))) {
+    return { user, profile: null, verification: null, needsTerms: true }
+  }
+
   // Genre choisi avant l'inscription : profil créé tout de suite, sans redemander le genre
   const pendingGender = profile ? null : getPendingSignupGender(user)
   if (pendingGender) {
@@ -107,7 +118,7 @@ async function fetchOnboardingData(supabase: Client): Promise<OnboardingData | n
   }
 
   const verification = await fetchOnboardingVerification(supabase, profile)
-  return { user, profile, verification }
+  return { user, profile, verification, needsTerms: false }
 }
 
 /**
@@ -262,6 +273,27 @@ export default function OnboardingPage() {
     )
   }
 
+  // Avant tout : la case obligatoire (compte qui ne l'a jamais cochée)
+  if (data.needsTerms) {
+    return (
+      <Screen locale={locale} dir={dir}>
+        <header className="flex items-center justify-end pb-6">
+          <button
+            type="button"
+            onClick={logout}
+            aria-label={t('onboarding.logout')}
+            title={t('onboarding.logout')}
+            className="w-11 h-11 shrink-0 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text-muted)] flex items-center justify-center cursor-pointer"
+            data-testid="onboarding-logout"
+          >
+            <LogOut className="w-5 h-5 rtl:-scale-x-100" />
+          </button>
+        </header>
+        <TermsStep supabase={supabase} onAccepted={load} />
+      </Screen>
+    )
+  }
+
   const gender = data.profile?.gender ?? null
   const steps = numberedSteps(gender)
   const position = steps.indexOf(step) + 1
@@ -355,6 +387,51 @@ function ErrorLine({ message }: { message: string | null }) {
       <AlertCircle className="w-5 h-5 shrink-0" />
       <span>{message}</span>
     </p>
+  )
+}
+
+/** Tout premier écran pour un compte qui n'a jamais coché la case des conditions (ex. Google depuis /login). */
+function TermsStep({ supabase, onAccepted }: { supabase: Client; onAccepted: () => unknown }) {
+  const { t } = useI18n()
+  const [checked, setChecked] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+
+  const save = async () => {
+    if (!checked) {
+      setError(t('common.acceptRequired'))
+      return
+    }
+    setIsSaving(true)
+    setError(null)
+    if (!(await acceptTermsNow(supabase))) {
+      setError(t('onboarding.saveFailed'))
+      setIsSaving(false)
+      return
+    }
+    await onAccepted()
+  }
+
+  return (
+    <div className="flex-1 flex flex-col" data-testid="onboarding-step-terms">
+      <StepTitle icon={ScrollText} title={t('onboarding.termsTitle')} hint={t('onboarding.termsHint')} />
+      <TermsCheckbox
+        checked={checked}
+        onChange={(value) => {
+          setChecked(value)
+          if (value) setError(null)
+        }}
+        error={error}
+        tone="app"
+      />
+      <div className="mt-auto pt-6">
+        <button type="button" onClick={() => void save()} disabled={isSaving} className={BIG_PRIMARY_BUTTON} data-testid="onboarding-terms-next">
+          {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+          {t('common.continue')}
+          <ArrowRight className="w-5 h-5 rtl:rotate-180" />
+        </button>
+      </div>
+    </div>
   )
 }
 

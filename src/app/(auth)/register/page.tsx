@@ -20,6 +20,8 @@ import {
   readPendingInviteCode,
   savePendingInviteCode,
 } from '@/lib/referral'
+import { savePendingTermsAcceptance, termsAcceptanceMetadata } from '@/lib/legal/consent'
+import { TermsCheckbox } from '@/components/legal/TermsCheckbox'
 
 // Valeurs gardées dans ce navigateur (genre choisi, code d'invitation) : lues seulement côté navigateur
 const noSubscribe = () => () => {}
@@ -68,6 +70,20 @@ export default function RegisterPage() {
   const [inviteError, setInviteError] = useState<string | null>(null)
   // La case du code est en haut de la page : en cas d'erreur, on y ramène la personne
   const inviteInputRef = useRef<HTMLInputElement>(null)
+
+  // Case obligatoire « 18 ans ou plus + conditions + confidentialité » (Google et e-mail)
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [termsError, setTermsError] = useState<string | null>(null)
+  const termsRef = useRef<HTMLInputElement>(null)
+
+  /** false (et message sous la case) tant que la case n'est pas cochée. */
+  const requireTerms = (): boolean => {
+    if (acceptedTerms) return true
+    setTermsError(t('common.acceptRequired'))
+    termsRef.current?.focus()
+    termsRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    return false
+  }
 
   // Lien « /register?code=XXXXXX » : le code est gardé (inscription Google comprise)
   useEffect(() => {
@@ -118,6 +134,9 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMessage(null)
+
+    // 0. Case des conditions cochée
+    if (!requireTerms()) return
 
     // 1. Validation de l'âge (18 ans minimum)
     if (!birthdate || !isAtLeast18YearsOld(birthdate)) {
@@ -174,6 +193,8 @@ export default function RegisterPage() {
             ...(signupGender && { [SIGNUP_GENDER_METADATA_KEY]: signupGender }),
             // Lu une seule fois par le serveur, à la création du profil
             ...(inviteCode && { [INVITE_CODE_METADATA_KEY]: inviteCode }),
+            // Trace de la case cochée (date + version des textes)
+            ...termsAcceptanceMetadata(),
           },
         },
       })
@@ -240,9 +261,31 @@ export default function RegisterPage() {
           </div>
         )}
 
+        {/* Case obligatoire : vaut pour Google et pour l'e-mail, donc placée avant les deux */}
+        <div className="mb-5">
+          <TermsCheckbox
+            ref={termsRef}
+            checked={acceptedTerms}
+            onChange={(checked) => {
+              setAcceptedTerms(checked)
+              if (checked) setTermsError(null)
+            }}
+            error={termsError}
+            tone="dark"
+          />
+        </div>
+
         {/* Bouton Google OAuth */}
         <div className="mb-6">
-          <GoogleButton text={t('register.google')} />
+          <GoogleButton
+            text={t('register.google')}
+            onBeforeStart={() => {
+              if (!requireTerms()) return false
+              // Gardé le temps de passer par Google, puis écrit dans le compte au début de l'onboarding
+              savePendingTermsAcceptance()
+              return true
+            }}
+          />
         </div>
 
         {/* Séparateur */}
@@ -339,22 +382,6 @@ export default function RegisterPage() {
             {t('register.submit')}
           </Button>
         </form>
-
-        {/* Acceptation des conditions */}
-        <p className="text-center text-[10px] text-stone-500 mt-4 leading-relaxed">
-          {t.rich('register.legal', {
-            terms: (chunk) => (
-              <Link href="/legal#cgu" className="underline hover:text-stone-300">
-                {chunk}
-              </Link>
-            ),
-            privacy: (chunk) => (
-              <Link href="/legal#confidentialite" className="underline hover:text-stone-300">
-                {chunk}
-              </Link>
-            ),
-          })}
-        </p>
 
         {/* Lien de redirection vers connexion */}
         <p className="text-center text-xs text-stone-400 mt-6">

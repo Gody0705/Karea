@@ -12,6 +12,9 @@
     "logoAlt": "Karea logo",
     "terms": "Terms of use",
     "privacy": "Privacy policy",
+    "safety": "Safety",
+    "acceptTerms": "I am 18 or older and I accept the <terms>terms of use</terms> and the <privacy>privacy policy</privacy>.",
+    "acceptRequired": "Tick the box to continue.",
     "adultsOnly": "Strictly for adults aged 18 and over.",
     "legalNav": "Legal information and contact"
   },
@@ -82,7 +85,6 @@
     "emailTaken": "This email address is already in use. Please sign in instead.",
     "unexpectedError": "An unexpected error occurred during sign-up.",
     "submit": "Create my account",
-    "legal": "By creating an account, you confirm that you are at least 18 years old and accept our <terms>terms of use</terms> and our <privacy>privacy policy</privacy>.",
     "haveAccount": "Already have an account?",
     "inviteLabel": "Invite code (optional)",
     "invitePlaceholder": "E.g. K7M2QX",
@@ -149,7 +151,9 @@
     "start": "Start",
     "female": "Woman",
     "male": "Man",
-    "saveFailed": "Unable to save your profile. Please try again."
+    "saveFailed": "Unable to save your profile. Please try again.",
+    "termsTitle": "Before you start",
+    "termsHint": "Karea is for adults only. Confirm your age and accept our rules."
   },
   "verification": {
     "badge": "Verified profile",
