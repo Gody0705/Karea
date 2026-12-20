@@ -467,5 +467,19 @@
     "or": "na",
     "metaTitle": "Hametraka ny Karea",
     "metaDescription": "Apetraho ao amin’ny findainao ny Karea: sary famantarana eo amin’ny efijery fandraisana, toy ny rindranasa."
+  },
+  "call": {
+    "hideChat": "Afeno ny resaka",
+    "showChat": "Asehoy ny resaka",
+    "newMessage": "Hafatra vaovao",
+    "timeLeft": "{{seconds}} s sisa",
+    "lowBalance": "Tsy ampy ny tokens ho an’ny minitra manaraka",
+    "recharge": "Hameno",
+    "backToCall": "Hiverina amin’ny antso",
+    "inCall": "Antso mandeha",
+    "logVideo": "Antso video · {{duration}}",
+    "logMissed": "Antso tsy voaray",
+    "durationMinSec": "{{m}} min {{s}}",
+    "durationSec": "{{s}} s"
   }
 }

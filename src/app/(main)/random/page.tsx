@@ -322,8 +322,17 @@ export default function RandomCallPage() {
   }
 
   // 6. Fin de l'appel : retour à l'écran du Hasard (« Commencer » relance une rencontre)
+  //    L'appel est aussi marqué terminé dans la base (durée exacte, ligne « Appel vidéo » si une discussion existe).
   const handleEndCall = () => {
+    const sessionId = activeCall?.session.id
     setActiveCall(null)
+    if (sessionId) {
+      supabase
+        .rpc('end_direct_call', { p_session_id: sessionId, p_reason: 'ended' })
+        .then(({ error }) => {
+          if (error) console.warn('[hasard] Fin d’appel non enregistrée :', error.message)
+        })
+    }
   }
 
   if (activeCall && myProfile && currentUser) {

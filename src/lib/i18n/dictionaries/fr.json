@@ -467,5 +467,19 @@
     "or": "ou",
     "metaTitle": "Installer Karea",
     "metaDescription": "Installe Karea sur ton téléphone : une icône sur ton écran d’accueil, comme une appli."
+  },
+  "call": {
+    "hideChat": "Masquer le chat",
+    "showChat": "Afficher le chat",
+    "newMessage": "Nouveau message",
+    "timeLeft": "Il reste {{seconds}} s",
+    "lowBalance": "Solde insuffisant pour la minute suivante",
+    "recharge": "Recharger",
+    "backToCall": "Revenir à l’appel",
+    "inCall": "Appel en cours",
+    "logVideo": "Appel vidéo · {{duration}}",
+    "logMissed": "Appel manqué",
+    "durationMinSec": "{{m}} min {{s}}",
+    "durationSec": "{{s}} s"
   }
 }

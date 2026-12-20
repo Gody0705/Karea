@@ -467,5 +467,19 @@
     "or": "أو",
     "metaTitle": "تثبيت Karea",
     "metaDescription": "ثبّت Karea على هاتفك: أيقونة على شاشتك الرئيسية، تمامًا مثل التطبيق."
+  },
+  "call": {
+    "hideChat": "إخفاء الدردشة",
+    "showChat": "إظهار الدردشة",
+    "newMessage": "رسالة جديدة",
+    "timeLeft": "متبقٍ {{seconds}} ث",
+    "lowBalance": "الرصيد غير كافٍ للدقيقة التالية",
+    "recharge": "إعادة الشحن",
+    "backToCall": "العودة إلى المكالمة",
+    "inCall": "مكالمة جارية",
+    "logVideo": "مكالمة فيديو · {{duration}}",
+    "logMissed": "مكالمة فائتة",
+    "durationMinSec": "{{m}} د {{s}}",
+    "durationSec": "{{s}} ث"
   }
 }

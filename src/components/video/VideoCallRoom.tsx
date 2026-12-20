@@ -12,9 +12,10 @@ import {
   MapPin,
   ArrowLeftRight,
   Coins,
-  Sparkles,
   Send,
   Flag,
+  MessageCircle,
+  MessageCircleOff,
 } from 'lucide-react'
 import type { Profile, CallSession, Gift } from '@/types/database'
 import Image from 'next/image'
@@ -25,6 +26,7 @@ import { useI18n } from '@/components/i18n/I18nProvider'
 import { MessageTranslation } from '@/components/messaging/MessageTranslation'
 import { useMessageTranslations } from '@/components/messaging/useMessageTranslations'
 import { CALL_ENDED_EVENT, type CallEndedDetail } from '@/lib/reports'
+import { RechargeView } from '@/components/recharge/RechargeView'
 
 interface VideoCallRoomProps {
   session: CallSession
@@ -121,21 +123,26 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   const womanProfile = currentProfile.gender === 'female' ? currentProfile : partner
   const ratePerMinute = Math.floor(Number(session.price_per_minute || womanProfile?.price_per_minute || 25))
 
-  // Soldes dynamiques (nombres entiers stricts)
-  const [callerRemainingTokens, setCallerRemainingTokens] = useState<number | null>(
-    currentProfile.gender === 'male' ? Math.floor(Number(currentProfile.token_balance ?? 0)) : null
+  // Solde de l'homme (compte à rebours et cadeaux) : il n'est plus affiché pendant l'appel
+  const [myTokenBalance, setMyTokenBalance] = useState<number | null>(
+    isMan ? Math.floor(Number(currentProfile.token_balance ?? 0)) : null
   )
-  const [calleeEarnedTokens, setCalleeEarnedTokens] = useState<number>(
-    currentProfile.gender === 'female' ? Math.floor(Number(currentProfile.earned_tokens ?? 0)) : 0
-  )
-  const [showLowBalanceWarning, setShowLowBalanceWarning] = useState(false)
+  // Tarif réellement appliqué par la facturation (renvoyé par le serveur) ; à défaut, ratePerMinute
+  const [serverRatePerMinute, setServerRatePerMinute] = useState<number | null>(null)
   const [isCallTerminatedByBalance, setIsCallTerminatedByBalance] = useState(false)
+  // Boutique ouverte par-dessus l'appel : l'appel continue derrière
+  const [isShopOpen, setIsShopOpen] = useState(false)
 
   // --- Gestion du CHAT pendant l'appel vidéo ---
   const [liveMessages, setLiveMessages] = useState<LiveChatMessage[]>([])
   const [chatInputText, setChatInputText] = useState('')
   const [isSendingMessage, setIsSendingMessage] = useState(false)
   const [keyboardOffset, setKeyboardOffset] = useState(0)
+  const chatInputRef = useRef<HTMLInputElement>(null)
+  // Zone de chat masquée (messages + saisie) : on voit l'autre en entier
+  const [isChatHidden, setIsChatHidden] = useState(false)
+  // Dernier message visible au moment où le chat a été masqué (pour signaler les nouveaux)
+  const [lastSeenMessageId, setLastSeenMessageId] = useState<string | null>(null)
   // Traduction des messages reçus dans une autre langue (DeepL, côté serveur)
   const { request: requestTranslation, translationOf } = useMessageTranslations()
 
@@ -437,69 +444,48 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   useEffect(() => {
     let isMounted = true
 
-    async function loadBalances() {
+    // Solde de l'homme : lu au début de l'appel, puis tenu à jour (minute facturée, recharge, cadeau)
+    async function loadMyBalance() {
+      if (!isMan) return
       try {
-        const callerId = session.caller_id
-        const calleeId = session.receiver_id
-
-        const { data: profiles } = await supabase
+        const { data } = await supabase
           .from('profiles')
-          .select('id, token_balance, earned_tokens')
-          .in('id', [callerId, calleeId])
-
-        if (!isMounted || !profiles) return
-
-        const callerProfile = profiles.find((p) => p.id === callerId)
-        const calleeProfile = profiles.find((p) => p.id === calleeId)
-
-        if (callerProfile) {
-          setCallerRemainingTokens(Math.floor(Number(callerProfile.token_balance ?? 0)))
-        }
-        if (calleeProfile) {
-          setCalleeEarnedTokens(Math.floor(Number(calleeProfile.earned_tokens ?? 0)))
+          .select('token_balance')
+          .eq('id', currentUserId)
+          .maybeSingle()
+        if (isMounted && data) {
+          setMyTokenBalance(Math.floor(Number(data.token_balance ?? 0)))
         }
       } catch (err) {
-        console.error('Erreur chargement soldes appel:', err)
+        console.error('Erreur chargement solde appel:', err)
       }
     }
 
-    loadBalances()
+    loadMyBalance()
 
     // Canal unique temps réel pour la session d'appel
-    const channel = supabase
-      .channel(`call_room_${session.id}`, {
-        config: { broadcast: { self: false } },
-      })
-      // Soldes de l'appelant
-      .on(
+    const channel = supabase.channel(`call_room_${session.id}`, {
+      config: { broadcast: { self: false } },
+    })
+
+    if (isMan) {
+      channel.on(
         'postgres_changes',
         {
           event: 'UPDATE',
           schema: 'public',
           table: 'profiles',
-          filter: `id=eq.${session.caller_id}`,
+          filter: `id=eq.${currentUserId}`,
         },
         (payload: any) => {
-          if (isMounted && payload.new) {
-            setCallerRemainingTokens(Math.floor(Number(payload.new.token_balance ?? 0)))
+          if (isMounted && payload.new && payload.new.token_balance !== undefined) {
+            setMyTokenBalance(Math.floor(Number(payload.new.token_balance ?? 0)))
           }
         }
       )
-      // Soldes de l'appelée
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'profiles',
-          filter: `id=eq.${session.receiver_id}`,
-        },
-        (payload: any) => {
-          if (isMounted && payload.new) {
-            setCalleeEarnedTokens(Math.floor(Number(payload.new.earned_tokens ?? 0)))
-          }
-        }
-      )
+    }
+
+    channel
       // Réception de message de chat en direct (Broadcast)
       .on('broadcast', { event: 'chat_message' }, (payload: any) => {
         const data = payload?.payload || payload
@@ -572,18 +558,13 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
       supabase.removeChannel(channel)
       callChannelRef.current = null
     }
-  }, [session.id, session.caller_id, session.receiver_id, currentUserId, partner.id, partnerDisplayName, supabase])
+  }, [session.id, isMan, currentUserId, partner.id, partnerDisplayName, supabase])
 
   // 4.c Facturation périodique (toutes les 3 secondes) déclenchée par l'appelant
   const callDurationRef = useRef(0)
   useEffect(() => {
     callDurationRef.current = callDuration
   }, [callDuration])
-
-  const callerRemainingTokensRef = useRef<number | null>(callerRemainingTokens)
-  useEffect(() => {
-    callerRemainingTokensRef.current = callerRemainingTokens
-  }, [callerRemainingTokens])
 
   useEffect(() => {
     const isCallLive = isCaller && isJoined && (session.status === 'in_progress' || !!remoteUser)
@@ -615,11 +596,12 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
             return
           }
 
-          if (data.man_balance !== undefined && data.man_balance !== null) {
-            setCallerRemainingTokens(Math.floor(Number(data.man_balance)))
+          // Solde et tarif réels (serveur) : servent au compte à rebours de l'homme, rien n'est affiché
+          if (isMan && data.man_balance !== undefined && data.man_balance !== null) {
+            setMyTokenBalance(Math.floor(Number(data.man_balance)))
           }
-          if (data.woman_earnings !== undefined && data.woman_earnings !== null) {
-            setCalleeEarnedTokens(Math.floor(Number(data.woman_earnings)))
+          if (data.rate_per_minute !== undefined && data.rate_per_minute !== null && Number(data.rate_per_minute) > 0) {
+            setServerRatePerMinute(Math.floor(Number(data.rate_per_minute)))
           }
         }
       } catch (err) {
@@ -637,22 +619,29 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         billingTimerRef.current = null
       }
     }
-  }, [isCaller, isJoined, !!remoteUser, session.status, session.id, supabase, ratePerMinute, handleHangup])
+  }, [isCaller, isJoined, !!remoteUser, session.status, session.id, supabase, ratePerMinute, handleHangup, isMan])
 
-  // 4.d Avertissement 10 secondes avant chaque nouvelle minute si solde insuffisant
-  useEffect(() => {
-    if (callerRemainingTokens !== null && isMan) {
-      const secondsInMinute = callDuration % 60
-      const is10SecondsBeforeNext = secondsInMinute >= 50
-      const cannotAffordNext = callerRemainingTokens < ratePerMinute
-
-      if (is10SecondsBeforeNext && cannotAffordNext) {
-        setShowLowBalanceWarning(true)
-      } else {
-        setShowLowBalanceWarning(false)
-      }
-    }
-  }, [callDuration, callerRemainingTokens, isMan, ratePerMinute])
+  // 4.d Compte à rebours de l'homme : son solde ne couvre plus la minute suivante.
+  //     La facturation (serveur) coupe l'appel au début de la minute qu'il ne peut pas payer.
+  const effectiveRatePerMinute = serverRatePerMinute ?? ratePerMinute
+  const isLowBalance =
+    isMan &&
+    callDuration > 0 &&
+    !isCallTerminatedByBalance &&
+    myTokenBalance !== null &&
+    effectiveRatePerMinute > 0 &&
+    myTokenBalance < effectiveRatePerMinute
+  // Durée de l'appel quand le solde est devenu insuffisant (ajustée pendant le rendu, sans effet)
+  const [lowBalanceSince, setLowBalanceSince] = useState<number | null>(null)
+  const lowBalanceDeadline = lowBalanceSince === null ? null : (Math.floor(lowBalanceSince / 60) + 1) * 60
+  if (isLowBalance && (lowBalanceDeadline === null || callDuration >= lowBalanceDeadline + 10)) {
+    // Début du compte à rebours (ou appel toujours en cours bien après l'échéance : minute suivante)
+    setLowBalanceSince(callDuration)
+  } else if (!isLowBalance && lowBalanceSince !== null) {
+    setLowBalanceSince(null)
+  }
+  const secondsLeft =
+    lowBalanceDeadline === null ? 59 : Math.min(59, Math.max(0, lowBalanceDeadline - 1 - callDuration))
 
   // 4.e Détection de l'ouverture du clavier virtuel sur mobile
   useEffect(() => {
@@ -711,6 +700,8 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     console.log(`CHAT APPEL : 1. Envoi initié par ${myDisplayName} : "${text}"`)
     setIsSendingMessage(true)
     setChatInputText('')
+    // Fermer le clavier après l'envoi
+    chatInputRef.current?.blur()
 
     const newMsg: LiveChatMessage = {
       id: `msg-${Date.now()}-${Math.random()}`,
@@ -785,7 +776,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
 
       // 1. Mettre à jour immédiatement le solde affiché
       if (res?.new_balance !== undefined) {
-        setCallerRemainingTokens(Math.floor(Number(res.new_balance)))
+        setMyTokenBalance(Math.floor(Number(res.new_balance)))
       }
 
       // 2. Déclencher l'animation 3s chez l'homme
@@ -834,6 +825,21 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
       window.removeEventListener('beforeunload', handleBeforeUnload)
     }
   }, [handleHangup])
+
+  // 10. Masquer / afficher la zone de chat (messages + saisie)
+  const toggleChat = () => {
+    if (isChatHidden) {
+      setIsChatHidden(false)
+      return
+    }
+    chatInputRef.current?.blur()
+    setLastSeenMessageId(liveMessages.length > 0 ? liveMessages[liveMessages.length - 1].id : null)
+    setIsChatHidden(true)
+  }
+  // Chat masqué : un message de l'autre est arrivé depuis
+  const unseenFrom =
+    lastSeenMessageId === null ? 0 : liveMessages.findIndex((m) => m.id === lastSeenMessageId) + 1
+  const hasUnseenMessage = isChatHidden && liveMessages.slice(unseenFrom).some((m) => !m.isMe)
 
   // Classes de disposition pour l'inversion des vidéos
   const fullScreenClasses = 'absolute inset-0 z-0 bg-stone-950 flex items-center justify-center transition-all duration-300'
@@ -936,7 +942,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         </div>
       </div>
 
-      {/* 3. EN-TÊTE : DURÉE, SOLDES / GAINS EN TEMPS RÉEL, ET MESSAGES */}
+      {/* 3. EN-TÊTE : DURÉE, TARIF, SIGNALEMENT ET COMPTE À REBOURS (aucun compteur de tokens) */}
       <header className="relative z-10 px-4 pt-4 flex flex-col gap-2.5 pointer-events-none">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -947,28 +953,6 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
                 {formatDuration(callDuration)}
               </span>
             </div>
-
-            {/* Pour l'homme : Affichage de son solde restant (entier strict) */}
-            {isMan && callerRemainingTokens !== null && (
-              <div className="px-3 py-1.5 rounded-2xl bg-stone-900/80 backdrop-blur-xl border border-amber-500/40 text-amber-300 flex items-center gap-1.5 shadow-lg">
-                <Coins className="w-3.5 h-3.5 text-amber-400" />
-                <span className="text-xs font-black font-mono">
-                  {Math.floor(callerRemainingTokens)}
-                </span>
-                <span className="text-[10px] text-amber-400/80 font-medium">tokens</span>
-              </div>
-            )}
-
-            {/* Pour la femme : Affichage de ses gains (entier strict) */}
-            {!isMan && (
-              <div className="px-3 py-1.5 rounded-2xl bg-emerald-950/80 backdrop-blur-xl border border-emerald-500/40 text-emerald-300 flex items-center gap-1.5 shadow-lg">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-xs font-black font-mono">
-                  +{Math.floor(calleeEarnedTokens)}
-                </span>
-                <span className="text-[10px] text-emerald-400/80 font-medium">tokens gagnés</span>
-              </div>
-            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -993,14 +977,6 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           </div>
         </div>
 
-        {/* Bannière d'alerte : solde insuffisant pour la minute suivante */}
-        {showLowBalanceWarning && !isCallTerminatedByBalance && isMan && (
-          <div className="self-center px-4 py-1.5 rounded-2xl bg-amber-500/90 border border-amber-300 text-stone-950 text-xs font-black flex items-center gap-2 shadow-2xl animate-bounce">
-            <AlertTriangle className="w-4 h-4 text-stone-950 shrink-0" />
-            <span>Solde insuffisant : l’appel se terminera dans 10 secondes. Rechargez pour continuer.</span>
-          </div>
-        )}
-
         {/* Bannière de fin pour solde insuffisant */}
         {isCallTerminatedByBalance && (
           <div className="self-center px-4 py-2 rounded-2xl bg-rose-600/95 border border-rose-300 text-white text-xs font-black flex items-center gap-2 shadow-2xl animate-pulse">
@@ -1017,10 +993,60 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         )}
       </header>
 
+      {/* COMPTE À REBOURS (homme) : le solde ne couvre plus la minute suivante.
+          Placé sous la petite vidéo (en haut à droite) pour que « Recharger » ne soit jamais caché. */}
+      {isLowBalance && !isShopOpen && (
+        <div className="absolute inset-x-0 top-[176px] sm:top-[220px] z-30 px-4 flex justify-center pointer-events-none">
+          <div
+            className="pointer-events-auto w-full max-w-sm rounded-3xl border border-amber-200/70 bg-gradient-to-br from-amber-500/95 via-orange-500/95 to-rose-600/95 p-3 shadow-2xl shadow-black/60 backdrop-blur-xl text-white flex items-center gap-3 animate-in fade-in zoom-in-95 duration-300"
+            role="alert"
+            data-testid="call-low-balance"
+          >
+            <div className="relative w-14 h-14 shrink-0">
+              <svg viewBox="0 0 56 56" className="absolute inset-0 w-14 h-14 -rotate-90" aria-hidden>
+                <circle cx="28" cy="28" r="24" fill="rgba(0,0,0,0.25)" stroke="rgba(255,255,255,0.25)" strokeWidth="4" />
+                <circle
+                  cx="28"
+                  cy="28"
+                  r="24"
+                  fill="none"
+                  stroke="white"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeDasharray={2 * Math.PI * 24}
+                  strokeDashoffset={2 * Math.PI * 24 * (1 - secondsLeft / 59)}
+                  className="transition-[stroke-dashoffset] duration-1000 ease-linear"
+                />
+              </svg>
+              <span
+                className="absolute inset-0 flex items-center justify-center text-xl font-black font-mono tabular-nums"
+                data-testid="call-countdown"
+              >
+                {secondsLeft}
+              </span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[11px] font-semibold leading-tight text-white/90">{t('call.lowBalance')}</p>
+              <p className="text-sm font-black leading-tight mt-0.5">{t('call.timeLeft', { seconds: secondsLeft })}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsShopOpen(true)}
+              className="shrink-0 min-h-11 rounded-2xl bg-white px-3.5 py-2.5 text-sm font-black text-rose-600 shadow-lg flex items-center gap-1.5 cursor-pointer hover:scale-105 active:scale-95 transition-all animate-pulse"
+              data-testid="call-recharge-button"
+            >
+              <Coins className="w-4 h-4" />
+              {t('call.recharge')}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* 4. ZONE CENTRALE : BULLES DE MESSAGES FLOTTANTES (Style Live TikTok) */}
       <div className="relative flex-1 flex flex-col justify-end px-4 pointer-events-none pb-2">
         <div className="max-w-[280px] sm:max-w-xs flex flex-col gap-1.5 mb-2">
-          {liveMessages.slice(-5).map((msg) => (
+          {!isChatHidden &&
+            liveMessages.slice(-5).map((msg) => (
             <div
               key={msg.id}
               className="px-3 py-1.5 rounded-2xl bg-black/60 backdrop-blur-md border border-white/15 text-white text-xs shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200 flex flex-col break-words"
@@ -1056,29 +1082,51 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
         }}
       >
-        {/* Barre de saisie transparente ("Écris un message…") */}
-        <div className="px-5">
-          <form
-            onSubmit={handleSendChatMessage}
-            className="flex items-center gap-2 bg-black/45 backdrop-blur-xl border border-white/20 rounded-full px-4 py-2 shadow-2xl focus-within:border-amber-400/80 transition-all"
+        {/* Bouton masquer / afficher le chat + barre de saisie transparente ("Écris un message…") */}
+        <div className="px-5 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleChat}
+            className="relative w-11 h-11 shrink-0 rounded-full bg-black/45 backdrop-blur-xl border border-white/20 text-white flex items-center justify-center shadow-2xl cursor-pointer hover:border-amber-400/80 active:scale-95 transition-all"
+            title={isChatHidden ? t('call.showChat') : t('call.hideChat')}
+            aria-label={isChatHidden ? t('call.showChat') : t('call.hideChat')}
+            aria-pressed={isChatHidden}
+            data-testid="call-chat-toggle"
           >
-            <input
-              type="text"
-              placeholder="Écris un message…"
-              value={chatInputText}
-              onChange={(e) => setChatInputText(e.target.value)}
-              disabled={isSendingMessage}
-              className="flex-1 bg-transparent text-xs text-white placeholder:text-stone-400 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={!chatInputText.trim() || isSendingMessage}
-              className="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 text-white flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed hover:scale-105 active:scale-95 transition-all shadow-md"
-              aria-label="Envoyer le message"
+            {isChatHidden ? <MessageCircle className="w-4.5 h-4.5" /> : <MessageCircleOff className="w-4.5 h-4.5" />}
+            {hasUnseenMessage && (
+              <span
+                className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-rose-500 border-2 border-black"
+                role="img"
+                aria-label={t('call.newMessage')}
+                data-testid="call-chat-unseen"
+              />
+            )}
+          </button>
+          {!isChatHidden && (
+            <form
+              onSubmit={handleSendChatMessage}
+              className="flex-1 flex items-center gap-2 bg-black/45 backdrop-blur-xl border border-white/20 rounded-full px-4 py-2 shadow-2xl focus-within:border-amber-400/80 transition-all"
             >
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </form>
+              <input
+                ref={chatInputRef}
+                type="text"
+                placeholder="Écris un message…"
+                value={chatInputText}
+                onChange={(e) => setChatInputText(e.target.value)}
+                disabled={isSendingMessage}
+                className="flex-1 bg-transparent text-xs text-white placeholder:text-stone-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!chatInputText.trim() || isSendingMessage}
+                className="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 text-white flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed hover:scale-105 active:scale-95 transition-all shadow-md"
+                aria-label="Envoyer le message"
+              >
+                <Send className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          )}
         </div>
 
         {/* Barre de contrôles flottante (Micro, Raccrocher, Caméra, Cadeau pour l'homme) */}
@@ -1177,13 +1225,39 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
             setIsGiftDrawerOpen(false)
           }}
           onSendGift={handleSendGift}
-          currentUserBalance={callerRemainingTokens ?? 0}
+          currentUserBalance={myTokenBalance ?? 0}
           receiverName={partnerDisplayName}
           isSending={isSendingGift}
         />
       )}
 
-      {/* 8. SIGNALEMENT (l'appel continue en arrière-plan) */}
+      {/* 8. BOUTIQUE PAR-DESSUS L'APPEL (l'appel continue derrière : son et vidéo) */}
+      {isShopOpen && (
+        <div className="absolute inset-0 z-[70] flex flex-col bg-[var(--app-bg)]" data-testid="call-shop">
+          <div className="flex items-center gap-2 px-4 py-2.5 bg-stone-950 text-white text-xs border-b border-white/10">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+            <span className="font-semibold truncate">
+              {t('call.inCall')} · {formatDuration(callDuration)}
+              {isLowBalance && (
+                <span className="text-amber-300 font-black"> · {t('call.timeLeft', { seconds: secondsLeft })}</span>
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsShopOpen(false)}
+              className="ms-auto shrink-0 min-h-11 rounded-full bg-white/15 px-3.5 py-1.5 font-bold cursor-pointer hover:bg-white/25"
+              data-testid="call-shop-close"
+            >
+              {t('call.backToCall')}
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            <RechargeView onClose={() => setIsShopOpen(false)} />
+          </div>
+        </div>
+      )}
+
+      {/* 9. SIGNALEMENT (l'appel continue en arrière-plan) */}
       {isReportOpen && (
         <ReportDialog
           reporterId={currentUserId}

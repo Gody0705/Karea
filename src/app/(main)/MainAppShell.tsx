@@ -319,10 +319,19 @@ export function MainAppShell({
     }
   }, [incomingCall, supabase])
 
-  // 5. Terminer un appel en cours
+  // 5. Terminer un appel en cours : il est aussi marqué terminé dans la base (durée exacte,
+  //    ligne « Appel vidéo » dans la conversation), comme le fait déjà la Galerie pour l'appelant.
   const handleEndCall = useCallback(() => {
+    const sessionId = activeCallRef.current?.session.id
     setActiveCall(null)
-  }, [])
+    if (sessionId) {
+      supabase
+        .rpc('end_direct_call', { p_session_id: sessionId, p_reason: 'ended' })
+        .then(({ error }) => {
+          if (error) console.warn('Fin d’appel non enregistrée :', error.message)
+        })
+    }
+  }, [supabase])
 
   return (
     <PresenceProvider userId={currentUser?.id ?? null}>

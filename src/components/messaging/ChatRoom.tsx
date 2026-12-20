@@ -28,6 +28,7 @@ import { VerifiedBadge } from '@/components/verification/VerifiedBadge'
 import { getVerificationErrorCode, needsVerification } from '@/lib/verification'
 import { MessageTranslation } from '@/components/messaging/MessageTranslation'
 import { useMessageTranslations } from '@/components/messaging/useMessageTranslations'
+import { CallLogLine } from '@/components/messaging/CallLogLine'
 
 interface ChatRoomProps {
   conversation: Conversation
@@ -464,6 +465,11 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           const isMe = message.sender_id === currentUserId
           const time = formatMessageTime(message.created_at)
           const isGift = message.message_type === 'gift'
+
+          // Ligne ajoutée par la base à la fin d’un appel : « Appel vidéo · 4 min 33 » / « Appel manqué »
+          if (message.message_type === 'call') {
+            return <CallLogLine key={message.id} message={message} time={time} />
+          }
 
           if (isGift) {
             // Affichage soigné de la bulle spéciale Cadeau

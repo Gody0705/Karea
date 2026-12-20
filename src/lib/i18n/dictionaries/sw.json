@@ -467,5 +467,19 @@
     "or": "au",
     "metaTitle": "Sakinisha Karea",
     "metaDescription": "Sakinisha Karea kwenye simu yako: aikoni kwenye skrini ya mwanzo, kama programu."
+  },
+  "call": {
+    "hideChat": "Ficha gumzo",
+    "showChat": "Onyesha gumzo",
+    "newMessage": "Ujumbe mpya",
+    "timeLeft": "Zimebaki sekunde {{seconds}}",
+    "lowBalance": "Salio halitoshi kwa dakika inayofuata",
+    "recharge": "Ongeza salio",
+    "backToCall": "Rudi kwenye simu",
+    "inCall": "Simu inaendelea",
+    "logVideo": "Simu ya video · {{duration}}",
+    "logMissed": "Simu ambayo haikupokelewa",
+    "durationMinSec": "dak {{m}} sek {{s}}",
+    "durationSec": "sek {{s}}"
   }
 }

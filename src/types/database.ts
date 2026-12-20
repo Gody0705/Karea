@@ -120,8 +120,13 @@ export interface Database {
           sender_id: string
           receiver_id: string
           content: string
-          message_type: 'text' | 'gift'
+          /** 'call' : ligne « Appel vidéo » / « Appel manqué » ajoutée par la base à la fin d’un appel */
+          message_type: 'text' | 'gift' | 'call'
           gift_id: string | null
+          /** Appel concerné par une ligne d’appel (une seule ligne par appel) */
+          call_log_session_id?: string | null
+          /** Durée d’un appel décroché, en secondes (vide pour un appel manqué) */
+          call_duration_seconds?: number | null
           is_read: boolean
           created_at: string
         }
@@ -131,8 +136,10 @@ export interface Database {
           sender_id: string
           receiver_id: string
           content: string
-          message_type?: 'text' | 'gift'
+          message_type?: 'text' | 'gift' | 'call'
           gift_id?: string | null
+          call_log_session_id?: string | null
+          call_duration_seconds?: number | null
           is_read?: boolean
           created_at?: string
         }
@@ -142,8 +149,10 @@ export interface Database {
           sender_id?: string
           receiver_id?: string
           content?: string
-          message_type?: 'text' | 'gift'
+          message_type?: 'text' | 'gift' | 'call'
           gift_id?: string | null
+          call_log_session_id?: string | null
+          call_duration_seconds?: number | null
           is_read?: boolean
           created_at?: string
         }
@@ -646,6 +655,8 @@ export interface Database {
           female_earnings_chunk?: number
           man_balance?: number
           woman_earnings?: number
+          /** Tarif de la minute réellement appliqué (renvoyé par la fonction de facturation) */
+          rate_per_minute?: number
           should_hangup?: boolean
           reason?: string
         }

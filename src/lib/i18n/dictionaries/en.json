@@ -467,5 +467,19 @@
     "or": "or",
     "metaTitle": "Install Karea",
     "metaDescription": "Install Karea on your phone: an icon on your home screen, just like an app."
+  },
+  "call": {
+    "hideChat": "Hide chat",
+    "showChat": "Show chat",
+    "newMessage": "New message",
+    "timeLeft": "{{seconds}} s left",
+    "lowBalance": "Not enough tokens for the next minute",
+    "recharge": "Top up",
+    "backToCall": "Back to the call",
+    "inCall": "Call in progress",
+    "logVideo": "Video call · {{duration}}",
+    "logMissed": "Missed call",
+    "durationMinSec": "{{m}} min {{s}}",
+    "durationSec": "{{s}} s"
   }
 }

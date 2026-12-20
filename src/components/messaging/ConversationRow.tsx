@@ -7,6 +7,7 @@ import type { ConversationListItem } from '@/types/messaging'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
 import { useI18n } from '@/components/i18n/I18nProvider'
+import { callLogLabel } from '@/components/messaging/CallLogLine'
 
 interface ConversationRowProps {
   conversation: ConversationListItem
@@ -27,6 +28,8 @@ export function ConversationRow({ conversation, currentUserId, isMan }: Conversa
   const isLockedForMe = isMan && !is_unlocked_by_man
   const date = formatListDate(lastMessage?.created_at || conversation.updated_at, locale, t('inbox.yesterday'))
   const hasUnread = unreadCount > 0
+  // Ligne d’appel : « Appel vidéo · 4 min 33 » / « Appel manqué », sans « Vous : » devant
+  const isCallLine = lastMessage?.message_type === 'call'
 
   return (
     <Link
@@ -75,7 +78,13 @@ export function ConversationRow({ conversation, currentUserId, isMan }: Conversa
             className={`truncate text-base ${hasUnread ? 'font-semibold text-[var(--app-text-primary)]' : 'text-[var(--app-text-muted)]'}`}
             data-testid="conversation-last"
           >
-            {lastMessage ? (isFromMe ? t('inbox.you', { text: lastMessage.content }) : lastMessage.content) : t('inbox.newChat')}
+            {lastMessage
+              ? isCallLine
+                ? callLogLabel(lastMessage, t)
+                : isFromMe
+                  ? t('inbox.you', { text: lastMessage.content })
+                  : lastMessage.content
+              : t('inbox.newChat')}
           </span>
           {hasUnread && (
             <span
