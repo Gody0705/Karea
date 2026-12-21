@@ -8,7 +8,7 @@ const en: LegalContent = {
   ui: {
     back: 'Back',
     lastUpdated: 'Last updated: {{date}}',
-    date: 'December 20, 2026',
+    date: 'December 21, 2026',
     publisher: 'Publisher: {{name}}, a company registered in the United States. Contact: {{email}}. Website: livekarea.app',
     hubTitle: 'Legal information',
     otherPages: 'See also',
@@ -349,7 +349,7 @@ const en: LegalContent = {
             rows: [
               ['Supabase', 'Hosting of the database, accounts, photos, selfies and messages'],
               ['Vercel', 'Hosting of the website and the app'],
-              ['Amazon Rekognition (Amazon Web Services)', 'Automatic analysis of the verification selfie: comparison with the profile photo and gender estimate'],
+              ['Face++ (Megvii)', 'Automatic analysis of the verification selfie: comparison with the profile photo and gender estimate'],
               ['Agora', 'Live transmission of the video and sound of video calls (no recording)'],
               ['DeepL', 'Automatic translation of received messages into the language of the app'],
               ['Google', 'Sign-in with a Google account, if you choose it'],

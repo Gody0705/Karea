@@ -162,12 +162,18 @@ function summary(log: AdminLogRow): string | null {
     case 'auto_verification': {
       // Le résultat est déjà dans le motif ; on le rappelle seulement s'il manque
       const parts = log.reason ? [] : [AUTO_RESULT_LABELS[String(d.outcome)] ?? String(d.outcome ?? '')]
-      if (d.gender_confidence !== undefined) {
-        const gender = d.gender !== undefined ? `${DETECTED_GENDER_LABELS[String(d.gender)] ?? String(d.gender)} ` : ''
+      // Pourcentage du genre : Amazon seulement (Face++ donne le genre sans pourcentage)
+      if (d.gender !== undefined || d.gender_confidence !== undefined) {
+        const gender = d.gender !== undefined ? (DETECTED_GENDER_LABELS[String(d.gender)] ?? String(d.gender)) : ''
+        const confidence = d.gender_confidence !== undefined ? formatPercent(Number(d.gender_confidence)) : ''
         const seuil = d.gender_threshold !== undefined ? ` (seuil ${formatPercent(Number(d.gender_threshold))})` : ''
-        parts.push(`genre détecté : ${gender}${formatPercent(Number(d.gender_confidence))}${seuil}`)
+        parts.push(`genre détecté : ${[gender, confidence].filter(Boolean).join(' ')}${seuil}`)
       }
-      if (d.similarity !== undefined) parts.push(`ressemblance ${formatPercent(Number(d.similarity))} (seuil ${formatPercent(Number(d.threshold))})`)
+      if (d.similarity !== undefined) {
+        const seuil = d.threshold !== undefined ? ` (seuil ${formatPercent(Number(d.threshold))})` : ' (sans seuil)'
+        parts.push(`ressemblance ${formatPercent(Number(d.similarity))}${seuil}`)
+      }
+      if (d.provider !== undefined) parts.push(`service : ${d.provider === 'facepp' ? 'Face++' : d.provider === 'rekognition' ? 'Amazon Rekognition' : String(d.provider)}`)
       if (d.attempts_24h !== undefined) parts.push(`${d.attempts_24h} tentative(s) sur 24 h`)
       if (d.error) parts.push(`erreur : ${String(d.error)}`)
       return parts.filter(Boolean).join(' · ')

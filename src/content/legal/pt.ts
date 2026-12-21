@@ -8,7 +8,7 @@ const pt: LegalContent = {
   ui: {
     back: 'Voltar',
     lastUpdated: 'Última atualização: {{date}}',
-    date: '20 de dezembro de 2026',
+    date: '21 de dezembro de 2026',
     publisher: 'Editor: {{name}}, empresa registada nos Estados Unidos. Contacto: {{email}}. Site: livekarea.app',
     hubTitle: 'Informações legais',
     otherPages: 'Leia também',
@@ -349,7 +349,7 @@ const pt: LegalContent = {
             rows: [
               ['Supabase', 'Alojamento da base de dados, das contas, das fotos, das selfies e das mensagens'],
               ['Vercel', 'Alojamento do site e da aplicação'],
-              ['Amazon Rekognition (Amazon Web Services)', 'Análise automática da selfie de verificação: comparação com a foto de perfil e estimativa do género'],
+              ['Face++ (Megvii)', 'Análise automática da selfie de verificação: comparação com a foto de perfil e estimativa do género'],
               ['Agora', 'Transmissão em direto da imagem e do som das videochamadas (sem gravação)'],
               ['DeepL', 'Tradução automática das mensagens recebidas para o idioma da aplicação'],
               ['Google', 'Início de sessão com uma conta Google, se o escolher'],

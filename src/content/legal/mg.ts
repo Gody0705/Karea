@@ -9,7 +9,7 @@ const mg: LegalContent = {
   ui: {
     back: 'Hiverina',
     lastUpdated: 'Fanavaozana farany: {{date}}',
-    date: '20 Desambra 2026',
+    date: '21 Desambra 2026',
     publisher: 'Mpamoaka: {{name}}, orinasa voasoratra any Etazonia. Fifandraisana: {{email}}. Tranonkala: livekarea.app',
     hubTitle: 'Fampahalalana ara-dalàna',
     otherPages: 'Vakio koa',
@@ -350,7 +350,7 @@ const mg: LegalContent = {
             rows: [
               ['Supabase', 'Fampiantranoana ny tahiry angona, ny kaonty, ny sary, ny selfie ary ny hafatra'],
               ['Vercel', 'Fampiantranoana ny tranonkala sy ny rindranasa'],
-              ['Amazon Rekognition (Amazon Web Services)', 'Fandalinana ho azy ny selfie fanamarinana: fampitahana amin’ny sarin’ny mombamomba sy tombana ny maha-lahy na maha-vavy'],
+              ['Face++ (Megvii)', 'Fandalinana ho azy ny selfie fanamarinana: fampitahana amin’ny sarin’ny mombamomba sy tombana ny maha-lahy na maha-vavy'],
               ['Agora', 'Fampitana mivantana ny sary sy ny feon’ny antso video (tsy misy firaketana)'],
               ['DeepL', 'Fandikana ho azy ny hafatra voaray ho amin’ny fitenin’ny rindranasa'],
               ['Google', 'Fidirana amin’ny kaonty Google, raha io no safidinao'],

@@ -78,7 +78,7 @@ export async function submitVerificationSelfie(supabase: Client, userId: string,
 }
 
 /**
- * Demande au serveur l'analyse automatique du selfie qui vient d'être envoyé (Amazon Rekognition).
+ * Demande au serveur l'analyse automatique du selfie qui vient d'être envoyé (Face++).
  * Ne lève jamais d'erreur : null si le service ne répond pas (la demande reste alors en attente,
  * pour la vérification manuelle).
  */

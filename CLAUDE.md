@@ -154,3 +154,21 @@ production le 2026-12-21 ; si on ré-exécute le premier, ré-exécuter le secon
   `app_config.message_media_cleanup_url` (`/api/messages/media-cleanup`), qui efface avec la clé service. Fichiers jamais
   envoyés en message effacés après `message_media_orphan_hours`. Admin › Signalements montre photos et vidéos
   (`admin_get_report_media`).
+
+## Vérification des selfies (Face++)
+
+État (`supabase/sql/verification_facepp.sql`, exécuté en production le 2026-12-21) :
+
+- Service utilisé : Face++ (`src/lib/faceVerification/facepp.ts`), appelé seulement par le serveur (route
+  `/api/verification/auto` → `src/lib/autoVerification.ts`). Clés `FACEPP_API_KEY`, `FACEPP_API_SECRET` dans Vercel
+  seulement (jamais dans Git ni dans `.env.local`, donc « clés absentes » en local : la demande reste manuelle).
+- Deux appels par selfie : Detect (nombre de visages, genre « Male »/« Female » sans pourcentage), puis Compare (selfie
+  et photo de profil, JPEG de moins de 2 Mo). Le serveur transmet la ressemblance et le seuil « 1e-4 » renvoyé par Face++
+  pour CETTE comparaison ; la base décide (`finish_auto_verification` avec `p_provider`, `p_match_threshold`) : validée si
+  la ressemblance atteint ce seuil (arrondi au centième supérieur), sinon en attente. « Male » ou genre absent : en
+  attente. Les réglages `face_match_threshold` et `gender_male_block_threshold` ne servent qu'à Amazon.
+- « Trop de requêtes » (CONCURRENCY_LIMIT_EXCEEDED, 429) : nouvel essai après 1, 2 puis 4 s, en 24 s au plus ; ensuite
+  `service_error` et décision manuelle. Toute panne laisse la demande « En attente », le détail est dans l'admin.
+- Amazon Rekognition est gardé, désactivé (`src/lib/faceVerification/rekognition.ts`) : pour le rebrancher, mettre
+  `KAREA_FACE_PROVIDER=rekognition` dans Vercel (avec les clés AWS). Penser alors à remettre Amazon dans la politique de
+  confidentialité (ligne « Face++ (Megvii) » des 7 langues) et à mettre à jour `LEGAL_VERSION`.

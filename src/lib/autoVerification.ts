@@ -1,57 +1,65 @@
 /**
- * Vérification automatique des selfies avec Amazon Rekognition : UNIQUEMENT côté serveur
- * (route /api/verification/auto).
+ * Vérification automatique des selfies : UNIQUEMENT côté serveur (route /api/verification/auto).
+ *
+ * Service utilisé : Face++ (src/lib/faceVerification/facepp.ts). Amazon Rekognition, bloqué par Amazon,
+ * est gardé mais désactivé : il ne sert que si KAREA_FACE_PROVIDER=rekognition (variable de Vercel).
  *
  * Étapes : la base autorise l'analyse (interrupteur, demande en attente, limite sur 24 h), le serveur
- * télécharge le selfie et la photo de profil depuis Supabase Storage, les convertit en JPEG
- * (Rekognition refuse le WebP), puis appelle DetectFaces (nombre de visages et genre estimé) et
- * CompareFaces en envoyant les images directement (ni S3, ni collection de visages). Il transmet
- * les mesures à la base, qui décide avec les seuils lus dans app_config (ressemblance et genre).
+ * télécharge le selfie et la photo de profil depuis Supabase Storage, les convertit en JPEG de moins de 2 Mo
+ * (formats et poids acceptés par Face++ et Amazon), compte les visages et estime le genre sur le selfie,
+ * puis compare les deux visages. Il transmet les mesures à la base, qui décide (seuil donné par Face++
+ * pour cette comparaison, ou seuils de Karea pour Amazon).
  *
- * Toute panne (clés absentes, Amazon indisponible, quota, image illisible) laisse la demande
+ * Toute panne (clés absentes, service indisponible ou saturé, image illisible) laisse la demande
  * « En attente » pour la vérification manuelle : cette fonction ne lève jamais d'erreur.
  */
-import { CompareFacesCommand, DetectFacesCommand, RekognitionClient } from '@aws-sdk/client-rekognition'
 import sharp from 'sharp'
 import { createAdminClient, type AdminClient } from '@/lib/supabase/admin'
 import { VERIFICATION_BUCKET } from '@/lib/verification'
+import { faceppServiceFromEnv } from '@/lib/faceVerification/facepp'
+import { rekognitionServiceFromEnv } from '@/lib/faceVerification/rekognition'
+import type { DetectedGender, FaceProviderName, FaceService } from '@/lib/faceVerification/types'
 
 /** Résultat renvoyé au navigateur : la page relit ensuite le statut avec get_my_verification. */
 export type AutoVerificationResult = 'verified' | 'rejected' | 'manual'
 
 const PUBLIC_PHOTO_BUCKETS = ['avatars', 'profile-photos'] as const
-// Région de Rekognition si KAREA_AWS_REGION est absente
-const DEFAULT_AWS_REGION = 'us-east-1'
-const AWS_TIMEOUT_MS = 10_000
 const MAX_DOWNLOAD_BYTES = 15 * 1024 * 1024
-// Rekognition accepte au plus 5 Mo par image : 1600 px en JPEG restent largement en dessous
-const MAX_SIDE = 1600
+// Face++ refuse les images de plus de 2 Mo (Amazon : 5 Mo) : on vise un peu moins, en réduisant si besoin
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024 - 64 * 1024
+const JPEG_STEPS = [
+  { side: 1600, quality: 90 },
+  { side: 1280, quality: 82 },
+  { side: 1024, quality: 75 },
+] as const
+
+const MISSING_KEYS: Record<FaceProviderName, string> = {
+  facepp: 'clés Face++ absentes (FACEPP_API_KEY, FACEPP_API_SECRET)',
+  rekognition: 'clés AWS absentes (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)',
+}
 
 type Failure = 'service_error' | 'no_profile_photo'
-type DetectedGender = 'Male' | 'Female'
 
 interface Measures {
   selfieFaces?: number
-  /** Genre estimé par Amazon sur le selfie (un seul visage) et sa confiance en % */
+  /** Genre estimé sur le selfie (un seul visage) ; confiance en % avec Amazon seulement */
   gender?: DetectedGender | null
   genderConfidence?: number | null
   similarity?: number | null
+  /** Seuil donné par Face++ pour cette comparaison */
+  matchThreshold?: number | null
   profileFaces?: number | null
   failure?: Failure
   error?: string
 }
 
-/** Clés AWS lues dans l'environnement (.env.local / Vercel) ; null si l'une manque. */
-function getRekognitionClient(): RekognitionClient | null {
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID?.trim()
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY?.trim()
-  if (!accessKeyId || !secretAccessKey) return null
+/** Service actif : Face++, sauf KAREA_FACE_PROVIDER=rekognition (Amazon, actuellement bloqué). */
+export function activeFaceProvider(): FaceProviderName {
+  return process.env.KAREA_FACE_PROVIDER?.trim().toLowerCase() === 'rekognition' ? 'rekognition' : 'facepp'
+}
 
-  // AWS_REGION n'est volontairement pas lue : Vercel la réserve et y met la région de son propre serveur
-  const region = process.env.KAREA_AWS_REGION?.trim() || DEFAULT_AWS_REGION
-
-  // Identifiants passés explicitement : aucune autre source (profil AWS, jeton d'hébergeur) n'est utilisée
-  return new RekognitionClient({ region, credentials: { accessKeyId, secretAccessKey }, maxAttempts: 2 })
+function faceServiceFromEnv(provider: FaceProviderName): FaceService | null {
+  return provider === 'rekognition' ? rekognitionServiceFromEnv() : faceppServiceFromEnv()
 }
 
 /**
@@ -90,13 +98,17 @@ async function download(admin: AdminClient, bucket: string, path: string): Promi
   return Buffer.from(await data.arrayBuffer())
 }
 
-/** JPEG redressé (orientation EXIF) et redimensionné : format accepté par Rekognition. */
+/** JPEG redressé (orientation EXIF), réduit jusqu'à passer sous 2 Mo : format accepté par les deux services. */
 async function toJpeg(input: Buffer): Promise<Buffer> {
-  return sharp(input)
-    .rotate()
-    .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 90 })
-    .toBuffer()
+  for (const { side, quality } of JPEG_STEPS) {
+    const output = await sharp(input)
+      .rotate()
+      .resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality })
+      .toBuffer()
+    if (output.length <= MAX_IMAGE_BYTES) return output
+  }
+  throw new Error('image trop lourde, même réduite')
 }
 
 function describeError(err: unknown): string {
@@ -104,10 +116,10 @@ function describeError(err: unknown): string {
   return String(err).slice(0, 300)
 }
 
-/** Mesures Amazon : nombre de visages sur le selfie, puis ressemblance avec la photo de profil. */
+/** Mesures : nombre de visages et genre sur le selfie, puis ressemblance avec la photo de profil. */
 async function measure(
   admin: AdminClient,
-  rekognition: RekognitionClient,
+  service: FaceService,
   selfiePath: string,
   profile: { bucket: string; path: string } | null
 ): Promise<Measures> {
@@ -118,58 +130,34 @@ async function measure(
     return { failure: 'service_error', error: `selfie: ${describeError(err)}` }
   }
 
-  let selfieFaces: number
-  let face: { gender: DetectedGender | null; genderConfidence: number | null }
+  let detected: Awaited<ReturnType<FaceService['detectSelfie']>>
   try {
-    // Attributes ALL : le genre estimé n'est renvoyé qu'avec les attributs complets
-    const detected = await rekognition.send(new DetectFacesCommand({ Image: { Bytes: selfie }, Attributes: ['ALL'] }), {
-      abortSignal: AbortSignal.timeout(AWS_TIMEOUT_MS),
-    })
-    selfieFaces = detected.FaceDetails?.length ?? 0
-    const gender = detected.FaceDetails?.[0]?.Gender
-    face = {
-      gender: gender?.Value === 'Male' || gender?.Value === 'Female' ? gender.Value : null,
-      genderConfidence: typeof gender?.Confidence === 'number' ? Math.min(100, Math.max(0, gender.Confidence)) : null,
-    }
+    detected = await service.detectSelfie(selfie)
   } catch (err) {
-    return { failure: 'service_error', error: `DetectFaces: ${describeError(err)}` }
+    return { failure: 'service_error', error: `${service.label} : ${describeError(err)}` }
   }
 
   // Aucun visage ou plusieurs : inutile de comparer, la base refuse avec un motif clair
-  if (selfieFaces !== 1) return { selfieFaces }
+  if (detected.faces !== 1) return { selfieFaces: detected.faces }
 
-  // Le genre est toujours transmis : c'est la base qui applique le seuil gender_male_block_threshold.
-  // La comparaison a lieu quand même, pour que l'admin ait aussi le score de ressemblance.
-  const detectedFace = { selfieFaces, ...face }
+  // Le genre est toujours transmis : c'est la base qui décide. La comparaison a lieu quand même,
+  // pour que l'admin ait aussi le score de ressemblance.
+  const face: Measures = { selfieFaces: 1, gender: detected.gender, genderConfidence: detected.genderConfidence }
 
-  if (!profile) return { ...detectedFace, failure: 'no_profile_photo', error: 'photo de profil absente ou externe' }
+  if (!profile) return { ...face, failure: 'no_profile_photo', error: 'photo de profil absente ou externe' }
 
   let profileJpeg: Buffer
   try {
     profileJpeg = await toJpeg(await download(admin, profile.bucket, profile.path))
   } catch (err) {
-    return { ...detectedFace, failure: 'no_profile_photo', error: `photo de profil: ${describeError(err)}` }
+    return { ...face, failure: 'no_profile_photo', error: `photo de profil: ${describeError(err)}` }
   }
 
   try {
-    const compared = await rekognition.send(
-      new CompareFacesCommand({
-        SourceImage: { Bytes: selfie },
-        TargetImage: { Bytes: profileJpeg },
-        // 0 : Amazon renvoie le score même s'il est bas (c'est la base qui applique le seuil)
-        SimilarityThreshold: 0,
-      }),
-      { abortSignal: AbortSignal.timeout(AWS_TIMEOUT_MS) }
-    )
-    const matches = compared.FaceMatches ?? []
-    const similarity = matches.length ? Math.max(...matches.map((m) => m.Similarity ?? 0)) : null
-    return {
-      ...detectedFace,
-      similarity: similarity === null ? null : Math.min(100, Math.max(0, similarity)),
-      profileFaces: matches.length + (compared.UnmatchedFaces?.length ?? 0),
-    }
+    const compared = await service.compare(selfie, profileJpeg)
+    return { ...face, similarity: compared.similarity, matchThreshold: compared.matchThreshold, profileFaces: compared.profileFaces }
   } catch (err) {
-    return { ...detectedFace, failure: 'service_error', error: `CompareFaces: ${describeError(err)}` }
+    return { ...face, failure: 'service_error', error: `${service.label} : ${describeError(err)}` }
   }
 }
 
@@ -189,17 +177,18 @@ export async function runAutoVerification(userId: string): Promise<AutoVerificat
     }
     if (!begin.proceed) return 'manual'
 
-    const rekognition = getRekognitionClient()
-    const measures: Measures = rekognition
+    const provider = activeFaceProvider()
+    const service = faceServiceFromEnv(provider)
+    const measures: Measures = service
       ? await measure(
           admin,
-          rekognition,
+          service,
           begin.selfie_path,
           profilePhotoObject(begin.avatar_url, process.env.NEXT_PUBLIC_SUPABASE_URL, userId)
         ).catch((err): Measures => ({ failure: 'service_error', error: describeError(err) }))
-      : { failure: 'service_error', error: 'clés AWS absentes (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)' }
+      : { failure: 'service_error', error: MISSING_KEYS[provider] }
 
-    if (measures.failure === 'service_error') console.error('[auto-verification] Amazon Rekognition :', measures.error)
+    if (measures.failure === 'service_error') console.error(`[auto-verification] ${provider} :`, measures.error)
 
     const { data: finish, error: finishError } = await admin.rpc('finish_auto_verification', {
       p_attempt_id: begin.attempt_id,
@@ -210,6 +199,9 @@ export async function runAutoVerification(userId: string): Promise<AutoVerificat
       p_error: measures.error ?? null,
       p_gender: measures.gender ?? null,
       p_gender_confidence: measures.genderConfidence ?? null,
+      p_provider: provider,
+      // Seuil de Face++ pour cette comparaison ; la base refuse un seuil venant d'Amazon
+      p_match_threshold: provider === 'facepp' ? (measures.matchThreshold ?? null) : null,
     })
     if (finishError || !finish) {
       console.error('[auto-verification] Enregistrement impossible :', finishError?.message)

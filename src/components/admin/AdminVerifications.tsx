@@ -95,7 +95,7 @@ export function AdminVerifications() {
     <div data-testid="admin-verifications">
       <PageHeader
         title="Vérifications"
-        subtitle="Profils femmes uniquement, les plus anciens en premier. La vérification automatique (Amazon Rekognition) valide les selfies ressemblants et vous laisse les cas douteux : comparez la photo de profil et le selfie avant de décider."
+        subtitle="Profils femmes uniquement, les plus anciens en premier. La vérification automatique (Face++) valide les selfies ressemblants et vous laisse les cas douteux : comparez la photo de profil et le selfie avant de décider."
         actions={
           <button
             type="button"
@@ -382,10 +382,12 @@ function AutoCheck({ item, loadedAt }: { item: AdminVerificationRow; loadedAt: n
       : false
   const genderFlagged = item.auto_result === 'gender_male' || item.auto_result === 'gender_uncertain'
   const hasGender = (item.gender_value ?? null) !== null || (item.gender_confidence ?? null) !== null
+  // Face++ ne donne pas de pourcentage pour le genre (Amazon oui) : on ne l'affiche que s'il existe
+  const hasGenderConfidence = (item.gender_confidence ?? null) !== null
   const result = item.auto_result
     ? stale
       ? 'Analyse interrompue : à vérifier manuellement'
-      : `${AUTO_RESULT_LABELS[item.auto_result] ?? item.auto_result}${genderFlagged && hasGender ? ` (${formatPercent(item.gender_confidence)})` : ''}`
+      : `${AUTO_RESULT_LABELS[item.auto_result] ?? item.auto_result}${genderFlagged && hasGenderConfidence ? ` (${formatPercent(item.gender_confidence)})` : ''}`
     : 'Aucune analyse automatique pour ce selfie'
   const hasScore = item.similarity !== null && item.similarity !== undefined
   const passes = hasScore && item.auto_threshold !== null && item.auto_threshold !== undefined && Number(item.similarity) >= Number(item.auto_threshold)
@@ -431,8 +433,8 @@ function AutoCheck({ item, loadedAt }: { item: AdminVerificationRow; loadedAt: n
           <span data-testid="admin-verification-gender">
             Genre détecté :{' '}
             <b className={genderFlagged ? 'text-amber-300' : 'text-emerald-300'}>
-              {item.gender_value ? `${DETECTED_GENDER_LABELS[item.gender_value] ?? item.gender_value} ` : ''}
-              {formatPercent(item.gender_confidence)}
+              {item.gender_value ? (DETECTED_GENDER_LABELS[item.gender_value] ?? item.gender_value) : ''}
+              {hasGenderConfidence && `${item.gender_value ? ' ' : ''}${formatPercent(item.gender_confidence)}`}
             </b>
             {item.gender_threshold !== null && item.gender_threshold !== undefined && <> (seuil {formatPercent(item.gender_threshold)})</>}
           </span>
@@ -456,7 +458,8 @@ function AutoCheck({ item, loadedAt }: { item: AdminVerificationRow; loadedAt: n
                 {attempt.similarity !== undefined && <span>· {formatPercent(attempt.similarity)}</span>}
                 {attempt.gender !== undefined && (
                   <span>
-                    · {DETECTED_GENDER_LABELS[attempt.gender] ?? attempt.gender} {formatPercent(attempt.gender_confidence)}
+                    · {DETECTED_GENDER_LABELS[attempt.gender] ?? attempt.gender}
+                    {attempt.gender_confidence !== null && attempt.gender_confidence !== undefined && ` ${formatPercent(attempt.gender_confidence)}`}
                   </span>
                 )}
                 {attempt.error && <span className="break-all text-red-300/80">· {attempt.error}</span>}

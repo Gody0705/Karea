@@ -8,7 +8,7 @@ const fr: LegalContent = {
   ui: {
     back: 'Retour',
     lastUpdated: 'Dernière mise à jour : {{date}}',
-    date: '20 décembre 2026',
+    date: '21 décembre 2026',
     publisher: 'Éditeur : {{name}}, société enregistrée aux États-Unis. Contact : {{email}}. Site : livekarea.app',
     hubTitle: 'Informations légales',
     otherPages: 'À lire aussi',
@@ -348,7 +348,7 @@ const fr: LegalContent = {
             rows: [
               ['Supabase', 'Hébergement de la base de données, des comptes, des photos, des selfies et des messages'],
               ['Vercel', 'Hébergement du site et de l’application'],
-              ['Amazon Rekognition (Amazon Web Services)', 'Analyse automatique du selfie de vérification : comparaison avec la photo de profil et estimation du genre'],
+              ['Face++ (Megvii)', 'Analyse automatique du selfie de vérification : comparaison avec la photo de profil et estimation du genre'],
               ['Agora', 'Transmission en direct de l’image et du son des appels vidéo (sans enregistrement)'],
               ['DeepL', 'Traduction automatique des messages reçus dans la langue de l’application'],
               ['Google', 'Connexion avec un compte Google, si vous la choisissez'],

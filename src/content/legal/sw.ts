@@ -8,7 +8,7 @@ const sw: LegalContent = {
   ui: {
     back: 'Rudi',
     lastUpdated: 'Ilisasishwa mwisho: {{date}}',
-    date: '20 Desemba 2026',
+    date: '21 Desemba 2026',
     publisher: 'Mchapishaji: {{name}}, kampuni iliyosajiliwa Marekani. Mawasiliano: {{email}}. Tovuti: livekarea.app',
     hubTitle: 'Taarifa za kisheria',
     otherPages: 'Soma pia',
@@ -349,7 +349,7 @@ const sw: LegalContent = {
             rows: [
               ['Supabase', 'Kuhifadhi (hosting) hifadhidata, akaunti, picha, selfie na ujumbe'],
               ['Vercel', 'Kuhifadhi (hosting) tovuti na programu'],
-              ['Amazon Rekognition (Amazon Web Services)', 'Uchambuzi wa kiotomatiki wa selfie ya uthibitisho: kulinganisha na picha ya wasifu na kukadiria jinsia'],
+              ['Face++ (Megvii)', 'Uchambuzi wa kiotomatiki wa selfie ya uthibitisho: kulinganisha na picha ya wasifu na kukadiria jinsia'],
               ['Agora', 'Kusafirisha moja kwa moja picha na sauti za simu za video (bila kurekodi)'],
               ['DeepL', 'Tafsiri ya kiotomatiki ya ujumbe uliopokelewa kwa lugha ya programu'],
               ['Google', 'Kuingia kwa akaunti ya Google, ukichagua njia hii'],

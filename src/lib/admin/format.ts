@@ -147,7 +147,7 @@ export const RATING_CRITERIA_LABELS: Record<'video' | 'messages' | 'behavior' | 
   profile: 'Profil',
 }
 
-/** Résultat d'une analyse automatique de selfie (Amazon Rekognition), tel qu'affiché à l'admin */
+/** Résultat d'une analyse automatique de selfie (Face++), tel qu'affiché à l'admin */
 export const AUTO_RESULT_LABELS: Record<string, string> = {
   running: 'Analyse en cours',
   verified: 'Validée automatiquement',
@@ -157,7 +157,7 @@ export const AUTO_RESULT_LABELS: Record<string, string> = {
   profile_no_face: 'À vérifier : aucun visage reconnu sur la photo de profil',
   no_profile_photo: 'À vérifier : pas de photo de profil exploitable',
   photo_changed: 'À vérifier : photo de profil changée pendant l’analyse',
-  service_error: 'À vérifier : service Amazon indisponible',
+  service_error: 'À vérifier : service de reconnaissance indisponible',
   limit_reached: 'À vérifier : limite de tentatives atteinte',
   disabled: 'À vérifier : vérification automatique désactivée',
   profile_photo_changed: 'Photo de profil changée après la validation',
@@ -166,7 +166,7 @@ export const AUTO_RESULT_LABELS: Record<string, string> = {
   gender_uncertain: 'À vérifier : genre incertain',
 }
 
-/** Genre estimé par Amazon sur le selfie */
+/** Genre estimé sur le selfie (Face++ ; Amazon s'il est rebranché) */
 export const DETECTED_GENDER_LABELS: Record<string, string> = {
   Male: 'masculin',
   Female: 'féminin',

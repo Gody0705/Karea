@@ -842,11 +842,20 @@ export interface Database {
           p_profile_faces?: number | null
           p_failure?: 'service_error' | 'no_profile_photo' | null
           p_error?: string | null
-          // Genre estimé par Amazon sur le selfie (supabase/sql/verification_genre_selfie.sql)
+          // Genre estimé sur le selfie (supabase/sql/verification_genre_selfie.sql) ; pourcentage avec Amazon seulement
           p_gender?: 'Male' | 'Female' | null
           p_gender_confidence?: number | null
+          // Service utilisé et seuil donné par Face++ pour cette comparaison (supabase/sql/verification_facepp.sql)
+          p_provider?: 'facepp' | 'rekognition' | null
+          p_match_threshold?: number | null
         }
-        Returns: { result: string; status?: 'pending' | 'verified' | 'rejected' | 'not_submitted'; similarity?: number | null; outcome?: string }
+        Returns: {
+          result: string
+          status?: 'pending' | 'verified' | 'rejected' | 'not_submitted'
+          similarity?: number | null
+          outcome?: string
+          provider?: 'facepp' | 'rekognition'
+        }
       }
       find_random_match: {
         Args: Record<PropertyKey, never>
@@ -1549,7 +1558,7 @@ export interface AdminVerificationRow extends PendingVerification {
   gender_threshold?: number | null
 }
 
-/** Résultat d'une analyse automatique (Amazon Rekognition) */
+/** Résultat d'une analyse automatique (Face++, ou Amazon Rekognition s'il est rebranché) */
 export type AutoVerificationOutcome =
   | 'running'
   | 'verified'
