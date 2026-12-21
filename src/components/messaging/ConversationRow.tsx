@@ -30,6 +30,13 @@ export function ConversationRow({ conversation, currentUserId, isMan }: Conversa
   const hasUnread = unreadCount > 0
   // Ligne d’appel : « Appel vidéo · 4 min 33 » / « Appel manqué », sans « Vous : » devant
   const isCallLine = lastMessage?.message_type === 'call'
+  // Photo ou vidéo : « 📷 Photo » / « 🎥 Vidéo »
+  const lastText =
+    lastMessage?.message_type === 'image'
+      ? t('inbox.photo')
+      : lastMessage?.message_type === 'video'
+        ? t('inbox.video')
+        : (lastMessage?.content ?? '')
 
   return (
     <Link
@@ -82,8 +89,8 @@ export function ConversationRow({ conversation, currentUserId, isMan }: Conversa
               ? isCallLine
                 ? callLogLabel(lastMessage, t)
                 : isFromMe
-                  ? t('inbox.you', { text: lastMessage.content })
-                  : lastMessage.content
+                  ? t('inbox.you', { text: lastText })
+                  : lastText
               : t('inbox.newChat')}
           </span>
           {hasUnread && (

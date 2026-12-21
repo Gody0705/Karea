@@ -154,20 +154,22 @@ async function encodeAt(
   srcH: number,
   maxDimension: number,
   quality: number,
-  forceMime?: ProcessedImage['mime']
+  forceMime?: ProcessedImage['mime'],
+  maxBytes: number = PHOTO_MAX_BYTES
 ): Promise<ProcessedImage> {
   const scale = Math.min(1, maxDimension / Math.max(srcW, srcH))
   const width = Math.max(1, Math.round(srcW * scale))
   const height = Math.max(1, Math.round(srcH * scale))
   const canvas = drawRegion(source, { x: 0, y: 0, width: srcW, height: srcH }, width, height)
-  return encodeCanvas(canvas, quality, forceMime)
+  return encodeCanvas(canvas, quality, forceMime, maxBytes)
 }
 
-/** Encode un canvas en WebP (repli JPEG), en garantissant un fichier de 5 Mo maximum. */
+/** Encode un canvas en WebP (repli JPEG), en garantissant un fichier de 5 Mo maximum (ou maxBytes). */
 async function encodeCanvas(
   canvas: HTMLCanvasElement,
   quality: number,
-  forceMime?: ProcessedImage['mime']
+  forceMime?: ProcessedImage['mime'],
+  maxBytes: number = PHOTO_MAX_BYTES
 ): Promise<ProcessedImage> {
   const { width, height } = canvas
   let q = quality
@@ -186,7 +188,7 @@ async function encodeCanvas(
 
     if (!blob) throw new PhotoValidationError('La compression de l’image a échoué.')
 
-    if (blob.size <= PHOTO_MAX_BYTES) {
+    if (blob.size <= maxBytes) {
       return { blob, width, height, mime, ext }
     }
     q = Math.max(0.4, q - 0.15)
@@ -224,6 +226,30 @@ export async function processAvatarImage(file: File): Promise<ProcessedImage> {
   const decoded = await decodeImage(file)
   try {
     return await encodeAt(decoded.source, decoded.width, decoded.height, AVATAR_MAX_DIMENSION, 0.85)
+  } finally {
+    decoded.release()
+  }
+}
+
+/** Photo d'origine acceptée dans une conversation avant compression (au-delà, le téléphone risque de manquer de mémoire) */
+export const MESSAGE_PHOTO_INPUT_MAX_BYTES = 40 * 1024 * 1024
+
+/**
+ * Photo envoyée dans une conversation : 1600 px au plus, ré-encodée en WebP (repli JPEG), sans
+ * métadonnées (EXIF, position GPS…). maxBytes : poids maximum lu dans les réglages de la base.
+ * Les grosses photos d'appareil sont acceptées : c'est la version compressée qui doit tenir dans maxBytes.
+ * Lève une PhotoValidationError si le fichier n'est pas une image ou ne peut pas être assez réduit.
+ */
+export async function processMessageImage(file: File, maxBytes: number): Promise<ProcessedImage> {
+  if (!file || file.size <= 0 || file.size > MESSAGE_PHOTO_INPUT_MAX_BYTES) {
+    throw new PhotoValidationError('Photo vide ou trop lourde.')
+  }
+  if (!(await sniffImageType(file))) {
+    throw new PhotoValidationError('Ce fichier n’est pas une image valide (contenu non reconnu).')
+  }
+  const decoded = await decodeImage(file)
+  try {
+    return await encodeAt(decoded.source, decoded.width, decoded.height, FULL_MAX_DIMENSION, 0.82, undefined, maxBytes)
   } finally {
     decoded.release()
   }

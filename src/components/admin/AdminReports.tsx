@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { MEDIA_URL_TTL_SECONDS, MESSAGE_MEDIA_BUCKET } from '@/lib/messaging/media'
 import {
   REPORT_DECISION_LABELS,
   REPORT_REASON_LABELS,
@@ -112,6 +113,8 @@ function ConversationDialog({ report, onClose }: { report: AdminReportRow; onClo
   const supabase = useMemo(() => createClient(), [])
   const [data, setData] = useState<AdminReportConversation | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Photos et vidéos de la conversation : lien signé par message (équipe seulement)
+  const [media, setMedia] = useState<Record<string, { url: string | null; type: 'image' | 'video' }>>({})
 
   useEffect(() => {
     let cancelled = false
@@ -124,6 +127,26 @@ function ConversationDialog({ report, onClose }: { report: AdminReportRow; onClo
       cancelled = true
     }
   }, [supabase, report.id])
+
+  const hasMedia = !!data?.messages?.some((m) => m.message_type === 'image' || m.message_type === 'video')
+  useEffect(() => {
+    if (!hasMedia) return
+    let cancelled = false
+    ;(async () => {
+      const { data: rows } = await supabase.rpc('admin_get_report_media', { p_report_id: report.id })
+      const list = Array.isArray(rows) ? rows : []
+      if (list.length === 0 || cancelled) return
+      const { data: signed } = await supabase.storage
+        .from(MESSAGE_MEDIA_BUCKET)
+        .createSignedUrls(list.map((r) => r.media_path), MEDIA_URL_TTL_SECONDS)
+      const byPath = new Map((signed ?? []).map((x) => [x.path, x.error ? null : x.signedUrl]))
+      if (cancelled) return
+      setMedia(Object.fromEntries(list.map((r) => [r.id, { url: byPath.get(r.media_path) ?? null, type: r.message_type }])))
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [supabase, report.id, hasMedia])
 
   const nameOf = (senderId: string) =>
     senderId === data?.man?.id ? data?.man?.name : senderId === data?.woman?.id ? data?.woman?.name : 'Membre'
@@ -179,6 +202,19 @@ function ConversationDialog({ report, onClose }: { report: AdminReportRow; onClo
                       <Gift className="h-3.5 w-3.5 text-[#FF7AA8]" />
                       Cadeau : {m.gift.emoji} {m.gift.name}
                     </p>
+                  ) : m.message_type === 'image' || m.message_type === 'video' ? (
+                    media[m.id]?.url ? (
+                      m.message_type === 'image' ? (
+                        <a href={media[m.id].url ?? undefined} target="_blank" rel="noreferrer" data-testid="report-media">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={media[m.id].url ?? undefined} alt="Photo envoyée" className="max-h-64 rounded-xl object-contain" />
+                        </a>
+                      ) : (
+                        <video src={media[m.id].url ?? undefined} controls playsInline preload="metadata" className="max-h-64 rounded-xl" data-testid="report-media" />
+                      )
+                    ) : (
+                      <p className="text-white/60">{m.message_type === 'image' ? '📷 Photo' : '🎥 Vidéo'} {media[m.id] ? '(fichier indisponible)' : ''}</p>
+                    )
                   ) : (
                     <p className="whitespace-pre-line break-words text-white/85">{m.content}</p>
                   )}

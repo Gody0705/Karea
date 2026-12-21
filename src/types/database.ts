@@ -126,13 +126,23 @@ export interface Database {
           sender_id: string
           receiver_id: string
           content: string
-          /** 'call' : ligne « Appel vidéo » / « Appel manqué » ajoutée par la base à la fin d’un appel */
-          message_type: 'text' | 'gift' | 'call'
+          /** 'call' : ligne « Appel vidéo » / « Appel manqué » ajoutée par la base à la fin d’un appel ;
+           *  'image' / 'video' : photo ou vidéo (fichier dans l’espace privé « message-media ») */
+          message_type: MessageType
           gift_id: string | null
           /** Appel concerné par une ligne d’appel (une seule ligne par appel) */
           call_log_session_id?: string | null
           /** Durée d’un appel décroché, en secondes (vide pour un appel manqué) */
           call_duration_seconds?: number | null
+          /** Photo ou vidéo : « <conversation>/<expéditeur>/<identifiant>.<extension> » */
+          media_path?: string | null
+          /** Poids et format repris par la base depuis le fichier stocké */
+          media_size?: number | null
+          media_mime?: string | null
+          /** Vidéo : durée mesurée par l’appli, en secondes */
+          media_duration_seconds?: number | null
+          media_width?: number | null
+          media_height?: number | null
           is_read: boolean
           created_at: string
         }
@@ -142,10 +152,14 @@ export interface Database {
           sender_id: string
           receiver_id: string
           content: string
-          message_type?: 'text' | 'gift' | 'call'
+          message_type?: MessageType
           gift_id?: string | null
           call_log_session_id?: string | null
           call_duration_seconds?: number | null
+          media_path?: string | null
+          media_duration_seconds?: number | null
+          media_width?: number | null
+          media_height?: number | null
           is_read?: boolean
           created_at?: string
         }
@@ -155,7 +169,7 @@ export interface Database {
           sender_id?: string
           receiver_id?: string
           content?: string
-          message_type?: 'text' | 'gift' | 'call'
+          message_type?: MessageType
           gift_id?: string | null
           call_log_session_id?: string | null
           call_duration_seconds?: number | null
@@ -1045,6 +1059,25 @@ export interface Database {
         Args: { p_kind: PushSettingKey; p_enabled: boolean }
         Returns: NotificationSettings
       }
+      /** Photos et vidéos : droit d’envoyer dans cette conversation et limites (lues dans app_config) */
+      get_message_media_status: {
+        Args: { p_conversation_id: string }
+        Returns: MessageMediaStatus
+      }
+      /** Admin : photos et vidéos de la conversation d’un signalement */
+      admin_get_report_media: {
+        Args: { p_report_id: string }
+        Returns: AdminReportMedia[]
+      }
+      /** Rôle service seulement (route /api/messages/media-cleanup) */
+      message_media_claim_trash: {
+        Args: { p_limit?: number }
+        Returns: { path: string }[]
+      }
+      message_media_trash_done: {
+        Args: { p_done: string[]; p_failed?: string[] | null; p_error?: string | null }
+        Returns: undefined
+      }
       /** Rôle service seulement (route /api/push/dispatch) */
       push_claim_outbox: {
         Args: { p_limit?: number }
@@ -1180,6 +1213,31 @@ export interface Database {
 export type Profile = Database['public']['Tables']['profiles']['Row']
 export type Conversation = Database['public']['Tables']['conversations']['Row']
 export type Message = Database['public']['Tables']['messages']['Row']
+
+export type MessageType = 'text' | 'gift' | 'call' | 'image' | 'video'
+
+/** Raison pour laquelle l’envoi de photos et vidéos est refusé (null : permis) */
+export type MessageMediaBlockReason = 'auth' | 'disabled' | 'restricted' | 'not_member' | 'locked' | 'daily_limit' | 'storage_full'
+
+export interface MessageMediaStatus {
+  allowed: boolean
+  reason: MessageMediaBlockReason | null
+  photo_max_mb: number
+  video_max_mb: number
+  video_max_seconds: number
+  daily_limit: number
+}
+
+export interface AdminReportMedia {
+  id: string
+  message_type: 'image' | 'video'
+  media_path: string
+  media_mime: string | null
+  media_size: number | null
+  media_duration_seconds: number | null
+  media_width: number | null
+  media_height: number | null
+}
 export type RandomCallQueue = Database['public']['Tables']['random_call_queue']['Row']
 export type CallSession = Database['public']['Tables']['call_sessions']['Row']
 export type Follow = Database['public']['Tables']['follows']['Row']

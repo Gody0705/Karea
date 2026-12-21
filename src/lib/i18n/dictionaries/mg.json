@@ -644,7 +644,9 @@
     "locked": "Resaka mihidy",
     "loading": "Mampiditra…",
     "opening": "Manokatra ny resaka…",
-    "translation": "Dikanteny:"
+    "translation": "Dikanteny:",
+    "photo": "📷 Sary",
+    "video": "🎥 Horonantsary"
   },
   "install": {
     "button": "Hametraka ny Karea",
@@ -732,6 +734,40 @@
     "saved": "Voatahiry ny fikirana.",
     "saveError": "Tsy voatahiry ny fikirana. Andramo indray.",
     "loadError": "Tsy nety nampidirina ny fikiranao.",
-    "retry": "Andramo indray"
+    "retry": "Andramo indray",
+    "photoBody": "Nandefa sary ho anao i {{name}}.",
+    "videoBody": "Nandefa horonantsary ho anao i {{name}}."
+  },
+  "chat": {
+    "contactBlocked": "Ho fiarovana anao, tsy azo apetraka ao anaty hafatra ny laharana finday, ny mailaka, ny rohy ary ny anarana mpampiasa. Tohizo ao amin’ny Karea ny resaka.",
+    "attach": "Handefa sary na horonantsary",
+    "photo": "Sary",
+    "video": "Horonantsary",
+    "preparing": "Am-panomanana…",
+    "previewPhoto": "Halefa ve ity sary ity?",
+    "previewVideo": "Halefa ve ity horonantsary ity?",
+    "blurNote": "Hijanona ho manjavozavo izy mandra-pikitihin’i {{name}} ny « Hijery ».",
+    "send": "Handefa",
+    "cancel": "Hanafoana",
+    "uploading": "Mandefa… {{percent}}%",
+    "reveal": "Hijery",
+    "hiddenPhoto": "Sary manjavozavo",
+    "hiddenVideo": "Horonantsary",
+    "unavailable": "Tsy misy ilay rakitra",
+    "close": "Hanidy",
+    "openPhoto": "Hanalehibe ny sary",
+    "mediaDisabled": "Tsy azo alefa amin’izao fotoana izao ny sary sy ny horonantsary.",
+    "mediaLocked": "Sokafy ny resaka mba handefasana sary sy horonantsary.",
+    "mediaDailyLimit": "Tratranao ny fetra sary sy horonantsary {{count}} anio. Andramo indray rahampitso.",
+    "mediaStorageFull": "Tsy azo atao vetivety ny fandefasana sary sy horonantsary. Andramo indray any aoriana.",
+    "mediaRestricted": "Tsy afaka mandefa sary na horonantsary ny kaontinao.",
+    "photoTooLarge": "Mavesatra loatra ny sary: {{max}} Mo farafahabetsany.",
+    "videoTooLarge": "Mavesatra loatra ny horonantsary: {{max}} Mo farafahabetsany.",
+    "videoTooLong": "Lava loatra ny horonantsary: segondra {{max}} farafahabetsany.",
+    "photoInvalid": "Tsy azo alefa ity sary ity. Misafidiana sary JPEG, PNG na WebP.",
+    "videoInvalid": "Tsy azo jerena ity horonantsary ity. Misafidiana horonantsary MP4 na MOV.",
+    "mediaError": "Tsy lasa. Hamarino ny fifandraisanao dia andramo indray.",
+    "restricted": "Tsy afaka mandefa hafatra ny kaontinao amin’izao fotoana izao.",
+    "sendError": "Tsy lasa ny hafatra. Hamarino ny fifandraisanao dia andramo indray."
   }
 }

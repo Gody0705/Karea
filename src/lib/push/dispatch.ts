@@ -67,7 +67,16 @@ export function buildPushPayload(push: Pick<ClaimedPush, 'kind' | 'data' | 'tag'
       return {
         ...base,
         title: t('push.messageTitle'),
-        body: t(data.gift === true ? 'push.giftBody' : 'push.messageBody', { name }),
+        body: t(
+          data.gift === true
+            ? 'push.giftBody'
+            : data.media === 'image'
+              ? 'push.photoBody'
+              : data.media === 'video'
+                ? 'push.videoBody'
+                : 'push.messageBody',
+          { name }
+        ),
         url: conversation ? `/messages/${conversation}` : '/messages',
       }
     }

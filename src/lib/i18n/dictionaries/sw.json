@@ -644,7 +644,9 @@
     "locked": "Mazungumzo yamefungwa",
     "loading": "Inapakia…",
     "opening": "Inafungua mazungumzo…",
-    "translation": "Tafsiri:"
+    "translation": "Tafsiri:",
+    "photo": "📷 Picha",
+    "video": "🎥 Video"
   },
   "install": {
     "button": "Sakinisha Karea",
@@ -732,6 +734,40 @@
     "saved": "Mpangilio umehifadhiwa.",
     "saveError": "Mpangilio haujahifadhiwa. Jaribu tena.",
     "loadError": "Imeshindikana kupakia mipangilio yako.",
-    "retry": "Jaribu tena"
+    "retry": "Jaribu tena",
+    "photoBody": "{{name}} amekutumia picha.",
+    "videoBody": "{{name}} amekutumia video."
+  },
+  "chat": {
+    "contactBlocked": "Kwa usalama wako, namba za simu, barua pepe, viungo na majina ya watumiaji haviruhusiwi kwenye ujumbe. Endelea na mazungumzo kwenye Karea.",
+    "attach": "Tuma picha au video",
+    "photo": "Picha",
+    "video": "Video",
+    "preparing": "Inaandaliwa…",
+    "previewPhoto": "Tuma picha hii?",
+    "previewVideo": "Tuma video hii?",
+    "blurNote": "Itabaki na ukungu hadi {{name}} aguse “Tazama”.",
+    "send": "Tuma",
+    "cancel": "Ghairi",
+    "uploading": "Inatuma… {{percent}}%",
+    "reveal": "Tazama",
+    "hiddenPhoto": "Picha yenye ukungu",
+    "hiddenVideo": "Video",
+    "unavailable": "Faili haipatikani",
+    "close": "Funga",
+    "openPhoto": "Kuza picha",
+    "mediaDisabled": "Picha na video zimezimwa kwa sasa.",
+    "mediaLocked": "Fungua mazungumzo ili kutuma picha na video.",
+    "mediaDailyLimit": "Umefikia kikomo cha picha na video {{count}} kwa leo. Jaribu tena kesho.",
+    "mediaStorageFull": "Kutuma picha na video hakupatikani kwa muda. Jaribu tena baadaye.",
+    "mediaRestricted": "Akaunti yako haiwezi kutuma picha wala video.",
+    "photoTooLarge": "Picha ni nzito mno: MB {{max}} zaidi.",
+    "videoTooLarge": "Video ni nzito mno: MB {{max}} zaidi.",
+    "videoTooLong": "Video ni ndefu mno: sekunde {{max}} zaidi.",
+    "photoInvalid": "Picha hii haiwezi kutumwa. Chagua picha ya JPEG, PNG au WebP.",
+    "videoInvalid": "Video hii haiwezi kuchezwa. Chagua video ya MP4 au MOV.",
+    "mediaError": "Imeshindwa kutuma. Angalia mtandao wako kisha ujaribu tena.",
+    "restricted": "Akaunti yako haiwezi kutuma ujumbe kwa sasa.",
+    "sendError": "Ujumbe haukutumwa. Angalia mtandao wako kisha ujaribu tena."
   }
 }

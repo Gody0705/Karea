@@ -51,6 +51,8 @@ interface LiveChatMessage {
   messageId?: string
   /** Identifiant du message reçu en direct (broadcast) : évite d'afficher deux fois le même message */
   broadcastId?: string
+  /** Mon message, en attente de l'accord du serveur (filtre des coordonnées) */
+  pending?: boolean
 }
 
 interface ScreenBox {
@@ -154,6 +156,8 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   const [liveMessages, setLiveMessages] = useState<LiveChatMessage[]>([])
   const [chatInputText, setChatInputText] = useState('')
   const [isSendingMessage, setIsSendingMessage] = useState(false)
+  // Explication polie quand le serveur refuse un message (numéro, e-mail, lien, pseudo…)
+  const [chatNotice, setChatNotice] = useState<string | null>(null)
   // Écran et clavier virtuel : hauteur de l'écran sans clavier, place prise par le clavier,
   // et décalage quand le navigateur fait glisser la page vers le haut (voir 4.e)
   const [screenBox, setScreenBox] = useState<ScreenBox | null>(() =>
@@ -461,6 +465,41 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     }
   }, [remoteUser, isCaller, isJoined, session.status])
 
+  // 4.a bis Message de l'autre accepté par le serveur : affiché une seule fois (direct ou base)
+  const addSavedMessage = useCallback(
+    (row: { id: string; sender_id: string; content: string; created_at: string }, broadcastId?: string) => {
+      setLiveMessages((prev) => {
+        if (prev.some((m) => m.messageId === row.id)) return prev
+        return [
+          ...prev.slice(-4),
+          {
+            id: row.id,
+            broadcastId,
+            senderId: row.sender_id,
+            senderName: partnerDisplayName,
+            content: row.content,
+            isMe: false,
+            timestamp: new Date(row.created_at).getTime() || Date.now(),
+            messageId: row.id,
+          },
+        ]
+      })
+    },
+    [partnerDisplayName]
+  )
+
+  const showSavedMessage = useCallback(
+    async (messageId: string, broadcastId?: string) => {
+      const { data } = await supabase
+        .from('messages')
+        .select('id, sender_id, content, message_type, created_at')
+        .eq('id', messageId)
+        .maybeSingle<{ id: string; sender_id: string; content: string; message_type: string; created_at: string }>()
+      if (data && data.sender_id === partner.id && data.message_type === 'text') addSavedMessage(data, broadcastId)
+    },
+    [supabase, partner.id, addSavedMessage]
+  )
+
   // 4.b Chargement initial des soldes & canal Realtime unifié (Soldes, Chat & Cadeaux)
   useEffect(() => {
     let isMounted = true
@@ -507,42 +546,12 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     }
 
     channel
-      // Réception de message de chat en direct (Broadcast)
-      .on('broadcast', { event: 'chat_message' }, (payload: any) => {
-        const data = payload?.payload || payload
-        console.log(`CHAT APPEL : 4. Message reçu en temps réel par ${partnerDisplayName} :`, data)
-        if (data && data.content) {
-          const broadcastId: string = data.id || `msg-${Date.now()}-${Math.random()}`
-          const incomingMsg: LiveChatMessage = {
-            id: broadcastId,
-            broadcastId,
-            senderId: data.senderId,
-            senderName: data.senderName || partnerDisplayName,
-            content: data.content,
-            isMe: false,
-            timestamp: data.timestamp || Date.now(),
-          }
-          setLiveMessages((prev) => {
-            if (prev.some((m) => m.broadcastId === broadcastId)) return prev
-            // Déjà arrivé par la base (avant le direct) : on ne l'affiche pas deux fois
-            const fromDb = prev.findIndex((m) => !m.isMe && !m.broadcastId && m.messageId && m.content === data.content)
-            if (fromDb >= 0) return prev.map((m, i) => (i === fromDb ? { ...m, broadcastId } : m))
-            return [...prev.slice(-4), incomingMsg]
-          })
-        }
-      })
-      // Le message reçu en direct vient d'être enregistré chez l'autre : son identifiant arrive,
-      // la traduction s'affiche tout de suite sous le message
+      // Le texte brut envoyé en direct n'est plus affiché : seul compte le message accepté et enregistré
+      // par le serveur (filtre des coordonnées). Son identifiant arrive ici ; on relit le message en base.
       .on('broadcast', { event: 'chat_message_saved' }, (payload) => {
         const data = (payload?.payload ?? null) as { id?: unknown; messageId?: unknown } | null
-        if (!data || typeof data.id !== 'string' || !isUuid(data.messageId)) return
-        const broadcastId = data.id
-        const messageId = data.messageId
-        setLiveMessages((prev) => {
-          if (prev.some((m) => m.messageId === messageId)) return prev
-          const shown = prev.findIndex((m) => !m.isMe && m.broadcastId === broadcastId)
-          return shown >= 0 ? prev.map((m, i) => (i === shown ? { ...m, messageId } : m)) : prev
-        })
+        if (!data || !isUuid(data.messageId)) return
+        void showSavedMessage(data.messageId, typeof data.id === 'string' ? data.id : undefined)
       })
       // Réception de cadeau en direct (Broadcast)
       .on('broadcast', { event: 'call_gift' }, (payload: any) => {
@@ -567,25 +576,12 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         },
         (payload: any) => {
           const newMsg = payload?.new
-          if (newMsg && newMsg.sender_id === partner.id && newMsg.message_type === 'text') {
-            setLiveMessages((prev) => {
-              if (prev.some((m) => m.messageId === newMsg.id)) return prev
-              // Déjà affiché par le direct (broadcast) : on lui associe le message enregistré (traduction).
-              // Pas de comparaison d'heures : l'horloge du téléphone de l'autre peut avoir quelques secondes d'écart.
-              const shown = prev.findIndex((m) => !m.isMe && !m.messageId && m.content === newMsg.content)
-              if (shown >= 0) return prev.map((m, i) => (i === shown ? { ...m, messageId: newMsg.id } : m))
-              return [
-                ...prev.slice(-4),
-                {
-                  id: newMsg.id,
-                  senderId: newMsg.sender_id,
-                  senderName: partnerDisplayName,
-                  content: newMsg.content,
-                  isMe: false,
-                  timestamp: new Date(newMsg.created_at).getTime(),
-                  messageId: newMsg.id,
-                },
-              ]
+          if (newMsg && newMsg.sender_id === partner.id && newMsg.message_type === 'text' && isUuid(newMsg.id)) {
+            addSavedMessage({
+              id: newMsg.id,
+              sender_id: newMsg.sender_id,
+              content: newMsg.content,
+              created_at: newMsg.created_at,
             })
           }
         }
@@ -599,7 +595,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
       supabase.removeChannel(channel)
       callChannelRef.current = null
     }
-  }, [session.id, isMan, currentUserId, partner.id, partnerDisplayName, supabase])
+  }, [session.id, isMan, currentUserId, partner.id, partnerDisplayName, supabase, addSavedMessage, showSavedMessage])
 
   // 4.c Facturation périodique (toutes les 3 secondes) déclenchée par l'appelant
   const callDurationRef = useRef(0)
@@ -785,7 +781,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         payload: { id: broadcastId, messageId },
       })
     } catch (err) {
-      // Sans identifiant, l'autre voit quand même le message original
+      // Sans identifiant, l'autre reçoit quand même le message par la base (postgres_changes)
       console.warn('Identifiant du message d’appel non transmis :', err)
     }
   }
@@ -803,6 +799,8 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     // Fermer le clavier après l'envoi
     chatInputRef.current?.blur()
 
+    setChatNotice(null)
+
     const newMsg: LiveChatMessage = {
       id: `msg-${Date.now()}-${Math.random()}`,
       senderId: currentUserId,
@@ -810,46 +808,41 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
       content: text,
       isMe: true,
       timestamp: Date.now(),
+      pending: true,
     }
 
-    // 1. Affichage local immédiat
+    // 1. Affichage local, en attente de l'accord du serveur (rien ne part encore chez l'autre)
     setLiveMessages((prev) => [...prev.slice(-4), newMsg])
 
-    // 2. Diffusion Realtime broadcast instantanée
-    try {
-      if (callChannelRef.current) {
-        callChannelRef.current.send({
-          type: 'broadcast',
-          event: 'chat_message',
-          payload: {
-            id: newMsg.id,
-            senderId: currentUserId,
-            senderName: myDisplayName,
-            content: text,
-            timestamp: newMsg.timestamp,
-          },
-        })
-        console.log('CHAT APPEL : 2. Message diffusé en direct (Realtime broadcast)')
-      }
-    } catch (broadcastErr) {
-      console.warn('Erreur broadcast message:', broadcastErr)
+    // Refus (numéro, e-mail, lien, pseudo…) ou échec : le message disparaît, le texte revient dans la saisie
+    const refuse = (blocked: boolean) => {
+      setLiveMessages((prev) => prev.filter((m) => m.id !== newMsg.id))
+      setChatInputText((current) => current || text)
+      setChatNotice(t(blocked ? 'chat.contactBlocked' : 'chat.sendError'))
     }
 
-    // 3. Sauvegarde en base via send_call_message (gratuit pendant l'appel)
+    // 2. Enregistrement via send_call_message (gratuit pendant l'appel) : le serveur vérifie le texte
     try {
       const { data, error } = await supabase.rpc('send_call_message', {
         p_session_id: session.id,
         p_content: text,
       })
+      const answer = data as { success?: boolean } | null
+      const raw = `${error?.message ?? ''} ${JSON.stringify(data ?? '')}`
 
-      if (error) {
-        console.warn('Erreur send_call_message:', error.message)
+      if (error || answer?.success === false) {
+        const blocked = raw.includes('KAREA_CONTACT_BLOCKED')
+        // Refus pour coordonnées : cas normal, expliqué à l'écran ; on ne note que les vraies erreurs
+        if (!blocked) console.warn('Message d’appel non enregistré :', error?.message ?? data)
+        refuse(blocked)
       } else {
-        console.log('CHAT APPEL : 3. Sauvegarde en base via send_call_message réussie', data)
+        // 3. Accepté : l'identifiant part en direct chez l'autre, qui relit le message en base
+        setLiveMessages((prev) => prev.map((m) => (m.id === newMsg.id ? { ...m, pending: false } : m)))
         void announceSavedMessage(data, text, newMsg.id)
       }
     } catch (rpcErr) {
       console.error('Erreur RPC chat appel:', rpcErr)
+      refuse(false)
     } finally {
       setIsSendingMessage(false)
     }
@@ -1160,7 +1153,9 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
             liveMessages.slice(-5).map((msg) => (
             <div
               key={msg.id}
-              className="px-3 py-1.5 rounded-2xl bg-black/60 backdrop-blur-md border border-white/15 text-white text-xs shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200 flex flex-col break-words"
+              className={`px-3 py-1.5 rounded-2xl bg-black/60 backdrop-blur-md border border-white/15 text-white text-xs shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200 flex flex-col break-words ${msg.pending ? 'opacity-60' : ''}`}
+              data-testid="call-chat-message"
+              data-pending={msg.pending ? 'true' : 'false'}
             >
               <span
                 className={`text-[10px] font-bold leading-none mb-0.5 ${
@@ -1190,6 +1185,14 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
       <div className="relative z-20 flex flex-col gap-2" data-testid="call-bottom">
         {/* Bouton masquer / afficher le chat + barre de saisie transparente ("Écris un message…").
             Clavier ouvert : posée juste au-dessus du clavier (voir 4.e). */}
+        {chatNotice && !isChatHidden && (
+          <div className="mx-5 flex items-start gap-2 rounded-2xl bg-black/70 backdrop-blur-xl border border-amber-400/50 px-3 py-2 text-[11px] leading-snug text-amber-100 shadow-2xl" role="status" data-testid="call-chat-notice">
+            <span className="flex-1">{chatNotice}</span>
+            <button type="button" onClick={() => setChatNotice(null)} className="text-amber-200/80 font-bold cursor-pointer" aria-label={t('chat.close')}>
+              ✕
+            </button>
+          </div>
+        )}
         <div className={`px-5 flex items-center gap-2 ${isKeyboardOpen ? 'pb-2' : ''}`} data-testid="call-input-row">
           <button
             type="button"
@@ -1220,7 +1223,11 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
                 type="text"
                 placeholder="Écris un message…"
                 value={chatInputText}
-                onChange={(e) => setChatInputText(e.target.value)}
+                onChange={(e) => {
+                  setChatInputText(e.target.value)
+                  if (chatNotice) setChatNotice(null)
+                }}
+                data-testid="call-chat-input"
                 disabled={isSendingMessage}
                 className="flex-1 bg-transparent text-xs text-white placeholder:text-stone-400 focus:outline-none"
               />

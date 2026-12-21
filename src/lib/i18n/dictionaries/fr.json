@@ -644,7 +644,9 @@
     "locked": "Discussion verrouillée",
     "loading": "Chargement…",
     "opening": "Ouverture de la discussion…",
-    "translation": "Traduction :"
+    "translation": "Traduction :",
+    "photo": "📷 Photo",
+    "video": "🎥 Vidéo"
   },
   "install": {
     "button": "Installer Karea",
@@ -732,6 +734,40 @@
     "saved": "Réglage enregistré.",
     "saveError": "Réglage non enregistré. Réessaie.",
     "loadError": "Impossible de charger tes réglages.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "photoBody": "{{name}} t’a envoyé une photo.",
+    "videoBody": "{{name}} t’a envoyé une vidéo."
+  },
+  "chat": {
+    "contactBlocked": "Pour ta sécurité, les numéros, e-mails, liens et pseudos ne sont pas autorisés dans les messages. Continue la discussion sur Karea.",
+    "attach": "Envoyer une photo ou une vidéo",
+    "photo": "Photo",
+    "video": "Vidéo",
+    "preparing": "Préparation…",
+    "previewPhoto": "Envoyer cette photo ?",
+    "previewVideo": "Envoyer cette vidéo ?",
+    "blurNote": "Elle restera floutée jusqu’à ce que {{name}} touche « Voir ».",
+    "send": "Envoyer",
+    "cancel": "Annuler",
+    "uploading": "Envoi… {{percent}} %",
+    "reveal": "Voir",
+    "hiddenPhoto": "Photo floutée",
+    "hiddenVideo": "Vidéo",
+    "unavailable": "Fichier indisponible",
+    "close": "Fermer",
+    "openPhoto": "Agrandir la photo",
+    "mediaDisabled": "Les photos et les vidéos sont désactivées pour le moment.",
+    "mediaLocked": "Débloque la discussion pour envoyer des photos et des vidéos.",
+    "mediaDailyLimit": "Tu as atteint la limite de {{count}} photos et vidéos pour aujourd’hui. Réessaie demain.",
+    "mediaStorageFull": "L’envoi de photos et de vidéos est momentanément indisponible. Réessaie plus tard.",
+    "mediaRestricted": "Ton compte ne peut pas envoyer de photos ni de vidéos.",
+    "photoTooLarge": "Photo trop lourde : {{max}} Mo au maximum.",
+    "videoTooLarge": "Vidéo trop lourde : {{max}} Mo au maximum.",
+    "videoTooLong": "Vidéo trop longue : {{max}} secondes au maximum.",
+    "photoInvalid": "Cette photo ne peut pas être envoyée. Choisis une photo JPEG, PNG ou WebP.",
+    "videoInvalid": "Cette vidéo ne peut pas être lue. Choisis une vidéo MP4 ou MOV.",
+    "mediaError": "Envoi impossible. Vérifie ta connexion et réessaie.",
+    "restricted": "Ton compte ne peut pas envoyer de messages pour le moment.",
+    "sendError": "Message non envoyé. Vérifie ta connexion et réessaie."
   }
 }

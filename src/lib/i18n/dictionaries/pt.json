@@ -644,7 +644,9 @@
     "locked": "Conversa bloqueada",
     "loading": "Carregando…",
     "opening": "Abrindo a conversa…",
-    "translation": "Tradução:"
+    "translation": "Tradução:",
+    "photo": "📷 Foto",
+    "video": "🎥 Vídeo"
   },
   "install": {
     "button": "Instalar a Karea",
@@ -732,6 +734,40 @@
     "saved": "Configuração salva.",
     "saveError": "Configuração não salva. Tente de novo.",
     "loadError": "Não foi possível carregar as suas configurações.",
-    "retry": "Tentar de novo"
+    "retry": "Tentar de novo",
+    "photoBody": "{{name}} enviou uma foto para você.",
+    "videoBody": "{{name}} enviou um vídeo para você."
+  },
+  "chat": {
+    "contactBlocked": "Para sua segurança, números de telefone, e-mails, links e nomes de usuário não são permitidos nas mensagens. Continue a conversa no Karea.",
+    "attach": "Enviar uma foto ou um vídeo",
+    "photo": "Foto",
+    "video": "Vídeo",
+    "preparing": "Preparando…",
+    "previewPhoto": "Enviar esta foto?",
+    "previewVideo": "Enviar este vídeo?",
+    "blurNote": "Vai aparecer desfocado até {{name}} tocar em “Ver”.",
+    "send": "Enviar",
+    "cancel": "Cancelar",
+    "uploading": "Enviando… {{percent}}%",
+    "reveal": "Ver",
+    "hiddenPhoto": "Foto desfocada",
+    "hiddenVideo": "Vídeo",
+    "unavailable": "Arquivo indisponível",
+    "close": "Fechar",
+    "openPhoto": "Ampliar a foto",
+    "mediaDisabled": "As fotos e os vídeos estão desativados no momento.",
+    "mediaLocked": "Desbloqueie a conversa para enviar fotos e vídeos.",
+    "mediaDailyLimit": "Você atingiu o limite de {{count}} fotos e vídeos por hoje. Tente novamente amanhã.",
+    "mediaStorageFull": "O envio de fotos e vídeos está temporariamente indisponível. Tente mais tarde.",
+    "mediaRestricted": "Sua conta não pode enviar fotos nem vídeos.",
+    "photoTooLarge": "Foto pesada demais: no máximo {{max}} MB.",
+    "videoTooLarge": "Vídeo pesado demais: no máximo {{max}} MB.",
+    "videoTooLong": "Vídeo longo demais: no máximo {{max}} segundos.",
+    "photoInvalid": "Esta foto não pode ser enviada. Escolha uma foto JPEG, PNG ou WebP.",
+    "videoInvalid": "Este vídeo não pode ser reproduzido. Escolha um vídeo MP4 ou MOV.",
+    "mediaError": "Não foi possível enviar. Verifique sua conexão e tente novamente.",
+    "restricted": "Sua conta não pode enviar mensagens no momento.",
+    "sendError": "Mensagem não enviada. Verifique sua conexão e tente novamente."
   }
 }

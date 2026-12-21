@@ -644,7 +644,9 @@
     "locked": "Conversation locked",
     "loading": "Loading…",
     "opening": "Opening the conversation…",
-    "translation": "Translation:"
+    "translation": "Translation:",
+    "photo": "📷 Photo",
+    "video": "🎥 Video"
   },
   "install": {
     "button": "Install Karea",
@@ -732,6 +734,40 @@
     "saved": "Setting saved.",
     "saveError": "Setting not saved. Try again.",
     "loadError": "Couldn’t load your settings.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "photoBody": "{{name}} sent you a photo.",
+    "videoBody": "{{name}} sent you a video."
+  },
+  "chat": {
+    "contactBlocked": "For your safety, phone numbers, emails, links and usernames aren’t allowed in messages. Keep chatting on Karea.",
+    "attach": "Send a photo or video",
+    "photo": "Photo",
+    "video": "Video",
+    "preparing": "Preparing…",
+    "previewPhoto": "Send this photo?",
+    "previewVideo": "Send this video?",
+    "blurNote": "It stays blurred until {{name}} taps “View”.",
+    "send": "Send",
+    "cancel": "Cancel",
+    "uploading": "Sending… {{percent}}%",
+    "reveal": "View",
+    "hiddenPhoto": "Blurred photo",
+    "hiddenVideo": "Video",
+    "unavailable": "File unavailable",
+    "close": "Close",
+    "openPhoto": "Enlarge photo",
+    "mediaDisabled": "Photos and videos are turned off for now.",
+    "mediaLocked": "Unlock the chat to send photos and videos.",
+    "mediaDailyLimit": "You’ve reached today’s limit of {{count}} photos and videos. Try again tomorrow.",
+    "mediaStorageFull": "Sending photos and videos is temporarily unavailable. Try again later.",
+    "mediaRestricted": "Your account can’t send photos or videos.",
+    "photoTooLarge": "Photo too large: {{max}} MB maximum.",
+    "videoTooLarge": "Video too large: {{max}} MB maximum.",
+    "videoTooLong": "Video too long: {{max}} seconds maximum.",
+    "photoInvalid": "This photo can’t be sent. Choose a JPEG, PNG or WebP photo.",
+    "videoInvalid": "This video can’t be played. Choose an MP4 or MOV video.",
+    "mediaError": "Couldn’t send. Check your connection and try again.",
+    "restricted": "Your account can’t send messages right now.",
+    "sendError": "Message not sent. Check your connection and try again."
   }
 }

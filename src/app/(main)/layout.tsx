@@ -4,7 +4,7 @@ import { MainAppShell } from './MainAppShell'
 
 export default function MainLayout({ children }: { children: ReactNode }) {
   return (
-    <LocaleProvider namespaces={['common', 'nav', 'verification', 'photos', 'gallery', 'countries', 'profileView', 'interests', 'report', 'account', 'random', 'me', 'level', 'tasks', 'rating', 'invite', 'inbox', 'install', 'call', 'push']} applyDirection={false}>
+    <LocaleProvider namespaces={['common', 'nav', 'verification', 'photos', 'gallery', 'countries', 'profileView', 'interests', 'report', 'account', 'random', 'me', 'level', 'tasks', 'rating', 'invite', 'inbox', 'install', 'call', 'push', 'chat']} applyDirection={false}>
       <MainAppShell>{children}</MainAppShell>
     </LocaleProvider>
   )

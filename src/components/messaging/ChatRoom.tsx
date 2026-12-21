@@ -18,6 +18,8 @@ import {
   Loader2,
   Coins,
   Hourglass,
+  Flag,
+  ShieldAlert,
 } from 'lucide-react'
 import type { Profile, Conversation, Message, Gift } from '@/types/database'
 import { GiftDrawer } from '@/components/gifts/GiftDrawer'
@@ -29,6 +31,16 @@ import { getVerificationErrorCode, needsVerification } from '@/lib/verification'
 import { MessageTranslation } from '@/components/messaging/MessageTranslation'
 import { useMessageTranslations } from '@/components/messaging/useMessageTranslations'
 import { CallLogLine } from '@/components/messaging/CallLogLine'
+import { MessageMedia } from '@/components/messaging/MessageMedia'
+import { MediaComposer } from '@/components/messaging/MediaComposer'
+import { ReportDialog } from '@/components/reports/ReportDialog'
+import {
+  MEDIA_URL_TTL_SECONDS,
+  MESSAGE_MEDIA_BUCKET,
+  isMediaMessage,
+  loadSeenMedia,
+  saveSeenMedia,
+} from '@/lib/messaging/media'
 
 interface ChatRoomProps {
   conversation: Conversation
@@ -70,6 +82,16 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   const [isSending, setIsSending] = useState(false)
   const [isUnlocking, setIsUnlocking] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  // Explication polie au-dessus de la saisie (coordonnées refusées, photo refusée…)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [isReportOpen, setIsReportOpen] = useState(false)
+
+  // Photos et vidéos : liens signés (courte durée) et photos déjà dévoilées sur cet appareil
+  const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({})
+  const requestedPathsRef = useRef<Set<string>>(new Set())
+  const [seenMedia, setSeenMedia] = useState<Set<string>>(() =>
+    typeof window === 'undefined' ? new Set() : loadSeenMedia(currentUserId)
+  )
 
   // Gestion des cadeaux
   const [isGiftDrawerOpen, setIsGiftDrawerOpen] = useState(false)
@@ -168,6 +190,45 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
     markAsRead()
   }, [conversation.id, supabase])
 
+  // Liens signés pour les photos et vidéos affichées (une seule demande groupée)
+  const signMediaPaths = useCallback(
+    async (paths: string[]) => {
+      if (paths.length === 0) return
+      const { data } = await supabase.storage.from(MESSAGE_MEDIA_BUCKET).createSignedUrls(paths, MEDIA_URL_TTL_SECONDS)
+      const found: Record<string, string> = {}
+      for (const item of data ?? []) {
+        if (item.path && item.signedUrl && !item.error) found[item.path] = item.signedUrl
+      }
+      if (Object.keys(found).length > 0) setMediaUrls((prev) => ({ ...prev, ...found }))
+    },
+    [supabase]
+  )
+
+  useEffect(() => {
+    const missing = messages
+      .filter(isMediaMessage)
+      .map((m) => m.media_path as string)
+      .filter((path) => !requestedPathsRef.current.has(path))
+    if (missing.length === 0) return
+    missing.forEach((path) => requestedPathsRef.current.add(path))
+    void signMediaPaths(missing)
+  }, [messages, signMediaPaths])
+
+  // Lien expiré ou refusé : on en redemande un (une fois)
+  const refreshMediaUrl = useCallback((path: string) => void signMediaPaths([path]), [signMediaPaths])
+
+  const revealMedia = useCallback(
+    (messageId: string) => {
+      setSeenMedia((prev) => {
+        const next = new Set(prev)
+        next.add(messageId)
+        saveSeenMedia(currentUserId, next)
+        return next
+      })
+    },
+    [currentUserId]
+  )
+
   // Écoute Realtime sur les messages et la conversation
   useEffect(() => {
     const channel = supabase
@@ -261,8 +322,11 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
         .single()
 
       if (error) {
-        setToastMessage(`Erreur lors de l'envoi : ${error.message}`)
-        setInputText(content) // Restauration du texte en cas d'erreur
+        // Le texte revient dans la saisie ; explication polie si la base l'a refusé
+        setInputText(content)
+        if (error.message.includes('KAREA_CONTACT_BLOCKED')) setNotice(t('chat.contactBlocked'))
+        else if (error.message.includes('KAREA_ACCOUNT_RESTRICTED')) setNotice(t('chat.restricted'))
+        else setNotice(t('chat.sendError'))
       } else if (data) {
         setMessages((prev) => {
           if (prev.some((m) => m.id === data.id)) return prev
@@ -271,11 +335,17 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
         setTimeout(() => scrollToBottom('smooth'), 100)
       }
     } catch {
-      setToastMessage("Une erreur inattendue s'est produite lors de l'envoi.")
+      setNotice(t('chat.sendError'))
       setInputText(content)
     } finally {
       setIsSending(false)
     }
+  }
+
+  const handleMediaSent = (saved: Message) => {
+    setNotice(null)
+    setMessages((prev) => (prev.some((m) => m.id === saved.id) ? prev : [...prev, saved]))
+    setTimeout(() => scrollToBottom('smooth'), 100)
   }
 
   // Envoi d'un cadeau via RPC atomique send_gift
@@ -432,6 +502,19 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           </div>
         </div>
 
+        <div className="flex items-center gap-2 shrink-0">
+        {/* Signaler la personne (la conversation est jointe au signalement par la base) */}
+        <button
+          type="button"
+          onClick={() => setIsReportOpen(true)}
+          className="w-9 h-9 rounded-full bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text-secondary)] hover:text-rose-400 hover:border-rose-400/60 flex items-center justify-center transition-all cursor-pointer shrink-0"
+          title={t('report.button')}
+          aria-label={t('report.button')}
+          data-testid="chat-report"
+        >
+          <Flag className="w-4 h-4" />
+        </button>
+
         {/* Bouton d'action rapide : Appel vidéo (si homme ; jamais vers une femme non vérifiée) */}
         {isMan && !partnerNotVerified && (
           <button
@@ -443,6 +526,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
             <Video className="w-4 h-4" />
           </button>
         )}
+        </div>
       </header>
 
       {/* Zone des messages (défilement automatique) */}
@@ -469,6 +553,22 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           // Ligne ajoutée par la base à la fin d’un appel : « Appel vidéo · 4 min 33 » / « Appel manqué »
           if (message.message_type === 'call') {
             return <CallLogLine key={message.id} message={message} time={time} />
+          }
+
+          // Photo ou vidéo : floutée chez la personne qui la reçoit jusqu'au toucher « Voir »
+          if (isMediaMessage(message)) {
+            return (
+              <MessageMedia
+                key={message.id}
+                message={message}
+                isMe={isMe}
+                time={time}
+                url={mediaUrls[message.media_path as string] ?? null}
+                revealed={seenMedia.has(message.id)}
+                onReveal={revealMedia}
+                onUrlError={refreshMediaUrl}
+              />
+            )
           }
 
           if (isGift) {
@@ -663,15 +763,47 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
         ) : (
           /* ÉTAT DÉBLOQUÉ : Champ de saisie actif */
           <div className="space-y-2">
+            {notice && (
+              <div
+                className="flex items-start gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold leading-snug text-[var(--app-text-primary)]"
+                role="status"
+                data-testid="chat-notice"
+              >
+                <ShieldAlert className="w-4 h-4 shrink-0 text-amber-500 mt-px" />
+                <span className="flex-1">{notice}</span>
+                <button
+                  type="button"
+                  onClick={() => setNotice(null)}
+                  className="text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] text-xs font-bold cursor-pointer"
+                  aria-label={t('chat.close')}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
             <form
               onSubmit={handleSendMessage}
-              className="flex items-center gap-2 bg-[var(--app-surface)] border border-[var(--app-border)] rounded-2xl p-1.5 focus-within:border-[var(--app-primary)] transition-all shadow-sm"
+              className="flex items-center gap-1 bg-[var(--app-surface)] border border-[var(--app-border)] rounded-2xl p-1.5 focus-within:border-[var(--app-primary)] transition-all shadow-sm"
             >
+              <MediaComposer
+                supabase={supabase}
+                conversationId={conversation.id}
+                currentUserId={currentUserId}
+                partnerId={partner.id}
+                partnerName={displayName}
+                disabled={isSending}
+                onSent={handleMediaSent}
+                onNotice={setNotice}
+              />
               <input
                 type="text"
                 placeholder={`Écrire à ${displayName}...`}
                 value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
+                onChange={(e) => {
+                  setInputText(e.target.value)
+                  if (notice) setNotice(null)
+                }}
+                data-testid="chat-input"
                 disabled={isSending}
                 className="flex-1 bg-transparent px-3 py-1.5 text-xs text-[var(--app-text-primary)] placeholder:text-[var(--app-text-muted)] focus:outline-none"
               />
@@ -717,6 +849,15 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           </div>
         )}
       </footer>
+
+      {isReportOpen && (
+        <ReportDialog
+          reporterId={currentUserId}
+          reportedId={partner.id}
+          reportedName={displayName}
+          onClose={() => setIsReportOpen(false)}
+        />
+      )}
 
       {/* Tiroir de cadeaux (GiftDrawer) */}
       <GiftDrawer

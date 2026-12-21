@@ -125,3 +125,29 @@
   l'appareil est retiré du compte.
 - `public/sw.js` : aucun cache de pages. Appli ouverte devant la personne (hors Apple) : pas de notification en double,
   l'ancienne du même sujet est retirée. Apple exige d'afficher chaque notification reçue.
+
+## Messagerie
+
+État (`supabase/sql/messagerie_filtre_coordonnees.sql` puis `supabase/sql/messagerie_photos_videos.sql`, exécutés en
+production le 2026-12-21 ; si on ré-exécute le premier, ré-exécuter le second ensuite) :
+
+- Filtre des coordonnées côté serveur : déclencheur `trg_messages_contact_guard` sur `messages` (numéros, même écrits en
+  lettres ou avec des espaces, e-mails, liens, pseudos, noms d'applis seuls). Erreur `KAREA_CONTACT_BLOCKED` : l'appli
+  affiche l'explication polie `chat.contactBlocked` et remet le texte dans la saisie. Mots dans `contact_filter_words`.
+- Règle restrictive « Messages : les membres écrivent du texte, une photo ou une vidéo » : on écrit seulement en son nom,
+  dans sa propre conversation (`_message_members_match`), sans champs de cadeau ni d'appel. Seul `is_read` est modifiable.
+- Photos et vidéos : espace privé `message-media`, chemin `<conversation>/<expéditeur>/<uuid>.<ext>`. Seuls les deux
+  personnes de la conversation (et l'équipe admin) lisent ; même règle d'envoi que le texte (la femme toujours, l'homme
+  après déblocage). Limites dans `app_config` (`message_photo_max_mb`, `message_video_max_mb`, `message_video_max_seconds`
+  (3 s minimum), `message_media_daily_limit`, `message_media_storage_max_mb` = total de tous les fichiers de Karea,
+  `message_media_enabled`) ; l'appli les lit par `get_message_media_status`. Le déclencheur `_messages_media_guard` vérifie
+  le fichier réellement stocké (type, poids) ; la durée de la vidéo est donnée par l'appli (le serveur ne peut pas la lire).
+- Appli : bouton 📎 (`MediaComposer`, photo compressée dans le navigateur), bulle `MessageMedia` floutée chez la personne
+  qui reçoit jusqu'à « Voir » (souvenir par appareil), bouton « Signaler » dans l'en-tête de la conversation (`ReportDialog`,
+  le signalement est rattaché à la conversation par la base). Gratuit comme le texte : aucun token.
+- Chat pendant l'appel (`VideoCallRoom`) : rien n'est diffusé avant l'enregistrement par `send_call_message` ; l'autre
+  relit le message en base (`chat_message_saved`). Un message refusé n'apparaît jamais chez l'autre.
+- Nettoyage : un message effacé met son fichier dans `message_media_trash` ; la base appelle (pg_net)
+  `app_config.message_media_cleanup_url` (`/api/messages/media-cleanup`), qui efface avec la clé service. Fichiers jamais
+  envoyés en message effacés après `message_media_orphan_hours`. Admin › Signalements montre photos et vidéos
+  (`admin_get_report_media`).
