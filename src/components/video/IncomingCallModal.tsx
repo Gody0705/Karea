@@ -1,9 +1,11 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { Phone, PhoneOff, Video, Sparkles, MapPin, Zap } from 'lucide-react'
 import type { Profile, CallSession } from '@/types/database'
+import { useMarkCallOnScreen } from '@/lib/hooks/useCallOnScreen'
 
 interface IncomingCallModalProps {
   session: CallSession
@@ -21,6 +23,9 @@ export const IncomingCallModal: React.FC<IncomingCallModalProps> = ({
   const callerName = caller.first_name || 'Utilisateur'
   const isRandomCall = session.call_type === 'random'
   const [secondsRemaining, setSecondsRemaining] = useState(10)
+
+  // Les fenêtres qui s'ouvrent seules attendent la fin de l'appel
+  useMarkCallOnScreen()
 
   // Compte à rebours de 10 secondes pour les appels Hasard
   useEffect(() => {
@@ -40,8 +45,16 @@ export const IncomingCallModal: React.FC<IncomingCallModalProps> = ({
     return () => clearInterval(interval)
   }, [isRandomCall, onReject])
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xl flex items-center justify-center p-4 animate-in fade-in duration-300">
+  // Toujours au premier plan : posé à la racine de la page (aucun parent ne peut le cacher), au-dessus
+  // de toutes les autres fenêtres de l'appli (elles montent au plus à z-[95]).
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[1000] bg-black/85 backdrop-blur-xl flex items-center justify-center p-4 animate-in fade-in duration-300"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="incoming-call-name"
+      data-testid="incoming-call"
+    >
       <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-stone-900 to-[#141010] border border-stone-800 p-6 flex flex-col items-center text-center shadow-2xl shadow-red-950/80 space-y-6">
         {/* Avatar avec pulsations animées */}
         <div className="relative mt-2">
@@ -78,7 +91,7 @@ export const IncomingCallModal: React.FC<IncomingCallModalProps> = ({
             </span>
           )}
 
-          <h2 className="text-xl font-extrabold text-white">{callerName}</h2>
+          <h2 id="incoming-call-name" className="text-xl font-extrabold text-white">{callerName}</h2>
           {caller.city && (
             <p className="text-xs text-stone-400 flex items-center justify-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-[#E05A47]" />
@@ -118,6 +131,7 @@ export const IncomingCallModal: React.FC<IncomingCallModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

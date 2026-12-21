@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import type { IAgoraRTCClient, ICameraVideoTrack, IMicrophoneAudioTrack, IAgoraRTCRemoteUser } from 'agora-rtc-sdk-ng'
 import {
   Mic,
@@ -27,6 +28,7 @@ import { MessageTranslation } from '@/components/messaging/MessageTranslation'
 import { useMessageTranslations } from '@/components/messaging/useMessageTranslations'
 import { CALL_ENDED_EVENT, type CallEndedDetail } from '@/lib/reports'
 import { RechargeView } from '@/components/recharge/RechargeView'
+import { useMarkCallOnScreen } from '@/lib/hooks/useCallOnScreen'
 
 interface VideoCallRoomProps {
   session: CallSession
@@ -195,8 +197,11 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
 
   const partnerDisplayName = partner.first_name || 'Correspondant'
 
+  // Les fenêtres qui s'ouvrent seules (ex. « Active les notifications ») attendent la fin de l'appel
+  useMarkCallOnScreen()
+
   // Signalement pendant l'appel, puis proposition de signaler à la fin (PostCallReportPrompt)
-  const { t } = useI18n()
+  const { t, locale, dir } = useI18n()
   const [isReportOpen, setIsReportOpen] = useState(false)
   const reportDurationRef = useRef(callDuration)
   useEffect(() => {
@@ -939,9 +944,13 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   const fullScreenClasses = 'absolute inset-0 z-0 bg-stone-950 flex items-center justify-center transition-all duration-300'
   const pipClasses = 'absolute top-4 right-4 z-20 w-28 sm:w-36 aspect-[3/4] rounded-2xl overflow-hidden bg-stone-900 border-2 border-stone-700/80 shadow-2xl shadow-black/80 cursor-pointer group transition-all duration-300 hover:scale-105 active:scale-95'
 
-  return (
+  // Toujours au premier plan : posé à la racine de la page, au-dessus de toutes les fenêtres de l'appli
+  // (elles montent au plus à z-[95]) ; seul l'appel entrant (z-[1000]) passe au-dessus.
+  return createPortal(
     <div
-      className="fixed inset-x-0 top-0 h-dvh z-50 bg-black flex flex-col justify-between overflow-hidden animate-in fade-in duration-300"
+      lang={locale}
+      dir={dir}
+      className="fixed inset-x-0 top-0 h-dvh z-[900] bg-black flex flex-col justify-between overflow-hidden animate-in fade-in duration-300"
       // Toute la hauteur de l'écran, même clavier ouvert : la vidéo reste en plein écran derrière le clavier.
       // Le bas du contenu (zone d'écriture) s'arrête juste au-dessus du clavier.
       style={
@@ -1385,6 +1394,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           onClose={() => setIsReportOpen(false)}
         />
       )}
-    </div>
+    </div>,
+    document.body
   )
 }

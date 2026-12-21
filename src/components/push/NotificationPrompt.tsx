@@ -7,6 +7,7 @@ import { BRAND_GRADIENT, FOCUS_RING } from '@/components/brand/styles'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { InstallGuide } from '@/components/install/InstallGuide'
 import { createClient } from '@/lib/supabase/client'
+import { useCallOnScreen } from '@/lib/hooks/useCallOnScreen'
 import { enablePush, getPushState, iosInstallGuideMode } from '@/lib/push/client'
 import { announcePushStateChange } from './usePushState'
 
@@ -40,10 +41,13 @@ function markSeen(userId: string) {
  * - « Active les notifications pour savoir quand on t'appelle », avec un bouton qui demande la permission
  *   (la permission n'est JAMAIS demandée sans ce toucher) ;
  * - sur iPhone hors de l'appli installée : « Installe Karea pour recevoir les appels », avec le geste.
- * Attend qu'aucune autre fenêtre ne soit ouverte, et se cache pendant un appel.
+ * Attend qu'aucune autre fenêtre ni aucun appel ne soit à l'écran, et se cache pendant un appel
+ * (appel entrant, ou appel lancé depuis la Galerie ou le Hasard).
  */
-export function NotificationPrompt({ userId, ready, suspended }: { userId: string | null; ready: boolean; suspended: boolean }) {
+export function NotificationPrompt({ userId, ready, suspended: suspendedByShell }: { userId: string | null; ready: boolean; suspended: boolean }) {
   const { t, locale, dir } = useI18n()
+  const callOnScreen = useCallOnScreen()
+  const suspended = suspendedByShell || callOnScreen
   const supabase = useMemo(() => createClient(), [])
   const [mode, setMode] = useState<Mode | null>(null)
   const [outcome, setOutcome] = useState<Outcome>('idle')

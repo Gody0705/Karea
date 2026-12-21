@@ -125,6 +125,9 @@
   l'appareil est retiré du compte.
 - `public/sw.js` : aucun cache de pages. Appli ouverte devant la personne (hors Apple) : pas de notification en double,
   l'ancienne du même sujet est retirée. Apple exige d'afficher chaque notification reçue.
+- Un appel passe toujours au premier plan : `IncomingCallModal` (z-[1000]) et `VideoCallRoom` (z-[900]) sont rendus
+  dans `document.body` (portail), au-dessus de toute fenêtre. Une fenêtre qui s'ouvre toute seule attend tant que
+  `useCallOnScreen()` est vrai (comme `NotificationPrompt`).
 
 ## Messagerie
 
