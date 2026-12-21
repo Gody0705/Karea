@@ -1,8 +1,10 @@
 {
+  "id": "/",
   "name": "Karea - Rencontres & Vidéo",
   "short_name": "Karea",
   "description": "L'application de rencontre authentique par appel vidéo en Afrique.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#06050F",
@@ -10,7 +12,7 @@
   "related_applications": [
     {
       "platform": "webapp",
-      "url": "https://livekarea.app/manifest.json"
+      "url": "https://www.livekarea.app/manifest.json"
     }
   ],
   "icons": [

@@ -83,7 +83,7 @@ export function InstallPage() {
         {t('install.button')}
       </button>
     )
-  } else if (mode === 'ios' || mode === 'menu' || mode === 'in-app-ios') {
+  } else if (mode === 'ios' || mode === 'ios-browser' || mode === 'menu' || mode === 'in-app-ios') {
     content = <InstallGuide mode={mode} />
   } else if (mode === 'in-app-android') {
     content = <InstallGuide mode={mode} chromeHref={chromeIntentUrl(window.location.href)} />

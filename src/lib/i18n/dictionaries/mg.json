@@ -13,6 +13,8 @@
     "terms": "Fepetra fampiasana",
     "privacy": "Politikan'ny tsiambaratelo",
     "safety": "Fiarovana",
+    "footerTerms": "Fepetra",
+    "footerPrivacy": "Tsiambaratelo",
     "acceptTerms": "Feno 18 taona na mihoatra aho ary manaiky ny <terms>fepetra fampiasana</terms> sy ny <privacy>politikan’ny tsiambaratelo</privacy>.",
     "acceptRequired": "Asio marika ny boaty raha hanohy.",
     "adultsOnly": "Natokana ho an'ny olon-dehibe 18 taona no ho miakatra ihany.",
@@ -672,7 +674,18 @@
     "metaTitle": "Hametraka ny Karea",
     "metaDescription": "Apetraho ao amin’ny findainao ny Karea: sary famantarana eo amin’ny efijery fandraisana, toy ny rindranasa.",
     "inviteCode": "Kaody fanasana:",
-    "inviteCodeHint": "Tadidio ity kaody ity. Rehefa misoratra anarana ianao, raha mbola tsy voasoratra izy, soraty ao amin’ny toerana “Kaody fanasana”."
+    "inviteCodeHint": "Tadidio ity kaody ity. Rehefa misoratra anarana ianao, raha mbola tsy voasoratra izy, soraty ao amin’ny toerana “Kaody fanasana”.",
+    "bannerTitle": "Apetraho ao amin’ny findainao ny Karea",
+    "bannerText": "Sokafy amin’ny fikitihana iray ny Karea avy ao amin’ny écran d’accueil, toy ny application.",
+    "bannerClose": "Afeno",
+    "safariTitle": "Mba hametrahana ny Karea, sokafy ao amin’ny Safari ity rohy ity",
+    "copyStep": "Adikao ny rohy",
+    "copyButton": "Handika ny rohy",
+    "copied": "Voadika ny rohy",
+    "copyManual": "Tsindrio ela ny rohy mba handikana azy.",
+    "pasteInSafari": "Sokafy ny Safari ary apetaho ny rohy",
+    "safariHint": "Ny Safari dia ilay application misy kompasy manga.",
+    "inAppCopy": "Adikao ny rohy ary apetaho ao amin’ny Safari :"
   },
   "call": {
     "hideChat": "Afeno ny resaka",

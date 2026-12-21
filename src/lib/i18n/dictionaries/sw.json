@@ -13,6 +13,8 @@
     "terms": "Masharti ya matumizi",
     "privacy": "Sera ya faragha",
     "safety": "Usalama",
+    "footerTerms": "Masharti",
+    "footerPrivacy": "Faragha",
     "acceptTerms": "Nina umri wa miaka 18 au zaidi na ninakubali <terms>masharti ya matumizi</terms> na <privacy>sera ya faragha</privacy>.",
     "acceptRequired": "Weka alama kwenye kisanduku ili kuendelea.",
     "adultsOnly": "Ni kwa watu wazima wenye umri wa miaka 18 na zaidi pekee.",
@@ -672,7 +674,18 @@
     "metaTitle": "Sakinisha Karea",
     "metaDescription": "Sakinisha Karea kwenye simu yako: aikoni kwenye skrini ya mwanzo, kama programu.",
     "inviteCode": "Msimbo wa mwaliko:",
-    "inviteCodeHint": "Andika msimbo huu. Unapojisajili, ikiwa haujajazwa tayari, uandike kwenye kisanduku cha “Msimbo wa mwaliko”."
+    "inviteCodeHint": "Andika msimbo huu. Unapojisajili, ikiwa haujajazwa tayari, uandike kwenye kisanduku cha “Msimbo wa mwaliko”.",
+    "bannerTitle": "Sakinisha Karea kwenye simu yako",
+    "bannerText": "Fungua Karea kwa mguso mmoja kutoka skrini yako ya mwanzo, kama programu.",
+    "bannerClose": "Ficha",
+    "safariTitle": "Ili kusakinisha Karea, fungua kiungo hiki kwenye Safari",
+    "copyStep": "Nakili kiungo",
+    "copyButton": "Nakili kiungo",
+    "copied": "Kiungo kimenakiliwa",
+    "copyManual": "Bonyeza kiungo kwa muda mrefu ili kukinakili.",
+    "pasteInSafari": "Fungua Safari na ubandike kiungo",
+    "safariHint": "Safari ni programu yenye dira ya bluu.",
+    "inAppCopy": "Nakili kiungo na ukibandike kwenye Safari:"
   },
   "call": {
     "hideChat": "Ficha gumzo",

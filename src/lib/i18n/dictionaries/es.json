@@ -13,6 +13,8 @@
     "terms": "Condiciones de uso",
     "privacy": "Política de privacidad",
     "safety": "Seguridad",
+    "footerTerms": "Condiciones",
+    "footerPrivacy": "Privacidad",
     "acceptTerms": "Tengo 18 años o más y acepto las <terms>condiciones de uso</terms> y la <privacy>política de privacidad</privacy>.",
     "acceptRequired": "Marca la casilla para continuar.",
     "adultsOnly": "Exclusivamente para adultos de 18 años o más.",
@@ -672,7 +674,18 @@
     "metaTitle": "Instalar Karea",
     "metaDescription": "Instala Karea en tu teléfono: un icono en tu pantalla de inicio, como una app.",
     "inviteCode": "Código de invitación:",
-    "inviteCodeHint": "Apunta este código. Al registrarte, si no aparece ya, escríbelo en la casilla «Código de invitación»."
+    "inviteCodeHint": "Apunta este código. Al registrarte, si no aparece ya, escríbelo en la casilla «Código de invitación».",
+    "bannerTitle": "Instala Karea en tu teléfono",
+    "bannerText": "Abre Karea con un toque desde tu pantalla de inicio, como una app.",
+    "bannerClose": "Ocultar",
+    "safariTitle": "Para instalar Karea, abre este enlace en Safari",
+    "copyStep": "Copia el enlace",
+    "copyButton": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "copyManual": "Mantén pulsado el enlace para copiarlo.",
+    "pasteInSafari": "Abre Safari y pega el enlace",
+    "safariHint": "Safari es la app con la brújula azul.",
+    "inAppCopy": "Copia el enlace y pégalo en Safari:"
   },
   "call": {
     "hideChat": "Ocultar el chat",

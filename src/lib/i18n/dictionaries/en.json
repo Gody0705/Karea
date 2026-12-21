@@ -13,6 +13,8 @@
     "terms": "Terms of use",
     "privacy": "Privacy policy",
     "safety": "Safety",
+    "footerTerms": "Terms of use",
+    "footerPrivacy": "Privacy policy",
     "acceptTerms": "I am 18 or older and I accept the <terms>terms of use</terms> and the <privacy>privacy policy</privacy>.",
     "acceptRequired": "Tick the box to continue.",
     "adultsOnly": "Strictly for adults aged 18 and over.",
@@ -672,7 +674,18 @@
     "metaTitle": "Install Karea",
     "metaDescription": "Install Karea on your phone: an icon on your home screen, just like an app.",
     "inviteCode": "Invite code:",
-    "inviteCodeHint": "Write this code down. When you sign up, if it isn’t filled in already, type it in the “Invite code” box."
+    "inviteCodeHint": "Write this code down. When you sign up, if it isn’t filled in already, type it in the “Invite code” box.",
+    "bannerTitle": "Install Karea on your phone",
+    "bannerText": "Open Karea in one tap from your home screen, like an app.",
+    "bannerClose": "Hide",
+    "safariTitle": "To install Karea, open this link in Safari",
+    "copyStep": "Copy the link",
+    "copyButton": "Copy link",
+    "copied": "Link copied",
+    "copyManual": "Press and hold the link to copy it.",
+    "pasteInSafari": "Open Safari and paste the link",
+    "safariHint": "Safari is the app with the blue compass.",
+    "inAppCopy": "Copy the link and paste it in Safari:"
   },
   "call": {
     "hideChat": "Hide chat",

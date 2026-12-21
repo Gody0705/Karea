@@ -11,6 +11,9 @@ const SIGNUP_PATH = '/register/gender'
 
 const BIG_BUTTON = `flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-lg font-bold transition active:scale-[0.98] touch-manipulation ${FOCUS_RING}`
 
+/** Lien légal du bas : petit texte sur une ligne, mais 44 px de haut pour le doigt. */
+const LEGAL_LINK = 'inline-flex min-h-11 items-center whitespace-nowrap hover:text-white'
+
 function delay(ms: number): CSSProperties {
   return { animationDelay: `${ms}ms` }
 }
@@ -94,22 +97,25 @@ export async function LandingPage() {
         </div>
       </main>
 
-      {/* Mentions minimales : réservé aux adultes, conditions, confidentialité (exigées notamment par Google) et sécurité */}
-      <footer className="relative pb-4 pt-2">
+      {/* Mentions minimales : réservé aux adultes, conditions, confidentialité (exigées notamment par Google) et sécurité.
+          Une seule ligne avec des libellés courts, pour que la page tienne sans défiler sur un écran de 360 × 640.
+          Sur un écran plus étroit, les liens passent à la ligne plutôt que d'être coupés. */}
+      <footer className="relative pb-3 pt-1">
         <nav
           aria-label={t('common.legalNav')}
-          className="flex flex-wrap items-center justify-center gap-x-4 px-5 text-xs text-white/45"
+          className="flex flex-wrap items-center justify-center gap-x-3 px-4 text-[11px] text-white/45"
+          data-testid="landing-legal"
         >
           <span dir="ltr" title={t('common.adultsOnly')} aria-label={t('common.adultsOnly')} className="font-black text-[#FF6A98]">
             18+
           </span>
-          <Link href={LEGAL_PATHS.terms} className="inline-flex min-h-11 items-center hover:text-white" data-testid="landing-terms">
-            {t('common.terms')}
+          <Link href={LEGAL_PATHS.terms} className={LEGAL_LINK} data-testid="landing-terms">
+            {t('common.footerTerms')}
           </Link>
-          <Link href={LEGAL_PATHS.privacy} className="inline-flex min-h-11 items-center hover:text-white" data-testid="landing-privacy">
-            {t('common.privacy')}
+          <Link href={LEGAL_PATHS.privacy} className={LEGAL_LINK} data-testid="landing-privacy">
+            {t('common.footerPrivacy')}
           </Link>
-          <Link href={LEGAL_PATHS.safety} className="inline-flex min-h-11 items-center hover:text-white" data-testid="landing-safety">
+          <Link href={LEGAL_PATHS.safety} className={LEGAL_LINK} data-testid="landing-safety">
             {t('common.safety')}
           </Link>
         </nav>

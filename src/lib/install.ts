@@ -6,7 +6,7 @@
  *   (quelques millisecondes après l'ouverture de la page) : un petit script dans le <head> du site
  *   le met de côté avant même que la page soit prête (INSTALL_CAPTURE_SCRIPT).
  * - iPhone : aucune installation directe possible ; on montre le geste « Partager », puis
- *   « Sur l'écran d'accueil ».
+ *   « Sur l'écran d'accueil ». Dans un autre navigateur (Chrome, Firefox, Edge…) : ouvrir le lien dans Safari.
  * - Navigateur intégré d'une appli (Facebook, Instagram, TikTok, WhatsApp…) : impossible d'y
  *   installer ; on invite à ouvrir Karea dans le vrai navigateur.
  *
@@ -56,7 +56,8 @@ declare global {
  * - already-installed : Karea est ouvert depuis son icône, ou Chrome signale qu'il est déjà installé → rien à montrer
  * - installed : Karea vient d'être installé depuis cette page
  * - in-app-android / in-app-ios : navigateur intégré d'une appli → l'ouvrir dans le vrai navigateur
- * - ios : iPhone / iPad → « Partager », puis « Sur l'écran d'accueil »
+ * - ios : iPhone / iPad dans Safari → « Partager », puis « Sur l'écran d'accueil »
+ * - ios-browser : iPhone / iPad dans un autre navigateur (Chrome, Firefox, Edge…) → ouvrir le lien dans Safari
  * - prompt : la fenêtre d'installation du navigateur est disponible
  * - menu : téléphone Android sans installation directe → menu du navigateur
  * - unsupported : ordinateur sans installation directe → rien à montrer
@@ -69,6 +70,7 @@ export type InstallMode =
   | 'in-app-android'
   | 'in-app-ios'
   | 'ios'
+  | 'ios-browser'
   | 'prompt'
   | 'menu'
   | 'unsupported'
@@ -92,6 +94,11 @@ export function detectInAppBrowser(ua: string, ios = /iPhone|iPad|iPod/i.test(ua
   return null
 }
 
+/** iPhone : autre navigateur que Safari (Chrome, Firefox, Edge, Opera, appli Google, DuckDuckGo, Yandex). */
+export function isIOSOtherBrowser(ua: string): boolean {
+  return /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|YaBrowser/i.test(ua)
+}
+
 export function isStandalone(): boolean {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -110,6 +117,7 @@ export function getInstallMode(): InstallMode {
   const android = /Android/i.test(ua)
 
   if ((ios || android) && detectInAppBrowser(ua, ios)) return android ? 'in-app-android' : 'in-app-ios'
+  if (ios && isIOSOtherBrowser(ua)) return 'ios-browser'
   if (ios) return 'ios'
   if (window.__kareaInstallPrompt) return 'prompt'
   if (android) return 'menu'
@@ -165,6 +173,15 @@ export async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unava
   } finally {
     window.dispatchEvent(new Event(INSTALL_CHANGE_EVENT))
   }
+}
+
+/**
+ * Lien à ouvrir dans Safari (iPhone hors de Safari) : la page /installer, qui y montre tout de suite le geste.
+ * Sur /installer, on garde l'adresse telle quelle (elle peut contenir le code d'invitation).
+ */
+export function safariInstallLink(): string {
+  const { origin, pathname, href } = window.location
+  return pathname.startsWith('/installer') ? href : `${origin}/installer`
 }
 
 /**

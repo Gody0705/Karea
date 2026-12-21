@@ -17,6 +17,7 @@ import { useOnlineIds } from '@/contexts/PresenceContext'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import type { MessageKey } from '@/lib/i18n/translate'
 import { VerificationBanner } from '@/components/verification/VerificationBanner'
+import { InstallBanner } from '@/components/install/InstallBanner'
 import { getVerificationErrorCode, isListedInGallery, needsVerification } from '@/lib/verification'
 import { fetchCoverPhotoUrls } from '@/lib/photos/profilePhotos'
 import { subscribeAvatarChanges, withAvatar } from '@/lib/photos/avatarSync'
@@ -787,6 +788,9 @@ export default function DiscoverGalleryPage() {
 
       {/* Rappel de vérification (femmes non vérifiées uniquement) */}
       {needsVerification(myProfile) && <VerificationBanner className="mx-3 mb-2" />}
+
+      {/* Installer Karea : juste après l'inscription on arrive ici (caché si Karea est déjà installé) */}
+      <InstallBanner className="mx-3 mb-2" />
 
       {/* Grille : 2 colonnes, grandes photos verticales, très peu d'espace */}
       <div className="flex-1 px-1">

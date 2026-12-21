@@ -1,5 +1,5 @@
 import type { createClient } from '@/lib/supabase/client'
-import { detectInAppBrowser, isIOSDevice, isStandalone } from '@/lib/install'
+import { detectInAppBrowser, isIOSDevice, isIOSOtherBrowser, isStandalone } from '@/lib/install'
 import { PUSH_SW_URL } from './config'
 
 type BrowserSupabase = ReturnType<typeof createClient>
@@ -33,9 +33,12 @@ export function getPushState(): PushState {
   return Notification.permission === 'granted' ? 'granted' : Notification.permission === 'denied' ? 'denied' : 'default'
 }
 
-/** Geste d'installation à montrer sur iPhone : Safari, ou navigateur d'une appli (Facebook, Instagram…) */
-export function iosInstallGuideMode(): 'ios' | 'in-app-ios' {
-  return detectInAppBrowser(navigator.userAgent, true) ? 'in-app-ios' : 'ios'
+/** Geste d'installation à montrer sur iPhone : Safari, navigateur d'une appli (Facebook, Instagram…),
+ * ou autre navigateur (Chrome, Firefox…) → ouvrir le lien dans Safari */
+export function iosInstallGuideMode(): 'ios' | 'in-app-ios' | 'ios-browser' {
+  const ua = navigator.userAgent
+  if (detectInAppBrowser(ua, true)) return 'in-app-ios'
+  return isIOSOtherBrowser(ua) ? 'ios-browser' : 'ios'
 }
 
 function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {

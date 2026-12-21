@@ -1,15 +1,18 @@
 'use client'
 
-import type { ComponentType, ReactNode } from 'react'
+import { useRef, useState, type ComponentType, type ReactNode } from 'react'
 import {
   BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Copy,
   Ellipsis,
   EllipsisVertical,
   ExternalLink,
   Globe,
+  Link2,
   Lock,
   Share,
   Smartphone,
@@ -18,9 +21,10 @@ import {
 } from 'lucide-react'
 import { BRAND_GRADIENT, FOCUS_RING } from '@/components/brand/styles'
 import { useI18n } from '@/components/i18n/I18nProvider'
+import { safariInstallLink } from '@/lib/install'
 
 /** Les cas où l'on montre un geste à faire (l'installation directe n'est pas possible) */
-export type GuideMode = 'ios' | 'menu' | 'in-app-android' | 'in-app-ios'
+export type GuideMode = 'ios' | 'ios-browser' | 'menu' | 'in-app-android' | 'in-app-ios'
 
 const HIGHLIGHT = 'bg-[#FE2B72]/25 text-white ring-2 ring-[#FE2B72]'
 
@@ -96,7 +100,89 @@ function MenuPicture({ icon: Icon, label }: { icon: ComponentType<{ className?: 
   )
 }
 
-function Step({ number, text, hint, children }: { number: number; text: string; hint?: string; children: ReactNode }) {
+/** Barre d'adresse : le lien, et l'icône « copier » au bout */
+function CopyLinkPicture() {
+  return (
+    <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] px-2.5 py-2 text-white/35">
+      <Link2 className="h-5 w-5 shrink-0" />
+      <span className="h-3 flex-1 rounded-full bg-white/10" />
+      <Target className="p-1" pulse>
+        <Copy className="h-5 w-5" />
+      </Target>
+    </div>
+  )
+}
+
+/** Écran d'accueil : l'appli Safari (boussole), entourée, parmi d'autres applis */
+function SafariAppPicture() {
+  const app = <span className="h-11 w-11 rounded-xl bg-white/10" />
+  return (
+    <div className="flex items-center justify-around rounded-xl bg-white/[0.06] px-2 py-2.5">
+      {app}
+      <Target className="p-1.5" pulse>
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-sky-500">
+          <Compass className="h-8 w-8" strokeWidth={1.75} />
+        </span>
+      </Target>
+      {app}
+      {app}
+    </div>
+  )
+}
+
+/**
+ * Le lien à ouvrir dans Safari, avec un bouton « Copier le lien ».
+ * Si le navigateur refuse la copie, le lien est sélectionné : il reste à appuyer longuement dessus.
+ */
+function CopyLink() {
+  const { t } = useI18n()
+  const [link] = useState(safariInstallLink)
+  const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle')
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link)
+      setState('copied')
+    } catch {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+      setState('manual')
+    }
+  }
+
+  return (
+    <div className="mt-2.5 space-y-2">
+      <input
+        ref={inputRef}
+        readOnly
+        value={link}
+        dir="ltr"
+        onFocus={(event) => event.currentTarget.select()}
+        aria-label={t('install.copyButton')}
+        className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-sm text-white/85"
+        data-testid="install-link"
+      />
+      <button
+        type="button"
+        onClick={() => void copy()}
+        className={`flex min-h-12 w-full items-center justify-center gap-2.5 rounded-2xl ${BRAND_GRADIENT} px-6 text-base font-bold text-white shadow-lg shadow-[#FE2B72]/30 active:scale-[0.98] touch-manipulation cursor-pointer ${FOCUS_RING}`}
+        data-testid="install-copy-link"
+      >
+        {state === 'copied' ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
+        {state === 'copied' ? t('install.copied') : t('install.copyButton')}
+      </button>
+      {state === 'manual' && (
+        <p role="status" className="text-sm text-white/70" data-testid="install-copy-manual">
+          {t('install.copyManual')}
+        </p>
+      )}
+      {state === 'copied' && <span role="status" className="sr-only">{t('install.copied')}</span>}
+    </div>
+  )
+}
+
+function Step({ number, text, hint, extra, children }: { number: number; text: string; hint?: string; extra?: ReactNode; children: ReactNode }) {
   return (
     <li data-testid="install-step">
       <div className="flex items-start gap-3">
@@ -112,26 +198,30 @@ function Step({ number, text, hint, children }: { number: number; text: string; 
         </div>
       </div>
       <Picture>{children}</Picture>
+      {extra}
     </li>
   )
 }
 
 /**
  * Le geste à faire pour installer Karea, en deux étapes avec une image chacune :
- * - iPhone : « Partager », puis « Sur l'écran d'accueil »
+ * - iPhone dans Safari : « Partager », puis « Sur l'écran d'accueil »
+ * - iPhone dans un autre navigateur (Chrome, Firefox…) : copier le lien, puis l'ouvrir dans Safari
  * - autre navigateur Android : menu ⋮, puis « Ajouter à l'écran d'accueil »
  * - navigateur d'une appli (Facebook, Instagram, TikTok, WhatsApp…) : ⋯, puis « Ouvrir dans le navigateur »,
- *   et sur Android un bouton qui ouvre directement la page dans Chrome.
+ *   et sur Android un bouton qui ouvre directement la page dans Chrome ; sur iPhone, le lien à copier pour Safari.
  */
 export function InstallGuide({ mode, chromeHref }: { mode: GuideMode; chromeHref?: string }) {
   const { t } = useI18n()
   const inApp = mode === 'in-app-android' || mode === 'in-app-ios'
+  // iPhone hors de Safari : on ne peut installer que depuis Safari
+  const needsSafari = mode === 'ios-browser' || mode === 'in-app-ios'
 
   return (
     <div data-testid="install-guide" data-mode={mode}>
-      {inApp && (
-        <p className="text-lg font-bold leading-snug text-white" data-testid="install-in-app">
-          {t('install.inAppTitle')}
+      {(inApp || needsSafari) && (
+        <p className="text-lg font-bold leading-snug text-white" data-testid={inApp ? 'install-in-app' : 'install-safari'}>
+          {needsSafari ? t('install.safariTitle') : t('install.inAppTitle')}
         </p>
       )}
 
@@ -149,7 +239,7 @@ export function InstallGuide({ mode, chromeHref }: { mode: GuideMode; chromeHref
         </>
       )}
 
-      <ol className={`space-y-4 ${inApp && mode !== 'in-app-android' ? 'mt-4' : ''}`}>
+      <ol className={`space-y-4 ${needsSafari ? 'mt-4' : ''}`}>
         {mode === 'ios' && (
           <>
             <Step number={1} text={t('install.iosShare')} hint={t('install.iosShareHint')}>
@@ -157,6 +247,16 @@ export function InstallGuide({ mode, chromeHref }: { mode: GuideMode; chromeHref
             </Step>
             <Step number={2} text={t('install.then', { label: t('install.iosAddLabel') })}>
               <MenuPicture icon={SquarePlus} label={t('install.iosAddLabel')} />
+            </Step>
+          </>
+        )}
+        {mode === 'ios-browser' && (
+          <>
+            <Step number={1} text={t('install.copyStep')} extra={<CopyLink />}>
+              <CopyLinkPicture />
+            </Step>
+            <Step number={2} text={t('install.pasteInSafari')} hint={t('install.safariHint')}>
+              <SafariAppPicture />
             </Step>
           </>
         )}
@@ -181,6 +281,15 @@ export function InstallGuide({ mode, chromeHref }: { mode: GuideMode; chromeHref
           </>
         )}
       </ol>
+
+      {/* Navigateur d'une appli sur iPhone : si le menu ⋯ n'existe pas, copier le lien pour Safari */}
+      {mode === 'in-app-ios' && (
+        <div className="mt-4">
+          <p className="text-center text-sm font-semibold text-white/45">{t('install.or')}</p>
+          <p className="mt-2 text-base font-bold leading-snug text-white">{t('install.inAppCopy')}</p>
+          <CopyLink />
+        </div>
+      )}
     </div>
   )
 }
