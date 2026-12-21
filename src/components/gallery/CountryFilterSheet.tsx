@@ -12,12 +12,19 @@ interface CountryFilterSheetProps {
   value: string | null
   onSelect: (code: string | null) => void
   onClose: () => void
+  /** Galerie (par défaut) : choix « Tous », panneau au-dessus de la barre du bas.
+   *  Inscription : pas de « Tous », panneau jusqu'en bas de l'écran, pays de la connexion en premier. */
+  variant?: 'filter' | 'signup'
+  /** Pays de la connexion (inscription), affiché avant tous les autres */
+  detected?: string | null
 }
 
 interface CountryRow {
   code: string
   name: string
   search: string
+  /** Nom sans espaces, pour « cote divoire » */
+  compact: string
 }
 
 interface CountrySection {
@@ -25,15 +32,23 @@ interface CountrySection {
   rows: CountryRow[]
 }
 
-// Le panneau s'arrête juste au-dessus de la barre du bas (qui reste visible)
+// Galerie : le panneau s'arrête juste au-dessus de la barre du bas (qui reste visible)
 const ABOVE_BOTTOM_NAV = 'bottom-[calc(4rem+1px+env(safe-area-inset-bottom))]'
+// Inscription : pas de barre du bas
+const SCREEN_BOTTOM = 'bottom-0'
 
 /**
- * Panneau qui monte du bas : recherche, « Tous » et les pays principaux en premier,
- * puis tous les pays de A à Z, avec les lettres sur le côté pour sauter vite.
+ * Panneau qui monte du bas : recherche, « Tous » (galerie) ou le pays de la connexion (inscription)
+ * et les pays principaux en premier, puis tous les pays de A à Z, avec les lettres sur le côté pour sauter vite.
  */
-export function CountryFilterSheet({ value, onSelect, onClose }: CountryFilterSheetProps) {
+export function CountryFilterSheet({ value, onSelect, onClose, variant = 'filter', detected = null }: CountryFilterSheetProps) {
   const { t, locale, dir } = useI18n()
+  const isSignup = variant === 'signup'
+  const bottom = isSignup ? SCREEN_BOTTOM : ABOVE_BOTTOM_NAV
+  // Textes : les pages d'inscription ne chargent pas ceux de la galerie
+  const text = isSignup
+    ? { search: t('register.countrySearch'), noResult: t('register.countryNoResult'), close: t('register.countryClose') }
+    : { search: t('gallery.countrySearch'), noResult: t('gallery.countryNoResult'), close: t('gallery.close') }
   const [query, setQuery] = useState('')
   const [activeLetter, setActiveLetter] = useState<string | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -42,11 +57,11 @@ export function CountryFilterSheet({ value, onSelect, onClose }: CountryFilterSh
   const sectionRefs = useRef(new Map<string, HTMLElement>())
   const dragging = useRef(false)
 
-  const { priority, all, sections } = useMemo(() => {
+  const { priority, all, sections, detectedRow } = useMemo(() => {
     const translate = (key: string) => t(key as MessageKey)
     const rows: CountryRow[] = ALL_COUNTRY_CODES.map((code) => {
       const name = countryName(code, locale, translate)
-      return { code, name, search: searchableText(`${name} ${code}`) }
+      return { code, name, search: searchableText(`${name} ${code}`), compact: searchableText(name).replace(/ /g, '') }
     })
     const byCode = new Map(rows.map((row) => [row.code, row]))
     let collator: Intl.Collator
@@ -62,14 +77,19 @@ export function CountryFilterSheet({ value, onSelect, onClose }: CountryFilterSh
       grouped.set(letter, [...(grouped.get(letter) ?? []), row])
     }
     return {
-      priority: PRIORITY_COUNTRY_CODES.map((code) => byCode.get(code)).filter((row): row is CountryRow => !!row),
+      priority: PRIORITY_COUNTRY_CODES.filter((code) => code !== detected)
+        .map((code) => byCode.get(code))
+        .filter((row): row is CountryRow => !!row),
       all: sorted,
       sections: [...grouped].map(([letter, list]): CountrySection => ({ letter, rows: list })),
+      detectedRow: detected ? (byCode.get(detected) ?? null) : null,
     }
-  }, [locale, t])
+  }, [locale, t, detected])
 
+  // Recherche sans accents ni apostrophes, avec ou sans espaces (« cote divoire » → Côte d’Ivoire)
   const search = searchableText(query)
-  const results = search ? all.filter((row) => row.search.includes(search)) : null
+  const compactSearch = search.replace(/ /g, '')
+  const results = search ? all.filter((row) => row.search.includes(search) || row.compact.includes(compactSearch)) : null
 
   // Fenêtre ouverte : page figée derrière, touche Échap pour fermer
   useEffect(() => {
@@ -165,27 +185,27 @@ export function CountryFilterSheet({ value, onSelect, onClose }: CountryFilterSh
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={`karea-fade-in fixed inset-x-0 top-0 z-50 bg-black/45 ${ABOVE_BOTTOM_NAV}`}
+        className={`karea-fade-in fixed inset-x-0 top-0 z-50 bg-black/45 ${bottom}`}
         data-testid="country-sheet-backdrop"
       />
 
-      <div className={`pointer-events-none fixed inset-x-0 z-50 flex justify-center ${ABOVE_BOTTOM_NAV}`}>
+      <div className={`pointer-events-none fixed inset-x-0 z-50 flex justify-center ${bottom}`}>
         <div
           ref={panelRef}
           role="dialog"
           aria-modal="true"
-          aria-label={t('gallery.countryTitle')}
+          aria-label={isSignup ? t('register.countryLabel') : t('gallery.countryTitle')}
           tabIndex={-1}
-          className="karea-sheet-up pointer-events-auto flex h-[min(68dvh,620px)] w-full max-w-md flex-col rounded-t-2xl bg-[var(--app-surface)] text-[var(--app-text-primary)] shadow-[0_-8px_30px_rgba(0,0,0,0.12)] outline-none"
+          className={`karea-sheet-up pointer-events-auto flex ${isSignup ? 'h-[min(85dvh,680px)] pb-[env(safe-area-inset-bottom)]' : 'h-[min(68dvh,620px)]'} w-full max-w-md flex-col rounded-t-2xl bg-[var(--app-surface)] text-[var(--app-text-primary)] shadow-[0_-8px_30px_rgba(0,0,0,0.12)] outline-none`}
         >
           <div className="shrink-0 px-4 pb-2 pt-4">
             <label className="block">
-              <span className="sr-only">{t('gallery.countrySearch')}</span>
+              <span className="sr-only">{text.search}</span>
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('gallery.countrySearch')}
+                placeholder={text.search}
                 autoComplete="off"
                 enterKeyHint="search"
                 className="h-11 w-full rounded-xl border-0 bg-[var(--app-surface-subtle)] px-4 text-base text-[var(--app-text-primary)] placeholder:text-[var(--app-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--app-border)]"
@@ -193,7 +213,7 @@ export function CountryFilterSheet({ value, onSelect, onClose }: CountryFilterSh
               />
             </label>
             <button type="button" onClick={onClose} className="sr-only" data-testid="country-sheet-close">
-              {t('gallery.close')}
+              {text.close}
             </button>
           </div>
 
@@ -209,13 +229,19 @@ export function CountryFilterSheet({ value, onSelect, onClose }: CountryFilterSh
                   results.map(row)
                 ) : (
                   <p className="py-10 text-center text-base text-[var(--app-text-muted)]" data-testid="country-no-result">
-                    {t('gallery.countryNoResult')}
+                    {text.noResult}
                   </p>
                 )
               ) : (
                 <>
+                  {detectedRow && (
+                    <div className="pt-1" data-testid="country-detected">
+                      <h3 className="pb-1 pt-2 text-sm text-[var(--app-text-muted)]">{t('register.countryDetected')}</h3>
+                      {row(detectedRow)}
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-x-1 gap-y-2 py-2">
-                    {chip(null, t('gallery.allCountries'))}
+                    {!isSignup && chip(null, t('gallery.allCountries'))}
                     {priority.map((country) => chip(country.code, country.name))}
                   </div>
                   <div aria-hidden="true" className="mt-3 h-px bg-[var(--app-border)]" />

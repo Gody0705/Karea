@@ -172,3 +172,14 @@ production le 2026-12-21 ; si on ré-exécute le premier, ré-exécuter le secon
 - Amazon Rekognition est gardé, désactivé (`src/lib/faceVerification/rekognition.ts`) : pour le rebrancher, mettre
   `KAREA_FACE_PROVIDER=rekognition` dans Vercel (avec les clés AWS). Penser alors à remettre Amazon dans la politique de
   confidentialité (ligne « Face++ (Megvii) » des 7 langues) et à mettre à jour `LEGAL_VERSION`.
+
+## Pays à l'inscription
+
+- `/register` : champ « Pays de résidence » au-dessus du bouton Google (vaut pour Google et l'e-mail), panneau
+  `CountryFilterSheet` (variante `signup`) : recherche, pays de la connexion en premier, pays principaux, puis tous les
+  pays (`ALL_COUNTRY_CODES`). Pays de la connexion : `/api/country` (en-tête Vercel `x-vercel-ip-country`, rien
+  d'enregistré ; null en local). Aucun SQL : `profiles.country` est un code libre.
+- Pays du nouveau profil (`resolveSignupCountry`, `src/lib/auth/signupCountry.ts`) : métadonnée `country` (e-mail), sinon
+  choix gardé dans le navigateur avant Google, sinon pays de la connexion, sinon `CD`.
+- Pays sans ligne dans `country_currencies` : boutique en dollars (avec le nom du pays de la personne). Les retraits ne
+  dépendent pas du pays du profil (Mobile Money : sa propre liste ; Binance et ePay : partout).

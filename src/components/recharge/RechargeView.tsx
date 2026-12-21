@@ -15,6 +15,7 @@ import {
   Zap,
 } from 'lucide-react'
 import type { Profile } from '@/types/database'
+import { countryName, toCountryCode } from '@/lib/utils/country'
 
 interface CountryCurrency {
   country_code: string
@@ -64,8 +65,8 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
 
   const [profile, setProfile] = useState<Profile | null>(null)
   const [currency, setCurrency] = useState<CountryCurrency>({
-    country_code: 'US',
-    country_name: 'États-Unis',
+    country_code: '',
+    country_name: '',
     currency_code: 'USD',
     currency_symbol: '$',
     usd_rate: 1,
@@ -116,11 +117,12 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
 
         if (isMounted) setProfile(p)
 
-        // 2. Déterminer la devise du pays
-        const userCountry = (p.country || 'US').trim().toUpperCase()
+        // 2. Déterminer la devise du pays. Pays sans devise dans country_currencies : prix en dollars,
+        //    avec le nom du pays de la personne (et non « États-Unis »)
+        const userCountry = toCountryCode(p.country) ?? ''
         let activeCurrency: CountryCurrency = {
-          country_code: 'US',
-          country_name: 'États-Unis',
+          country_code: userCountry,
+          country_name: userCountry ? countryName(userCountry, 'fr') : '',
           currency_code: 'USD',
           currency_symbol: '$',
           usd_rate: 1,
@@ -310,11 +312,13 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
             </div>
           </div>
 
-          <div className="text-right">
-            <span className="text-[10px] px-2.5 py-1 rounded-full bg-[var(--app-bg)] text-[var(--app-text-secondary)] border border-[var(--app-border)] font-medium">
-              {currency.country_name}
-            </span>
-          </div>
+          {currency.country_name && (
+            <div className="text-right">
+              <span className="text-[10px] px-2.5 py-1 rounded-full bg-[var(--app-bg)] text-[var(--app-text-secondary)] border border-[var(--app-border)] font-medium" data-testid="recharge-country">
+                {currency.country_name}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Titre grille */}

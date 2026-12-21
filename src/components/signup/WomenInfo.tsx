@@ -98,27 +98,40 @@ export function WomenInfo({ mode = 'signup' }: { mode?: 'signup' | 'member' }) {
 
   return (
     <SignupShell backHref={backHref}>
-      <div className="grid flex-1 items-center gap-12 py-6 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid flex-1 items-center gap-10 pb-6 pt-1 sm:gap-12 sm:py-6 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="karea-rise">
           <p className={EYEBROW}>{t('women.eyebrow')}</p>
-          <h1 className="mt-3 text-balance text-3xl font-extrabold tracking-tight sm:text-4xl rtl:tracking-normal">
+          <h1 className="mt-2 text-balance text-2xl font-extrabold tracking-tight sm:mt-3 sm:text-4xl rtl:tracking-normal">
             <span className={GRADIENT_TEXT}>{t('women.title')}</span>
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-white/65">{t('women.intro')}</p>
+          <p className="mt-3 text-[15px] leading-relaxed text-white/65 sm:mt-4 sm:text-base">{t('women.intro')}</p>
 
-          <ul className="mt-8 grid gap-5 sm:grid-cols-2">
+          <ul className="mt-4 grid gap-3.5 sm:mt-8 sm:grid-cols-2 sm:gap-5">
             {POINTS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-[#FF6A98]">
+              <li key={title} className="flex gap-3 sm:gap-3.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-[#FF6A98] sm:h-10 sm:w-10">
                   <Icon className="h-5 w-5" />
                 </span>
                 <div>
                   <h2 className="text-sm font-bold text-white">{t(title)}</h2>
-                  <p className="mt-1 text-sm leading-relaxed text-white/60">{t(text)}</p>
+                  <p className="mt-0.5 text-[13px] leading-snug text-white/60 sm:mt-1 sm:text-sm sm:leading-relaxed">{t(text)}</p>
                 </div>
               </li>
             ))}
           </ul>
+
+          {/* « Continuer » juste sous les quatre points : visible sans défiler sur un petit téléphone */}
+          <div className="karea-rise mt-4 flex flex-col-reverse gap-3 sm:mt-8 sm:flex-row" style={{ animationDelay: '100ms' }} data-testid="women-actions">
+            {backHref && (
+              <Link href={backHref} className={SECONDARY_BTN}>
+                {t('common.back')}
+              </Link>
+            )}
+            <Link href={isMember ? '/onboarding' : '/register'} className={PRIMARY_BTN} data-testid="women-continue">
+              {t('common.continue')}
+              <ArrowRight className="h-5 w-5 rtl:rotate-180" />
+            </Link>
+          </div>
 
           {/* Vérification obligatoire : annoncée dès le choix « Femme » */}
           <div className="mt-8 flex gap-3.5 rounded-2xl border border-[#FE2B72]/30 bg-[#FE2B72]/[0.07] p-4" data-testid="women-verify-notice">
@@ -132,33 +145,20 @@ export function WomenInfo({ mode = 'signup' }: { mode?: 'signup' | 'member' }) {
           </div>
         </div>
 
-        <div className="karea-rise py-6" style={{ animationDelay: '150ms' }}>
+        <div className="karea-rise py-6" style={{ animationDelay: '150ms' }} data-testid="women-levels">
           <LevelMockup />
         </div>
       </div>
 
-      <div className="karea-rise mt-4 space-y-5" style={{ animationDelay: '250ms' }}>
-        <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          {backHref && (
-            <Link href={backHref} className={SECONDARY_BTN}>
-              {t('common.back')}
+      <p className="karea-rise mt-4 text-xs leading-relaxed text-white/45" style={{ animationDelay: '250ms' }}>
+        {t.rich('women.finePrint', {
+          terms: (chunk) => (
+            <Link href={LEGAL_PATHS.terms} className="underline underline-offset-2 hover:text-white/80">
+              {chunk}
             </Link>
-          )}
-          <Link href={isMember ? '/onboarding' : '/register'} className={PRIMARY_BTN}>
-            {t('common.continue')}
-            <ArrowRight className="h-5 w-5 rtl:rotate-180" />
-          </Link>
-        </div>
-        <p className="text-xs leading-relaxed text-white/45">
-          {t.rich('women.finePrint', {
-            terms: (chunk) => (
-              <Link href={LEGAL_PATHS.terms} className="underline underline-offset-2 hover:text-white/80">
-                {chunk}
-              </Link>
-            ),
-          })}
-        </p>
-      </div>
+          ),
+        })}
+      </p>
     </SignupShell>
   )
 }

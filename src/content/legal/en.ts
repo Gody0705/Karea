@@ -291,7 +291,7 @@ const en: LegalContent = {
           {
             type: 'list',
             items: [
-              'Account: email address, password (stored encrypted, never readable by the team) or the information from your Google account (name, email address), gender, country, date of birth if you give it, the date on which you accepted these texts.',
+              'Account: email address, password (stored encrypted, never readable by the team) or the information from your Google account (name, email address), gender, country (suggested from the country of your connection, without storing your IP address; you can change it), date of birth if you give it, the date on which you accepted these texts.',
               'Profile: first name, photos, and the information you add to your profile.',
               'Verification selfie (women): the selfie taken live and the result of its automatic analysis (how much it looks like the profile photo, gender estimate).',
               'Messages: the written messages, including those sent during a call, gifts and translations of messages.',

@@ -22,6 +22,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { clearSignupGender, getPendingSignupGender, type SignupGender } from '@/lib/auth/signupGender'
 import { attachPendingInviteCode, clearPendingInviteCode } from '@/lib/referral'
+import { clearPendingSignupCountry, resolveSignupCountry } from '@/lib/auth/signupCountry'
 import { acceptTermsNow, attachPendingTermsAcceptance } from '@/lib/legal/consent'
 import { TermsCheckbox } from '@/components/legal/TermsCheckbox'
 import { signOutAndGoOffline } from '@/lib/auth/signOut'
@@ -63,12 +64,13 @@ const LATER_BUTTON =
 /** Pseudo provisoire (User_XXXXXX) : l'étape « prénom » le remplace juste après. */
 const placeholderFirstName = (user: SupabaseUser) => `User_${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`
 
-function buildProfile(user: SupabaseUser, gender: SignupGender): Database['public']['Tables']['profiles']['Insert'] {
+/** Profil créé au début de l'inscription guidée ; le pays vient de resolveSignupCountry (choix, connexion ou RD Congo). */
+function buildProfile(user: SupabaseUser, gender: SignupGender, country: string): Database['public']['Tables']['profiles']['Insert'] {
   return {
     id: user.id,
     first_name: placeholderFirstName(user),
     gender,
-    country: (user.user_metadata?.country as string) || 'CD',
+    country,
     is_profile_completed: true,
     status: 'online',
     last_seen_at: new Date().toISOString(),
@@ -108,13 +110,14 @@ async function fetchOnboardingData(supabase: Client): Promise<OnboardingData | n
     const { error } = await supabase
       .from('profiles')
       // Ne crée le profil que s'il n'existe pas : un genre déjà enregistré n'est jamais modifié
-      .upsert(buildProfile(user, pendingGender), { onConflict: 'id', ignoreDuplicates: true })
+      .upsert(buildProfile(user, pendingGender, await resolveSignupCountry(user)), { onConflict: 'id', ignoreDuplicates: true })
     if (error) console.error('[onboarding] Enregistrement automatique du genre impossible :', error.message)
     profile = await fetchProfile(supabase, user.id)
   }
   if (profile?.gender) {
     clearSignupGender()
     clearPendingInviteCode()
+    clearPendingSignupCountry()
   }
 
   const verification = await fetchOnboardingVerification(supabase, profile)
@@ -458,7 +461,7 @@ function GenderStep({
     if (gender === 'female') await attachPendingInviteCode(supabase, user)
     const { error: saveError } = await supabase
       .from('profiles')
-      .upsert(buildProfile(user, gender), { onConflict: 'id', ignoreDuplicates: true })
+      .upsert(buildProfile(user, gender, await resolveSignupCountry(user)), { onConflict: 'id', ignoreDuplicates: true })
     if (saveError) {
       setError(t('onboarding.saveFailed'))
       setIsSaving(false)
@@ -466,6 +469,7 @@ function GenderStep({
     }
     clearSignupGender()
     clearPendingInviteCode()
+    clearPendingSignupCountry()
     await onSaved(gender)
   }
 

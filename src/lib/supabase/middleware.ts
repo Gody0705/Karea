@@ -72,6 +72,7 @@ export async function updateSession(request: NextRequest) {
     pathname === '/' ||
     pathname.startsWith('/legal') || // Conditions d'utilisation et confidentialité : lisibles sans compte
     pathname === '/installer' || // Page « Installer Karea » des liens de pub : ouverte sans compte
+    pathname === '/api/country' || // Pays de la connexion, proposé à l'inscription (renvoie seulement un code pays)
     pathname === '/api/push/dispatch' || // Appelée par la base pour envoyer les notifications (aucune donnée reçue)
     pathname === '/api/messages/media-cleanup' || // Appelée par la base pour effacer les fichiers des messages effacés (aucune donnée reçue)
     pathname.startsWith('/_next') ||

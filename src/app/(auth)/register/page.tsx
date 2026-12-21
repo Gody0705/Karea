@@ -9,7 +9,7 @@ import { GoogleButton } from '@/components/auth/GoogleButton'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { useI18n } from '@/components/i18n/I18nProvider'
-import { Mail, Lock, Calendar, AlertCircle, UserPlus } from 'lucide-react'
+import { Mail, Lock, Calendar, AlertCircle, UserPlus, ChevronDown } from 'lucide-react'
 import { isAtLeast18YearsOld, getMaxBirthdateAllowed, calculateAge } from '@/lib/utils/age'
 import { readSignupGender, SIGNUP_GENDER_METADATA_KEY } from '@/lib/auth/signupGender'
 import { isThisDeviceBanned } from '@/lib/device'
@@ -22,39 +22,38 @@ import {
 } from '@/lib/referral'
 import { savePendingTermsAcceptance, termsAcceptanceMetadata } from '@/lib/legal/consent'
 import { TermsCheckbox } from '@/components/legal/TermsCheckbox'
+import { CountryFilterSheet } from '@/components/gallery/CountryFilterSheet'
+import { CountryFlag } from '@/components/gallery/CountryFlag'
+import { countryName } from '@/lib/utils/country'
+import type { MessageKey } from '@/lib/i18n/translate'
+import {
+  DEFAULT_SIGNUP_COUNTRY,
+  SIGNUP_COUNTRY_METADATA_KEY,
+  fetchDetectedCountry,
+  readPendingSignupCountry,
+  savePendingSignupCountry,
+} from '@/lib/auth/signupCountry'
 
 // Valeurs gardées dans ce navigateur (genre choisi, code d'invitation) : lues seulement côté navigateur
 const noSubscribe = () => () => {}
 const readInitialInviteCode = () => inviteCodeFromLocation() || readPendingInviteCode()
 
-const COUNTRIES = [
-  ['CD', '🇨🇩'],
-  ['CI', '🇨🇮'],
-  ['SN', '🇸🇳'],
-  ['CM', '🇨🇲'],
-  ['FR', '🇫🇷'],
-  ['US', '🇺🇸'],
-  ['BE', '🇧🇪'],
-  ['CA', '🇨🇦'],
-  ['CG', '🇨🇬'],
-  ['GA', '🇬🇦'],
-  ['BJ', '🇧🇯'],
-  ['TG', '🇹🇬'],
-  ['ML', '🇲🇱'],
-  ['GN', '🇬🇳'],
-  ['BF', '🇧🇫'],
-] as const
-
 export default function RegisterPage() {
   const router = useRouter()
   const supabase = createClient()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [birthdate, setBirthdate] = useState('')
-  const [country, setCountry] = useState('CD')
+  // Pays de résidence : choisi ici, sinon celui déjà choisi dans ce navigateur, sinon celui de la connexion,
+  // sinon la RD Congo. Il sert aux deux inscriptions (Google et e-mail).
+  const pendingCountry = useSyncExternalStore(noSubscribe, readPendingSignupCountry, () => null)
+  const [detectedCountry, setDetectedCountry] = useState<string | null>(null)
+  const [chosenCountry, setChosenCountry] = useState<string | null>(null)
+  const [isCountrySheetOpen, setIsCountrySheetOpen] = useState(false)
+  const country = chosenCountry ?? pendingCountry ?? detectedCountry ?? DEFAULT_SIGNUP_COUNTRY
 
   const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -83,6 +82,24 @@ export default function RegisterPage() {
     termsRef.current?.focus()
     termsRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     return false
+  }
+
+  // Pays de la connexion : proposé en premier dans la liste (et choisi si rien d'autre ne l'est)
+  useEffect(() => {
+    let active = true
+    void fetchDetectedCountry().then((code) => {
+      if (active) setDetectedCountry(code)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const chooseCountry = (code: string | null) => {
+    if (!code) return
+    setChosenCountry(code)
+    // Gardé pour l'inscription Google (écrit sur le profil à sa création)
+    savePendingSignupCountry(code)
   }
 
   // Lien « /register?code=XXXXXX » : le code est gardé (inscription Google comprise)
@@ -189,7 +206,7 @@ export default function RegisterPage() {
           emailRedirectTo: `${redirectOrigin}/auth/callback`,
           data: {
             birthdate: birthdate,
-            country: country,
+            [SIGNUP_COUNTRY_METADATA_KEY]: country,
             ...(signupGender && { [SIGNUP_GENDER_METADATA_KEY]: signupGender }),
             // Lu une seule fois par le serveur, à la création du profil
             ...(inviteCode && { [INVITE_CODE_METADATA_KEY]: inviteCode }),
@@ -261,6 +278,40 @@ export default function RegisterPage() {
           </div>
         )}
 
+        {/* Pays de résidence : vaut pour Google et pour l'e-mail, donc placé avant les deux.
+            Liste de tous les pays avec recherche ; le pays de la connexion est proposé en premier. */}
+        <div className="mb-5 space-y-1.5" data-testid="register-country">
+          <span id="register-country-label" className="block text-xs font-semibold text-stone-300">
+            {t('register.countryLabel')}
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsCountrySheetOpen(true)}
+            aria-labelledby="register-country-label"
+            aria-haspopup="dialog"
+            className="flex w-full items-center gap-3 px-4 py-3 rounded-2xl bg-stone-900 border border-stone-800 text-stone-200 text-sm text-start focus:outline-none focus:border-[#E05A47] cursor-pointer touch-manipulation"
+            data-testid="register-country-button"
+            data-country={country}
+          >
+            <CountryFlag code={country} round className="h-5 w-5" />
+            <span className="min-w-0 flex-1 truncate">{countryName(country, locale, (key) => t(key as MessageKey))}</span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-stone-500" />
+          </button>
+          <p className="text-[10px] text-stone-400">{t('register.countryHint')}</p>
+        </div>
+        {isCountrySheetOpen && (
+          // Thème sombre de l'appli, comme cette page
+          <div data-theme="black-orange">
+            <CountryFilterSheet
+              variant="signup"
+              value={country}
+              detected={detectedCountry}
+              onSelect={chooseCountry}
+              onClose={() => setIsCountrySheetOpen(false)}
+            />
+          </div>
+        )}
+
         {/* Case obligatoire : vaut pour Google et pour l'e-mail, donc placée avant les deux */}
         <div className="mb-5">
           <TermsCheckbox
@@ -281,8 +332,9 @@ export default function RegisterPage() {
             text={t('register.google')}
             onBeforeStart={() => {
               if (!requireTerms()) return false
-              // Gardé le temps de passer par Google, puis écrit dans le compte au début de l'onboarding
+              // Gardés le temps de passer par Google, puis écrits au début de l'onboarding
               savePendingTermsAcceptance()
+              savePendingSignupCountry(country)
               return true
             }}
           />
@@ -329,27 +381,6 @@ export default function RegisterPage() {
               hint={!ageError ? t('register.birthdateHint') : undefined}
               leftIcon={<Calendar className="w-4 h-4" />}
             />
-          </div>
-
-          {/* Pays de résidence pour tarification locale */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-stone-300">
-              {t('register.countryLabel')}
-            </label>
-            <div className="relative">
-              <select
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl bg-stone-900 border border-stone-800 text-stone-200 text-xs focus:outline-none focus:border-[#E05A47] appearance-none cursor-pointer"
-              >
-                {COUNTRIES.map(([code, flag]) => (
-                  <option key={code} value={code}>
-                    {flag} {t(`countries.${code}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <p className="text-[10px] text-stone-400">{t('register.countryHint')}</p>
           </div>
 
           <Input

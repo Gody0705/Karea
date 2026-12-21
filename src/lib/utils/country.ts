@@ -129,6 +129,13 @@ export const ALL_COUNTRY_CODES = [
   'ZA', 'ZM', 'ZW',
 ] as const
 
+const COUNTRY_CODE_SET: ReadonlySet<string> = new Set(ALL_COUNTRY_CODES)
+
+/** Vrai pour un code de la liste des pays (« SN ») ; le code doit déjà être en majuscules. */
+export function isCountryCode(value: unknown): value is string {
+  return typeof value === 'string' && COUNTRY_CODE_SET.has(value)
+}
+
 /**
  * Code ISO à 2 lettres du pays enregistré sur un profil : le code lui-même (« CD »),
  * ou un ancien nom en toutes lettres (« Cameroun », « senegal »). null si inconnu.

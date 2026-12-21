@@ -291,7 +291,7 @@ const es: LegalContent = {
           {
             type: 'list',
             items: [
-              'Cuenta: dirección de correo electrónico, contraseña (guardada cifrada, nunca legible por el equipo) o información de tu cuenta de Google (nombre, dirección de correo electrónico), género, país, fecha de nacimiento si la indicas, fecha en la que aceptaste estos textos.',
+              'Cuenta: dirección de correo electrónico, contraseña (guardada cifrada, nunca legible por el equipo) o información de tu cuenta de Google (nombre, dirección de correo electrónico), género, país (propuesto según el país de tu conexión, sin guardar tu dirección IP; puedes cambiarlo), fecha de nacimiento si la indicas, fecha en la que aceptaste estos textos.',
               'Perfil: nombre, fotos y la información que añades a tu perfil.',
               'Selfie de verificación (mujeres): el selfie tomado en directo y el resultado de su análisis automático (parecido con la foto de perfil, estimación del género).',
               'Mensajes: los mensajes escritos, incluidos los enviados durante una llamada, los regalos y las traducciones de los mensajes.',

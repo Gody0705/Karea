@@ -291,7 +291,7 @@ const sw: LegalContent = {
           {
             type: 'list',
             items: [
-              'Akaunti: anwani ya barua pepe, nenosiri (linahifadhiwa kwa njia iliyosimbwa, haliwezi kusomwa kamwe na timu) au taarifa za akaunti yako ya Google (jina, anwani ya barua pepe), jinsia, nchi, tarehe ya kuzaliwa ukiiandika, tarehe uliyokubali maandishi haya.',
+              'Akaunti: anwani ya barua pepe, nenosiri (linahifadhiwa kwa njia iliyosimbwa, haliwezi kusomwa kamwe na timu) au taarifa za akaunti yako ya Google (jina, anwani ya barua pepe), jinsia, nchi (inapendekezwa kulingana na nchi ya muunganisho wako, bila kuhifadhi anwani yako ya IP; unaweza kuibadilisha), tarehe ya kuzaliwa ukiiandika, tarehe uliyokubali maandishi haya.',
               'Wasifu: jina la kwanza, picha, na taarifa unazoongeza kwenye wasifu wako.',
               'Selfie ya uthibitisho (wanawake): selfie iliyopigwa moja kwa moja na matokeo ya uchambuzi wake wa kiotomatiki (kufanana na picha ya wasifu, makadirio ya jinsia).',
               'Ujumbe: ujumbe ulioandikwa, ikiwemo ule uliotumwa wakati wa simu, zawadi na tafsiri za ujumbe.',

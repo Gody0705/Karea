@@ -292,7 +292,7 @@ const mg: LegalContent = {
           {
             type: 'list',
             items: [
-              'Kaonty: adiresy mailaka, tenimiafina (voatahiry amin’ny fomba miafina, tsy azon’ny ekipa vakiana mihitsy) na ireo fampahalalana avy amin’ny kaontinao Google (anarana, adiresy mailaka), maha-lahy na maha-vavy, firenena, daty nahaterahana raha omenao, daty nanekenao ireo lahatsoratra ireo.',
+              'Kaonty: adiresy mailaka, tenimiafina (voatahiry amin’ny fomba miafina, tsy azon’ny ekipa vakiana mihitsy) na ireo fampahalalana avy amin’ny kaontinao Google (anarana, adiresy mailaka), maha-lahy na maha-vavy, firenena (aroso araka ny firenena misy ny fifandraisanao, tsy voatahiry ny adiresy IP-nao; azonao ovaina izany), daty nahaterahana raha omenao, daty nanekenao ireo lahatsoratra ireo.',
               'Mombamomba: anarana, sary, ary ireo fampahalalana ampianao amin’ny mombamomba anao.',
               'Selfie fanamarinana (vehivavy): ilay selfie nalaina mivantana sy ny vokatry ny fandalinana azy ho azy (fitoviana amin’ny sarin’ny mombamomba, tombana ny maha-lahy na maha-vavy).',
               'Hafatra: ireo hafatra an-tsoratra, ao anatin’izany ireo nalefa nandritra ny antso, ny fanomezana ary ny dikantenin’ireo hafatra.',

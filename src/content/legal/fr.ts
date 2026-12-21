@@ -290,7 +290,7 @@ const fr: LegalContent = {
           {
             type: 'list',
             items: [
-              'Compte : adresse e-mail, mot de passe (enregistré de façon chiffrée, jamais lisible par l’équipe) ou informations de votre compte Google (nom, adresse e-mail), genre, pays, date de naissance si vous l’indiquez, date à laquelle vous avez accepté ces textes.',
+              'Compte : adresse e-mail, mot de passe (enregistré de façon chiffrée, jamais lisible par l’équipe) ou informations de votre compte Google (nom, adresse e-mail), genre, pays (proposé d’après le pays de votre connexion, sans enregistrer votre adresse IP ; vous pouvez le changer), date de naissance si vous l’indiquez, date à laquelle vous avez accepté ces textes.',
               'Profil : prénom, photos, et les informations que vous ajoutez à votre profil.',
               'Selfie de vérification (femmes) : le selfie pris en direct et le résultat de son analyse automatique (ressemblance avec la photo de profil, estimation du genre).',
               'Messages : les messages écrits, y compris ceux envoyés pendant un appel, les cadeaux et les traductions des messages.',
