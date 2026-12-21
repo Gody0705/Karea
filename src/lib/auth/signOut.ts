@@ -1,13 +1,16 @@
 import type { createClient } from '@/lib/supabase/client'
+import { forgetPushSubscription } from '@/lib/push/client'
 
 type BrowserSupabase = ReturnType<typeof createClient>
 
 /**
  * Déconnexion propre : passe d'abord le profil à « hors ligne » dans la base
  * (pour que les autres utilisateurs le voient déconnecté tout de suite),
- * puis ferme la session Supabase.
+ * retire cet appareil des notifications du compte, puis ferme la session Supabase.
  */
 export async function signOutAndGoOffline(supabase: BrowserSupabase): Promise<void> {
+  await forgetPushSubscription(supabase)
+
   try {
     const {
       data: { user },

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   BadgeCheck,
+  Bell,
   ChevronRight,
   Coins,
   Download,
@@ -408,6 +409,15 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
               </button>
             </li>
           )}
+          <li>
+            <button type="button" onClick={() => router.push('/notifications')} className={ROW} data-testid="profile-notifications">
+              <span className={`${ICON} bg-rose-500/10 text-rose-600`}>
+                <Bell aria-hidden="true" className="h-5 w-5" />
+              </span>
+              {t('push.title')}
+              {chevron}
+            </button>
+          </li>
           <li>
             {supportNumber ? (
               <a

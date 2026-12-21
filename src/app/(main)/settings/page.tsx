@@ -47,8 +47,6 @@ export default function SettingsPage() {
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
-  // Notifications toggle simulé
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true)
 
   useEffect(() => {
     let isMounted = true
@@ -400,42 +398,28 @@ export default function SettingsPage() {
               <span className="text-[11px] font-semibold text-[var(--app-primary)]">FR</span>
             </button>
 
-            {/* Notifications */}
-            <div className="px-4 py-3.5 flex items-center justify-between">
+            {/* Notifications : réglages réels sur la page Notifications */}
+            <button
+              type="button"
+              onClick={() => router.push('/notifications')}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[var(--app-surface-subtle)] transition-colors cursor-pointer group"
+              data-testid="settings-notifications"
+            >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[var(--app-primary-subtle)] text-[var(--app-primary)] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-[var(--app-primary-subtle)] text-[var(--app-primary)] flex items-center justify-center transition-transform group-hover:scale-105">
                   <Bell className="w-4 h-4" />
                 </div>
                 <div className="text-left">
                   <span className="text-xs font-bold text-[var(--app-text-primary)] block">
-                    Notifications
+                    {t('push.title')}
                   </span>
                   <span className="text-[10px] text-[var(--app-text-muted)]">
-                    Appels entrants, messages et cadeaux
+                    {t('push.settingsHint')}
                   </span>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setNotificationsEnabled(!notificationsEnabled)
-                  showToast(
-                    !notificationsEnabled
-                      ? 'Notifications activées'
-                      : 'Notifications désactivées'
-                  )
-                }}
-                className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer flex items-center ${
-                  notificationsEnabled
-                    ? 'bg-[var(--app-primary)] justify-end'
-                    : 'bg-[var(--app-border)] justify-start'
-                }`}
-                aria-label="Activer ou désactiver les notifications"
-              >
-                <div className="w-5 h-5 rounded-full bg-white shadow-md" />
-              </button>
-            </div>
+              <ChevronRight className="w-4 h-4 text-[var(--app-text-muted)] group-hover:translate-x-0.5 transition-transform" />
+            </button>
 
             {/* Préférences de découverte */}
             <button

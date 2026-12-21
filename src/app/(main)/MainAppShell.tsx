@@ -13,6 +13,7 @@ import { AccountGuard } from '@/components/account/AccountGuard'
 import { VerificationApprovedNotice } from '@/components/verification/VerificationApprovedNotice'
 import { PostCallReportPrompt } from '@/components/reports/PostCallReportPrompt'
 import { CallRatingPrompt } from '@/components/rating/CallRatingPrompt'
+import { PushBridge } from '@/components/push/PushBridge'
 import {
   fetchOnboardingVerification,
   isOnboardingPostponed,
@@ -222,7 +223,8 @@ export function MainAppShell({
       .subscribe()
 
     // B. Polling de sécurité toutes les 2 secondes au cas où un paquet Realtime est différé
-    const pollRingingCalls = setInterval(async () => {
+    //    (et tout de suite à l'ouverture : appli ouverte depuis la notification d'un appel)
+    const checkRingingCalls = async () => {
       if (activeCallRef.current || incomingCallRef.current) return
 
       try {
@@ -249,7 +251,9 @@ export function MainAppShell({
       } catch {
         // Ignorer
       }
-    }, 2000)
+    }
+    void checkRingingCalls()
+    const pollRingingCalls = setInterval(checkRingingCalls, 2000)
 
     return () => {
       supabase.removeChannel(channel)
@@ -355,6 +359,9 @@ export function MainAppShell({
 
       {/* Hommes, après un appel vidéo : noter la femme (cachée si un nouvel appel arrive) */}
       <CallRatingPrompt userId={currentUser?.id ?? null} gender={currentProfile?.gender} suspended={!!activeCall || !!incomingCall} />
+
+      {/* Notifications : appareil enregistré, notification touchée, fenêtre « Active les notifications » */}
+      <PushBridge userId={currentUser?.id ?? null} ready={onboardingGate === 'ok' && !!currentUser} suspended={!!activeCall || !!incomingCall} />
 
       {/* Visioconférence globale si acceptée depuis n'importe quelle page */}
       {activeCall && currentProfile && currentUser && (

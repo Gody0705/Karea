@@ -102,3 +102,26 @@
   depuis `/login`). L'acceptation est gardée dans les métadonnées du compte : `terms_accepted_at`, `terms_version`
   (`src/lib/legal/consent.ts`). Aucun SQL.
 - Liens : bas de la page d'accueil, bas du Profil, page Réglages, écran d'information des femmes.
+
+## Notifications (Web Push)
+
+État (`supabase/sql/notifications_push.sql`, exécuté en production le 2026-12-21) :
+
+- Chaîne : déclencheurs de la base → file `push_outbox` → `net.http_post` (pg_net) vers `app_config.push_dispatch_url`
+  (`/api/push/dispatch`) → la route Vercel prend la file avec la clé service (`push_claim_outbox`), envoie avec `web-push`,
+  puis `push_complete_outbox` (appareils disparus 404/410 retirés). Rien n'est envoyé depuis le navigateur.
+- Types : `call` (appel direct qui sonne, priorité haute, 60 s), `call_missed` (même tag : remplace l'appel), `message`
+  (seulement si la personne n'est pas en ligne depuis 45 s, 1 par conversation et par minute), `withdrawal_paid`,
+  `level_up` (femmes). Limite acceptée : un appel direct n'est possible que vers une femme en ligne.
+- Appareils : `push_subscriptions` (langue de l'appli, 10 appareils au plus) ; réglages par type :
+  `notification_preferences` (`get_my_notification_settings`, `set_my_notification_setting`). Textes : espace `push`
+  des 7 dictionnaires, choisis côté serveur selon la langue de l'appareil.
+- Clés VAPID dans Vercel : `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (jamais dans Git ; absentes de `.env.local`,
+  donc « pas encore disponibles » en local). Génération : `npx web-push generate-vapid-keys`.
+- Navigateur (`src/lib/push/client.ts`) : la permission n'est demandée que dans le clic sur un bouton (`enablePush`).
+  `PushBridge` (dans `MainAppShell`) réenregistre l'appareil à chaque ouverture et ouvre la bonne page quand on touche une
+  notification. Fenêtre `NotificationPrompt` une fois par compte et par appareil ; sur iPhone hors appli installée :
+  « Installe Karea pour recevoir les appels » avec le geste. Page `/notifications` (Profil et Réglages). Déconnexion :
+  l'appareil est retiré du compte.
+- `public/sw.js` : aucun cache de pages. Appli ouverte devant la personne (hors Apple) : pas de notification en double,
+  l'ancienne du même sujet est retirée. Apple exige d'afficher chaque notification reçue.

@@ -1,3 +1,5 @@
+import type { NotificationSettings, PushSettingKey } from '@/lib/push/config'
+
 export type Json =
   | string
   | number
@@ -1025,6 +1027,32 @@ export interface Database {
       get_my_female_level: {
         Args: Record<PropertyKey, never>
         Returns: FemaleLevelInfo
+      }
+      /** Notifications : enregistre cet appareil pour le compte connecté (notifications_push.sql) */
+      save_push_subscription: {
+        Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_lang?: string | null; p_user_agent?: string | null }
+        Returns: boolean
+      }
+      delete_push_subscription: {
+        Args: { p_endpoint: string }
+        Returns: boolean
+      }
+      get_my_notification_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: NotificationSettings
+      }
+      set_my_notification_setting: {
+        Args: { p_kind: PushSettingKey; p_enabled: boolean }
+        Returns: NotificationSettings
+      }
+      /** Rôle service seulement (route /api/push/dispatch) */
+      push_claim_outbox: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      push_complete_outbox: {
+        Args: { p_sent: number[]; p_failed: number[]; p_gone_endpoints: string[]; p_error?: string | null }
+        Returns: Json
       }
       set_my_call_price: {
         Args: { p_price: number }

@@ -74,14 +74,19 @@ export default function RootLayout({
         <ThemeProvider>
           {children}
         </ThemeProvider>
-        {/* Nettoyage automatique du Service Worker en local pour supprimer définitivement le faux écran 'Offline' */}
+        {/* Nettoyage des anciens Service Workers (faux écran « hors ligne ») et de leurs caches.
+            Seul /sw.js est gardé : il affiche les notifications et ne met aucune page en cache. */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
               if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.getRegistrations().then(function(registrations) {
                   for (var i = 0; i < registrations.length; i++) {
-                    registrations[i].unregister();
+                    var r = registrations[i];
+                    var w = r.active || r.waiting || r.installing;
+                    var path = '';
+                    try { path = w ? new URL(w.scriptURL).pathname : ''; } catch (e) {}
+                    if (path === '/sw.js') { r.update().catch(function() {}); } else { r.unregister(); }
                   }
                 });
                 if ('caches' in window) {
