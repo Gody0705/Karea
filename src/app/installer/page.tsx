@@ -1,29 +1,18 @@
 import type { Metadata, Viewport } from 'next'
 import { InstallPage } from '@/components/install/InstallPage'
 import { LocaleProvider } from '@/components/i18n/LocaleProvider'
-import { LOCALES } from '@/lib/i18n/config'
 import { getServerI18n } from '@/lib/i18n/server'
+import { publicPageMetadata, secondaryPageTitle } from '@/lib/seo'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getServerI18n()
-  const title = `${t('install.metaTitle')} — Karea`
-  const description = t('install.metaDescription')
-
-  return {
-    metadataBase: new URL('https://livekarea.app'),
-    title,
-    description,
-    alternates: { canonical: '/installer' },
-    openGraph: {
-      title,
-      description,
-      url: '/installer',
-      siteName: 'Karea',
-      locale: LOCALES[locale].ogLocale,
-      type: 'website',
-      images: [{ url: '/icons/karea-512.png', width: 512, height: 512, alt: t('common.logoAlt') }],
-    },
-  }
+  // Une seule adresse officielle : /installer?code=… (liens d'invitation) renvoie à /installer
+  return publicPageMetadata({
+    title: secondaryPageTitle(t('install.metaTitle')),
+    description: t('install.metaDescription'),
+    path: '/installer',
+    locale,
+  })
 }
 
 export const viewport: Viewport = {

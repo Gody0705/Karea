@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { getLocale } from "@/lib/i18n/server";
+import { SITE_URL } from "@/lib/seo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,8 +15,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  // Adresses officielles (canonical, aperçus de partage) toujours en https://www.livekarea.app
+  metadataBase: new URL(SITE_URL),
   title: "Karea - Rencontres & Vidéo en Afrique",
   description: "L'application de rencontre authentique par appel vidéo en Afrique francophone et anglophone.",
+  // Par défaut, aucune page n'est indexée : seules les pages publiques l'autorisent (voir src/lib/seo.ts)
+  robots: { index: false, follow: false },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -38,13 +44,16 @@ export const viewport: Viewport = {
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { INSTALL_CAPTURE_SCRIPT } from "@/lib/install";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Langue réelle de la page (cookie, sinon langue du navigateur), lue par Google et les lecteurs d'écran
+  const locale = await getLocale();
+
   return (
-    <html lang="fr" className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`} suppressHydrationWarning>
+    <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`} suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="mobile-web-app-capable" content="yes" />

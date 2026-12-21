@@ -6,13 +6,17 @@ import { loadLegalContent } from '@/content/legal/load'
 import { LEGAL_DOC_KEYS, LEGAL_PATHS } from '@/content/legal/constants'
 import { LEGAL_ICONS, LegalShell, fillLegal } from './LegalDocumentView'
 import { OldAnchorRedirect } from './OldAnchorRedirect'
+import { publicPageMetadata, secondaryPageTitle } from '@/lib/seo'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const content = await loadLegalContent(await getLocale())
-  return {
-    title: `${content.ui.hubTitle} — Karea`,
+  const locale = await getLocale()
+  const content = await loadLegalContent(locale)
+  return publicPageMetadata({
+    title: secondaryPageTitle(content.ui.hubTitle),
     description: LEGAL_DOC_KEYS.map((key) => content[key].title).join(' · '),
-  }
+    path: '/legal',
+    locale,
+  })
 }
 
 /** Sommaire des trois pages légales (et redirection des anciens liens /legal#…). */

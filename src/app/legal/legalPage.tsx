@@ -4,17 +4,19 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { loadLegalContent } from '@/content/legal/load'
 import { LEGAL_PATHS } from '@/content/legal/constants'
 import type { LegalDocKey } from '@/content/legal/types'
+import { publicPageMetadata, secondaryPageTitle } from '@/lib/seo'
 import { LegalDocumentView } from './LegalDocumentView'
 
 /** Titre et description de la page, dans la langue de la personne. */
 export async function legalMetadata(docKey: LegalDocKey): Promise<Metadata> {
-  const content = await loadLegalContent(await getLocale())
-  const doc = content[docKey]
-  return {
-    title: `${doc.title} — Karea`,
+  const locale = await getLocale()
+  const doc = (await loadLegalContent(locale))[docKey]
+  return publicPageMetadata({
+    title: secondaryPageTitle(doc.title),
     description: doc.summary,
-    alternates: { canonical: LEGAL_PATHS[docKey] },
-  }
+    path: LEGAL_PATHS[docKey],
+    locale,
+  })
 }
 
 /**
