@@ -19,6 +19,7 @@ import type {
   RatingBadge,
   RatingBadgeLabels,
 } from '@/types/database'
+import { AdminSaspaySettings } from './AdminSaspaySettings'
 import { BTN_GHOST, Badge, CARD, ConfirmDialog, ErrorBox, INPUT, PageHeader, Toast } from './ui'
 
 type Client = ReturnType<typeof createClient>
@@ -938,6 +939,9 @@ export function AdminSettings() {
               )}
             </Section>
           </div>
+
+          {/* SasPay : configuration du paiement des tokens (vérifiée côté serveur) */}
+          <AdminSaspaySettings />
 
           {/* app_config */}
           {byGroup.map((g) => (

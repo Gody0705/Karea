@@ -786,5 +786,41 @@
     "mediaError": "Imeshindwa kutuma. Angalia mtandao wako kisha ujaribu tena.",
     "restricted": "Akaunti yako haiwezi kutuma ujumbe kwa sasa.",
     "sendError": "Ujumbe haukutumwa. Angalia mtandao wako kisha ujaribu tena."
+  },
+  "shop": {
+    "opening": "Inafunguliwa…",
+    "priceNote": "Unalipa bei iliyoonyeshwa, kwa {{currency}}, kwenye ukurasa salama wa malipo wa SasPay (pesa kwa simu au kadi).",
+    "creditNote": "Tokeni zako zinaongezwa mara tu SasPay inapothibitisha malipo. Zinatumika kwa simu zote za video na zawadi.",
+    "usdEquivalent": "Yaani {{price}} $",
+    "readyTitle": "Ukurasa wako wa malipo uko tayari",
+    "readyText": "Unafunguka kwenye kichupo kipya: simu yako inaendelea.",
+    "readyButton": "Fungua ukurasa wa malipo",
+    "pendingTitle": "Malipo yanaendelea…",
+    "pendingText": "Thibitisha malipo kwenye ukurasa wa SasPay au kwenye simu yako. Tokeni zako zinafika mara tu SasPay inapothibitisha.",
+    "slowText": "SasPay bado haijathibitisha malipo. Tokeni zako zitaongezwa zenyewe mara tu yatakapothibitishwa: unaweza kuondoka kwenye ukurasa huu.",
+    "checkAgain": "Angalia tena",
+    "succeededTitle": "Tokeni zimeongezwa",
+    "succeededText": "Tokeni {{tokens}} zimeongezwa kwenye salio lako. Asante!",
+    "failedTitle": "Malipo yameshindwa",
+    "failedText": "Hakuna tokeni iliyoongezwa. Unaweza kuchagua kifurushi na kujaribu tena.",
+    "reviewTitle": "Malipo yanakaguliwa",
+    "reviewText": "Malipo yako yamefika, lakini timu ya Karea lazima iyakague kabla ya kuongeza tokeni zako. Wasiliana na huduma kwa wateja ikihitajika.",
+    "expiredTitle": "Muda wa malipo umeisha",
+    "expiredText": "Ukurasa wa malipo haukutumika kwa wakati. Chagua kifurushi chako tena.",
+    "summary": "Tokeni {{tokens}} · {{amount}}",
+    "close": "Funga",
+    "errors": {
+      "not_available": "Malipo yanakuja hivi karibuni",
+      "men_only": "Duka ni la wanaume pekee.",
+      "restricted": "Akaunti yako imesimamishwa: ununuzi umezuiwa kwa sasa.",
+      "pack_unavailable": "Kifurushi hiki hakipatikani tena. Pakia upya ukurasa.",
+      "too_many": "Tayari una malipo kadhaa yanayoendelea. Yamalize au jaribu tena baada ya saa moja.",
+      "no_email": "Akaunti yako haina anwani ya barua pepe: malipo hayawezekani.",
+      "rejected": "SasPay imekataa malipo haya. Jaribu tena baadaye au wasiliana na huduma kwa wateja.",
+      "busy": "Maombi ni mengi kwa sasa. Jaribu tena baada ya dakika moja.",
+      "unreachable": "Huduma ya malipo haijibu. Jaribu tena baada ya muda mfupi.",
+      "network": "Hakuna muunganisho. Angalia mtandao wako na ujaribu tena.",
+      "error": "Malipo hayakuweza kuanza. Jaribu tena."
+    }
   }
 }

@@ -786,5 +786,41 @@
     "mediaError": "Couldn’t send. Check your connection and try again.",
     "restricted": "Your account can’t send messages right now.",
     "sendError": "Message not sent. Check your connection and try again."
+  },
+  "shop": {
+    "opening": "Opening…",
+    "priceNote": "You pay the price shown, in {{currency}}, on SasPay’s secure payment page (mobile money or card).",
+    "creditNote": "Your tokens are added as soon as SasPay confirms the payment. Use them for all video calls and gifts.",
+    "usdEquivalent": "That is ${{price}}",
+    "readyTitle": "Your payment page is ready",
+    "readyText": "It opens in a new tab: your call continues.",
+    "readyButton": "Open the payment page",
+    "pendingTitle": "Payment in progress…",
+    "pendingText": "Confirm the payment on the SasPay page or on your phone. Your tokens arrive as soon as SasPay confirms it.",
+    "slowText": "SasPay hasn’t confirmed the payment yet. Your tokens will be added automatically once it’s confirmed: you can leave this page.",
+    "checkAgain": "Check again",
+    "succeededTitle": "Tokens added",
+    "succeededText": "{{tokens}} tokens have been added to your balance. Thank you!",
+    "failedTitle": "Payment failed",
+    "failedText": "No tokens were added. You can choose a pack and try again.",
+    "reviewTitle": "Payment under review",
+    "reviewText": "Your payment arrived, but the Karea team must check it before adding your tokens. Contact customer service if needed.",
+    "expiredTitle": "Payment expired",
+    "expiredText": "The payment page wasn’t used in time. Choose your pack again.",
+    "summary": "{{tokens}} tokens · {{amount}}",
+    "close": "Close",
+    "errors": {
+      "not_available": "Payment coming soon",
+      "men_only": "The shop is for men only.",
+      "restricted": "Your account is suspended: purchases are blocked for now.",
+      "pack_unavailable": "This pack is no longer available. Reload the page.",
+      "too_many": "You already have several payments in progress. Finish them or try again in an hour.",
+      "no_email": "Your account has no email address: payment is not possible.",
+      "rejected": "SasPay declined this payment. Try again later or contact customer service.",
+      "busy": "Too many requests right now. Try again in a minute.",
+      "unreachable": "The payment service isn’t responding. Try again in a moment.",
+      "network": "No connection. Check your network and try again.",
+      "error": "The payment couldn’t start. Try again."
+    }
   }
 }

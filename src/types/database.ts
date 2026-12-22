@@ -403,6 +403,24 @@ export interface Database {
         }
         Relationships: []
       }
+      saspay_payments: {
+        /** Lue seulement par le serveur (clé service) ; écrite seulement par les fonctions saspay_* */
+        Row: {
+          id: string
+          user_id: string | null
+          environment: SaspayEnvironment
+          status: 'pending' | 'succeeded' | 'failed' | 'review'
+          currency: string
+          amount: number
+          checkout_session_id: string | null
+          transaction_id: string | null
+          created_at: string
+          expires_at: string
+        }
+        Insert: Record<string, never>
+        Update: Record<string, never>
+        Relationships: []
+      }
       token_packs: {
         Row: {
           id: string
@@ -1208,6 +1226,53 @@ export interface Database {
         /** Activer ou retirer le badge « Choisie par Karea » ; motif obligatoire */
         Args: { p_user_id: string; p_enabled: boolean; p_reason?: string | null }
         Returns: { karea_pick: boolean }
+      }
+      // --- Paiements SasPay (paiements_saspay.sql) : les fonctions saspay_* sont réservées au serveur (clé service) ---
+      saspay_create_payment: {
+        Args: { p_user_id: string; p_pack_id: string; p_country_code: string | null; p_environment: SaspayEnvironment }
+        Returns: SaspayCreatedPayment
+      }
+      saspay_attach_session: {
+        Args: { p_payment_id: string; p_session_id: string; p_checkout_url: string }
+        Returns: undefined
+      }
+      saspay_checkout_failed: {
+        Args: { p_payment_id: string; p_problem: string | null }
+        Returns: undefined
+      }
+      saspay_find_candidates: {
+        Args: { p_environment: SaspayEnvironment; p_transaction_id: string; p_currency: string | null; p_amount: string | null }
+        Returns: { payment_id: string; checkout_session_id: string | null; linked: boolean }[]
+      }
+      saspay_link_transaction: {
+        Args: { p_payment_id: string; p_transaction_id: string }
+        Returns: boolean
+      }
+      saspay_record_result: {
+        /** Montants en chaînes décimales (« 4200.00 ») : jamais de flottant */
+        Args: {
+          p_payment_id: string
+          p_transaction_id: string
+          p_status: string
+          p_currency: string | null
+          p_requested_amount: string | null
+          p_charged_amount: string | null
+          p_fee_amount: string | null
+          p_net_amount: string | null
+          p_fee_charge_mode: string | null
+          p_network: string | null
+          p_reference: string | null
+        }
+        Returns: SaspayRecordResult
+      }
+      get_my_saspay_payment: {
+        /** L'homme suit son paiement au retour dans la boutique (null : pas le sien ou inconnu) */
+        Args: { p_payment_id: string }
+        Returns: MySaspayPayment | null
+      }
+      admin_list_saspay_payments: {
+        Args: { p_status?: string | null; p_environment?: string | null; p_limit?: number }
+        Returns: AdminSaspayPayments
       }
     }
     Enums: {
@@ -2050,4 +2115,90 @@ export interface AdminFemaleLevel {
   /** Aujourd'hui (AAAA-MM-JJ, heure de Kinshasa) : date de fin minimale */
   today: string
   can_edit: boolean
+}
+
+// ---------------------------------------------------------------------------------------------
+// Paiements SasPay (paiements_saspay.sql)
+// ---------------------------------------------------------------------------------------------
+
+/** 'sandbox' : clé sk_test_ (aucun argent réel) ; 'live' : clé sk_live_ */
+export type SaspayEnvironment = 'sandbox' | 'live'
+
+/** Statut affiché : « expired » = en attente après la fin de validité de la page de paiement */
+export type SaspayDisplayStatus = 'pending' | 'succeeded' | 'failed' | 'review' | 'expired'
+
+/** saspay_create_payment : prix calculé par la base (token_packs × country_currencies) */
+export interface SaspayCreatedPayment {
+  id: string
+  tokens: number
+  currency: string
+  /** Chaîne décimale « 4200.00 », envoyée telle quelle à SasPay */
+  amount: string
+  country: string | null
+  first_name: string | null
+  expires_at: string
+}
+
+export interface SaspayRecordResult {
+  result: 'credited' | 'already_credited' | 'review' | 'failed' | 'pending' | 'transaction_in_use'
+  payment_id: string
+  tokens?: number
+  balance?: number
+  problem?: string | null
+}
+
+export interface MySaspayPayment {
+  id: string
+  status: SaspayDisplayStatus
+  tokens: number
+  currency: string
+  amount: number
+  created_at: string
+  credited_at: string | null
+}
+
+export interface AdminSaspayPayment {
+  id: string
+  user_id: string | null
+  first_name: string | null
+  avatar_url: string | null
+  member_label: string | null
+  environment: SaspayEnvironment
+  status: SaspayDisplayStatus
+  problem: string | null
+  tokens: number
+  price_usd: number
+  country_code: string | null
+  currency: string
+  amount: number
+  paid_currency: string | null
+  requested_amount: number | null
+  charged_amount: number | null
+  fee_amount: number | null
+  net_amount: number | null
+  fee_charge_mode: string | null
+  network: string | null
+  transaction_reference: string | null
+  transaction_id: string | null
+  checkout_session_id: string | null
+  created_at: string
+  expires_at: string
+  paid_at: string | null
+  credited_at: string | null
+}
+
+/** Admin › Finances « Paiements SasPay » (admin_list_saspay_payments) */
+export interface AdminSaspayPayments {
+  payments: AdminSaspayPayment[]
+  counts: Record<SaspayDisplayStatus, number>
+  /** Paiements réussis, par mode et par devise */
+  totals: {
+    environment: SaspayEnvironment
+    currency: string
+    payments: number
+    tokens: number
+    amount: number
+    charged: number | null
+    net: number | null
+  }[]
 }

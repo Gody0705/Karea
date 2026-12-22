@@ -195,3 +195,30 @@ production le 2026-12-21 ; si on ré-exécute le premier, ré-exécuter le secon
 - Limite d'Apple : Safari et l'appli installée ont chacun leurs cookies ; aucun code ne les relie.
 - Réglages Supabase (Authentication › Sessions), pas dans le code : « une seule session par personne » désactivé,
   durée maximale et délai d'inactivité désactivés ou d'au moins 30 jours.
+
+## Paiements SasPay (achat de tokens)
+
+État (`supabase/sql/paiements_saspay.sql`, première version exécutée en production le 2026-12-22 ; à ré-exécuter
+pour le verrou `saspay_open_to_all`) :
+
+- Page de paiement hébergée par SasPay seulement (Checkout), encaissement seulement (pas de retraits). Frais « déduits »
+  (réglage du tableau de bord SasPay, pas du code) : le client paie exactement le prix de la boutique.
+- Variables Vercel seulement (jamais dans Git ni `.env.local`) : `SASPAY_API_KEY` (`sk_test_` = test, `sk_live_` = réel ;
+  l'adresse de l'API suit le préfixe) et `SASPAY_WEBHOOK_SECRET`. `SASPAY_API_BASE_URL` n'est accepté que vers
+  127.0.0.1 ou localhost (faux SasPay des tests).
+- « Acheter » → `/api/payments/saspay/checkout` (le navigateur n'envoie que le pack) → `saspay_create_payment` (prix
+  calculé par la base depuis `token_packs` et `country_currencies`, hommes seulement) → page SasPay (description avec la
+  référence = 8 premiers caractères du paiement) → `saspay_attach_session`.
+- Qui peut payer : comptes admin seulement en mode test, et en réel tant que `app_config.saspay_open_to_all` ne vaut pas
+  oui (feu vert : Admin › Réglages « Paiement ouvert à tous les hommes »). Vérifié par la route (`isSaspayOpenToAll`,
+  `is_admin`) et par la base (`KAREA_PAYMENT_ADMIN_ONLY`). Les autres voient « Paiement bientôt disponible ».
+- Tokens crédités seulement par le webhook `/api/payments/saspay/webhook` (public dans le proxy) : signature vérifiée
+  (300 s), paiement revérifié chez SasPay (`/payments/{id}/verify/`), paiement retrouvé (le message ne contient ni la page
+  ni nos métadonnées), puis `saspay_record_result` : une seule fois, et seulement si devise et montant sont identiques ;
+  sinon « à vérifier » (crédit à la main). Réponse 503 = SasPay renverra le message.
+- Achats réels crédités dans `token_purchases` (Vue d'ensemble, marge des Finances), jamais les paiements de test.
+- Retour dans la boutique : `/recharge?paiement=<id>`, et souvenir sur l'appareil 2 h (`karea_saspay_payment`) ;
+  `PaymentStatusCard` suit par `/api/payments/saspay/status`, qui rattache la transaction mais ne crédite jamais.
+- Admin : Réglages « SasPay » (`/api/admin/saspay` : mode, qui peut payer, clés présentes, adresse du webhook, réseaux),
+  Réglages « Paiements SasPay » (`app_config`), Finances « Paiements SasPay » (`admin_list_saspay_payments`).
+- Politique de confidentialité : SasPay dans les 7 langues (`LEGAL_VERSION` 2026-12-22).

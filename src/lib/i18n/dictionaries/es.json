@@ -786,5 +786,41 @@
     "mediaError": "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.",
     "restricted": "Tu cuenta no puede enviar mensajes por ahora.",
     "sendError": "Mensaje no enviado. Revisa tu conexión e inténtalo de nuevo."
+  },
+  "shop": {
+    "opening": "Abriendo…",
+    "priceNote": "Pagas el precio indicado, en {{currency}}, en la página de pago segura de SasPay (dinero móvil o tarjeta).",
+    "creditNote": "Tus tokens se acreditan en cuanto SasPay confirma el pago. Sirven para todas las videollamadas y los regalos.",
+    "usdEquivalent": "Es decir, {{price}} $",
+    "readyTitle": "Tu página de pago está lista",
+    "readyText": "Se abre en una pestaña nueva: tu llamada continúa.",
+    "readyButton": "Abrir la página de pago",
+    "pendingTitle": "Pago en curso…",
+    "pendingText": "Confirma el pago en la página de SasPay o en tu teléfono. Tus tokens llegan en cuanto SasPay lo confirma.",
+    "slowText": "SasPay aún no ha confirmado el pago. Tus tokens llegarán solos en cuanto se confirme: puedes salir de esta página.",
+    "checkAgain": "Comprobar de nuevo",
+    "succeededTitle": "Tokens añadidos",
+    "succeededText": "Se han añadido {{tokens}} tokens a tu saldo. ¡Gracias!",
+    "failedTitle": "Pago fallido",
+    "failedText": "No se ha añadido ningún token. Puedes elegir un pack e intentarlo de nuevo.",
+    "reviewTitle": "Pago por verificar",
+    "reviewText": "Tu pago ha llegado, pero el equipo de Karea debe verificarlo antes de añadir tus tokens. Contacta con el servicio de atención al cliente si es necesario.",
+    "expiredTitle": "Pago caducado",
+    "expiredText": "La página de pago no se utilizó a tiempo. Elige de nuevo tu pack.",
+    "summary": "{{tokens}} tokens · {{amount}}",
+    "close": "Cerrar",
+    "errors": {
+      "not_available": "Pago disponible pronto",
+      "men_only": "La tienda está reservada a los hombres.",
+      "restricted": "Tu cuenta está suspendida: las compras están bloqueadas por el momento.",
+      "pack_unavailable": "Este pack ya no está disponible. Recarga la página.",
+      "too_many": "Ya tienes varios pagos en curso. Termínalos o inténtalo de nuevo dentro de una hora.",
+      "no_email": "Tu cuenta no tiene dirección de correo electrónico: el pago no es posible.",
+      "rejected": "SasPay ha rechazado este pago. Inténtalo más tarde o contacta con el servicio de atención al cliente.",
+      "busy": "Demasiadas solicitudes en este momento. Inténtalo de nuevo dentro de un minuto.",
+      "unreachable": "El servicio de pago no responde. Inténtalo de nuevo en un momento.",
+      "network": "Sin conexión. Comprueba tu red e inténtalo de nuevo.",
+      "error": "No se ha podido iniciar el pago. Inténtalo de nuevo."
+    }
   }
 }

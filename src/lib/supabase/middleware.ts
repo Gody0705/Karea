@@ -122,6 +122,7 @@ export async function updateSession(request: NextRequest) {
     pathname === '/api/country' || // Pays de la connexion, proposé à l'inscription (renvoie seulement un code pays)
     pathname === '/api/push/dispatch' || // Appelée par la base pour envoyer les notifications (aucune donnée reçue)
     pathname === '/api/messages/media-cleanup' || // Appelée par la base pour effacer les fichiers des messages effacés (aucune donnée reçue)
+    pathname === '/api/payments/saspay/webhook' || // Appelée par SasPay : signature vérifiée par la route, statut revérifié chez SasPay
     pathname.startsWith('/_next') ||
     pathname.startsWith('/icons') ||
     pathname.includes('.')

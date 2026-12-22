@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState, useMemo, useRef } from 'react'
+import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -13,9 +13,13 @@ import {
   AlertCircle,
   CreditCard,
   Zap,
+  Loader2,
 } from 'lucide-react'
 import type { Profile } from '@/types/database'
 import { countryName, toCountryCode } from '@/lib/utils/country'
+import { useI18n } from '@/components/i18n/I18nProvider'
+import { paymentIdFromUrl, readRemembered, rememberPayment, startCheckout } from '@/lib/saspay/client'
+import { PaymentStatusCard } from './PaymentStatusCard'
 
 interface CountryCurrency {
   country_code: string
@@ -62,6 +66,7 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
     onCloseRef.current = onClose
   }, [onClose])
   const supabase = useMemo(() => createClient(), [])
+  const { t, locale } = useI18n()
 
   const [profile, setProfile] = useState<Profile | null>(null)
   const [currency, setCurrency] = useState<CountryCurrency>({
@@ -76,6 +81,32 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
   const [selectedPack, setSelectedPack] = useState<TokenPack | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  // Paiement SasPay : pack en cours d'ouverture, et paiement suivi (retour de la page SasPay, ou pendant un appel)
+  const [buyingPackId, setBuyingPackId] = useState<string | null>(null)
+  const [tracked, setTracked] = useState<{ id: string; checkoutUrl?: string | null } | null>(null)
+
+  // Retour de la page SasPay (/recharge?paiement=…) ou paiement commencé sur cet appareil
+  useEffect(() => {
+    const resume = () => {
+      const fromUrl = paymentIdFromUrl()
+      const id = fromUrl ?? readRemembered()
+      if (fromUrl) {
+        rememberPayment(fromUrl)
+        // Adresse nettoyée : un rechargement de la page retrouve le paiement par l'appareil
+        if (!onCloseRef.current) window.history.replaceState(null, '', window.location.pathname)
+      }
+      if (id) setTracked((prev) => (prev?.id === id ? prev : { id }))
+    }
+    resume()
+    // Retour arrière depuis la page SasPay (page gardée en mémoire par le navigateur)
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return
+      setBuyingPackId(null)
+      resume()
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [])
 
   useEffect(() => {
     let isMounted = true
@@ -233,10 +264,55 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
     return discount > 0 ? discount : 0
   }
 
-  const handleBuy = (pack: TokenPack) => {
+  // Montant d'un paiement suivi, dans sa devise (même présentation que les prix de la boutique)
+  const formatPaidAmount = useCallback(
+    (amount: number, code: string) => {
+      if (code === 'USD') return `${amount.toFixed(2)}`
+      const symbol = code === currency.currency_code ? currency.currency_symbol || code : code
+      return `${amount.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${symbol}`
+    },
+    [currency.currency_code, currency.currency_symbol]
+  )
+
+  // Tokens crédités par le serveur : nouveau solde relu dans la base
+  const refreshBalance = useCallback(async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) return
+    const { data } = await supabase.from('profiles').select('token_balance').eq('id', user.id).maybeSingle<{ token_balance: number }>()
+    if (data) setProfile((prev) => (prev ? { ...prev, token_balance: data.token_balance } : prev))
+  }, [supabase])
+
+  const closeTracked = useCallback(() => setTracked(null), [])
+
+  // « Acheter » : le serveur calcule le prix et crée la page de paiement SasPay
+  const handleBuy = async (pack: TokenPack) => {
     setSelectedPack(pack)
-    showToast('Paiement bientôt disponible')
+    if (buyingPackId) return
+    // Packs de secours (base injoignable) : pas d'identifiant, pas de paiement possible
+    if (!pack.id) {
+      showToast(t('shop.errors.not_available'))
+      return
+    }
+    setBuyingPackId(pack.id)
+    const result = await startCheckout(pack.id)
+    if (!result.ok) {
+      setBuyingPackId(null)
+      showToast(t(`shop.errors.${result.error}`))
+      return
+    }
+    rememberPayment(result.paymentId)
+    if (onCloseRef.current) {
+      // Pendant un appel : la page SasPay s'ouvre dans un nouvel onglet depuis la carte, l'appel continue
+      setTracked({ id: result.paymentId, checkoutUrl: result.checkoutUrl })
+      setBuyingPackId(null)
+      return
+    }
+    window.location.assign(result.checkoutUrl)
   }
+
+  const formatUsdPrice = (price: number) => price.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
   if (isLoading) {
     return (
@@ -295,6 +371,17 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
       </header>
 
       <div className="p-5 space-y-5 flex-1">
+        {tracked && (
+          <PaymentStatusCard
+            key={tracked.id}
+            paymentId={tracked.id}
+            checkoutUrl={tracked.checkoutUrl}
+            formatAmount={formatPaidAmount}
+            onCredited={refreshBalance}
+            onClose={closeTracked}
+          />
+        )}
+
         {/* Bandeau solde actuel */}
         <div className="p-4 rounded-3xl bg-[var(--app-surface)] border border-[var(--app-border)] shadow-xl flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -390,10 +477,12 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
                       )}
                     </div>
 
-                    {/* Prix en USD facturé */}
-                    <p className="text-[11px] text-[var(--app-text-muted)] font-medium">
-                      Facturé {pack.price.toFixed(2).replace('.', ',')} $
-                    </p>
+                    {/* Équivalent en dollars (le paiement se fait dans la devise affichée) */}
+                    {currency.currency_code !== 'USD' && (
+                      <p className="text-[11px] text-[var(--app-text-muted)] font-medium">
+                        {t('shop.usdEquivalent', { price: formatUsdPrice(pack.price) })}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -405,18 +494,27 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
 
                   <button
                     type="button"
+                    disabled={!!buyingPackId}
+                    data-testid="buy-pack"
                     onClick={(e) => {
                       e.stopPropagation()
-                      handleBuy(pack)
+                      void handleBuy(pack)
                     }}
                     style={isPopular ? { background: 'var(--app-button-gradient)' } : undefined}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer disabled:cursor-wait disabled:opacity-70 flex items-center gap-1.5 ${
                       isPopular
                         ? 'text-white hover:scale-105 active:scale-95'
                         : 'bg-[var(--app-bg)] text-[var(--app-text-secondary)] border border-[var(--app-border)] hover:bg-[var(--app-surface)] hover:text-[var(--app-text-primary)] active:scale-95'
                     }`}
                   >
-                    Acheter
+                    {buyingPackId && buyingPackId === pack.id ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        {t('shop.opening')}
+                      </>
+                    ) : (
+                      'Acheter'
+                    )}
                   </button>
                 </div>
               </div>
@@ -430,14 +528,8 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>Garantie Karea</span>
           </div>
-          <p>
-            Les prix en devise locale ({currency.currency_code}) sont calculés automatiquement au
-            taux indicatif en vigueur. La transaction finale est facturée en USD.
-          </p>
-          <p className="text-[var(--app-text-muted)] text-[10px]">
-            Vos tokens sont crédités instantanément et utilisables pour tous les appels vidéo et
-            cadeaux de la plateforme.
-          </p>
+          <p>{t('shop.priceNote', { currency: currency.currency_code })}</p>
+          <p className="text-[var(--app-text-muted)] text-[10px]">{t('shop.creditNote')}</p>
         </div>
       </div>
     </main>

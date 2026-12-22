@@ -1,6 +1,6 @@
 /** Réglages de l'admin : libellés lisibles des clés de app_config et tarifs encore écrits dans le code. */
 
-export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'verification' | 'moderation' | 'rating' | 'referral' | 'bonus' | 'other'
+export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'verification' | 'moderation' | 'rating' | 'referral' | 'payment' | 'bonus' | 'other'
 
 export interface ConfigMeta {
   label: string
@@ -32,6 +32,11 @@ export const CONFIG_GROUPS: { key: ConfigGroup; title: string; description?: str
     key: 'referral',
     title: 'Parrainage des femmes',
     description: 'Lus par le serveur à chaque gain d’une filleule (appels, Hasard, cadeaux reçus) : bonus payé par Karea, à part des transactions (case « Bonus parrainage » des Finances). 0 = aucun bonus.',
+  },
+  {
+    key: 'payment',
+    title: 'Paiements SasPay',
+    description: 'Lus par le serveur à chaque « Acheter » de la boutique (saspay_create_payment). Les prix viennent toujours de token_packs et country_currencies.',
   },
   { key: 'bonus', title: 'Bonus quotidien' },
   { key: 'other', title: 'Autres réglages' },
@@ -83,6 +88,27 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
     max: 36500,
     integer: true,
     hint: 'Compté à partir de la vérification de la filleule. S’applique aussi aux parrainages en cours.',
+  },
+  saspay_open_to_all: {
+    label: 'Paiement ouvert à tous les hommes',
+    group: 'payment',
+    hint: 'Non : seuls les comptes admin peuvent acheter des tokens, même avec la clé réelle (essais avant le feu vert) ; les autres voient « Paiement bientôt disponible ». Oui : tous les hommes peuvent payer (sauf en mode test, toujours réservé aux admins).',
+  },
+  saspay_checkout_minutes: {
+    label: 'Validité d’une page de paiement',
+    group: 'payment',
+    unit: 'minutes',
+    min: 1,
+    integer: true,
+    hint: 'Ensuite la page SasPay expire et le paiement passe « expiré ». La boutique suit un paiement pendant 2 heures au plus.',
+  },
+  saspay_max_pending: {
+    label: 'Paiements en attente par personne',
+    group: 'payment',
+    unit: 'paiements',
+    min: 1,
+    integer: true,
+    hint: 'Au-delà, « Acheter » est refusé tant que les paiements précédents ne sont ni payés ni expirés (double-clics, abus).',
   },
   message_translation_enabled: {
     label: 'Traduction automatique des messages (DeepL)',

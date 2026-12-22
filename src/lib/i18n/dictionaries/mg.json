@@ -786,5 +786,41 @@
     "mediaError": "Tsy lasa. Hamarino ny fifandraisanao dia andramo indray.",
     "restricted": "Tsy afaka mandefa hafatra ny kaontinao amin’izao fotoana izao.",
     "sendError": "Tsy lasa ny hafatra. Hamarino ny fifandraisanao dia andramo indray."
+  },
+  "shop": {
+    "opening": "Sokafana…",
+    "priceNote": "Ny vidiny aseho, amin’ny {{currency}}, no aloanao, ao amin’ny pejy fandoavam-bola azo antoka an’ny SasPay (mobile money na karatra).",
+    "creditNote": "Ampidirina ao amin’ny volanao ny tokens raha vao manamarina ny fandoavana ny SasPay. Azo ampiasaina amin’ny antso video sy fanomezana rehetra izy ireo.",
+    "usdEquivalent": "Izany hoe {{price}} $",
+    "readyTitle": "Vonona ny pejy fandoavanao",
+    "readyText": "Misokatra amin’ny tabilao vaovao izy: mitohy ny antsonao.",
+    "readyButton": "Sokafy ny pejy fandoavana",
+    "pendingTitle": "Eo am-pandoavana…",
+    "pendingText": "Hamafiso ny fandoavana ao amin’ny pejy SasPay na amin’ny findainao. Tonga ny tokens raha vao manamarina ny SasPay.",
+    "slowText": "Mbola tsy nanamarina ny fandoavana ny SasPay. Ho tonga ho azy ny tokens raha vao voamarina: afaka miala amin’ity pejy ity ianao.",
+    "checkAgain": "Hamarino indray",
+    "succeededTitle": "Tafiditra ny tokens",
+    "succeededText": "Tokens {{tokens}} no nampidirina tao amin’ny volanao. Misaotra!",
+    "failedTitle": "Tsy nahomby ny fandoavana",
+    "failedText": "Tsy nisy token nampidirina. Afaka misafidy fonosana ianao ary manandrana indray.",
+    "reviewTitle": "Fandoavana hohamarinina",
+    "reviewText": "Tonga ny fandoavanao, saingy tsy maintsy hamarinin’ny ekipan’i Karea aloha vao ampidirina ny tokens. Mifandraisa amin’ny sampan-draharaha ho an’ny mpanjifa raha ilaina.",
+    "expiredTitle": "Lany daty ny fandoavana",
+    "expiredText": "Tsy nampiasaina ara-potoana ny pejy fandoavana. Safidio indray ny fonosanao.",
+    "summary": "{{tokens}} tokens · {{amount}}",
+    "close": "Hidio",
+    "errors": {
+      "not_available": "Ho avy tsy ho ela ny fandoavana",
+      "men_only": "Ho an’ny lehilahy ihany ny fivarotana.",
+      "restricted": "Naato ny kaontinao: voasakana aloha ny fividianana.",
+      "pack_unavailable": "Tsy misy intsony ity fonosana ity. Avereno sokafana ny pejy.",
+      "too_many": "Efa manana fandoavana maromaro mbola tsy vita ianao. Vitao izy ireo na andramo indray afaka iray ora.",
+      "no_email": "Tsy manana adiresy mailaka ny kaontinao: tsy azo atao ny fandoavana.",
+      "rejected": "Nolavin’ny SasPay ity fandoavana ity. Andramo any aoriana na mifandraisa amin’ny sampan-draharaha ho an’ny mpanjifa.",
+      "busy": "Be loatra ny fangatahana amin’izao fotoana izao. Andramo indray afaka iray minitra.",
+      "unreachable": "Tsy mamaly ny sampan-draharaha fandoavana. Andramo indray afaka kelikely.",
+      "network": "Tsy misy fifandraisana. Hamarino ny tambajotranao ary andramo indray.",
+      "error": "Tsy afaka nanomboka ny fandoavana. Andramo indray."
+    }
   }
 }
