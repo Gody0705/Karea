@@ -42,6 +42,7 @@ export const viewport: Viewport = {
 };
 
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { SessionCookieKeeper } from "@/components/auth/SessionCookieKeeper";
 import { INSTALL_CAPTURE_SCRIPT } from "@/lib/install";
 
 export default async function RootLayout({
@@ -83,6 +84,8 @@ export default async function RootLayout({
         <ThemeProvider>
           {children}
         </ThemeProvider>
+        {/* Safari : garde la session au-delà de 7 jours (cookies renvoyés par le serveur) */}
+        <SessionCookieKeeper />
         {/* Nettoyage des anciens Service Workers (faux écran « hors ligne ») et de leurs caches.
             Seul /sw.js est gardé : il affiche les notifications et ne met aucune page en cache. */}
         <script

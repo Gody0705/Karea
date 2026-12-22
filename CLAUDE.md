@@ -183,3 +183,15 @@ production le 2026-12-21 ; si on ré-exécute le premier, ré-exécuter le secon
   choix gardé dans le navigateur avant Google, sinon pays de la connexion, sinon `CD`.
 - Pays sans ligne dans `country_currencies` : boutique en dollars (avec le nom du pays de la personne). Les retraits ne
   dépendent pas du pays du profil (Mobile Money : sa propre liste ; Binance et ePay : partout).
+
+## Session sur iPhone (Safari)
+
+- Safari limite à 7 jours les cookies écrits par la page (`document.cookie`) ; ceux envoyés par le serveur gardent
+  400 jours. Le proxy (`src/lib/supabase/middleware.ts`) renvoie donc les mêmes cookies de session `sb-…-auth-token`,
+  sans les changer, à l'ouverture d'une page (Sec-Fetch-Dest `document`), et quand l'appli le demande juste après avoir
+  écrit la session (`SessionCookieKeeper` dans le layout racine → POST `/api/auth/session-cookie`). Pas de réécriture si la
+  session expire dans moins de 5 minutes (`src/lib/auth/sessionCookies.ts`). Next.js retire l'en-tête `rsc` avant le proxy.
+- Toute redirection du proxy garde les cookies écrits par Supabase (session renouvelée ou effacée).
+- Limite d'Apple : Safari et l'appli installée ont chacun leurs cookies ; aucun code ne les relie.
+- Réglages Supabase (Authentication › Sessions), pas dans le code : « une seule session par personne » désactivé,
+  durée maximale et délai d'inactivité désactivés ou d'au moins 30 jours.
