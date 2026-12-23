@@ -16,6 +16,7 @@ const mg: LegalContent = {
     translationNote: 'Dikanteny ity. Raha misy fahasamihafana, ny lahatsoratra amin’ny teny frantsay no manan-kery.',
     days: { one: '{{n}} andro', other: '{{n}} andro' },
     messageDaysUnknown: 'fotoana fohy voafetran’i Karea',
+    supportWhatsappUnknown: 'laharana aseho ao amin’ny rindranasa',
   },
 
   terms: {
@@ -284,6 +285,10 @@ const mg: LegalContent = {
             type: 'p',
             text: '{{name}}, orinasa voasoratra any Etazonia, mpamoaka ny Karea. Ho an’izay fanontaniana rehetra momba ny angonao: {{email}}.',
           },
+          {
+            type: 'p',
+            text: 'Sampan-draharaha mpanjifa (fanampiana, fanontaniana momba ny fividianana, fisintonana na ny kaontinao): amin’ny WhatsApp amin’ny {{supportWhatsapp}}, na amin’ny bokotra « Sampan-draharaha mpanjifa » ao amin’ny rindranasa. Mba hampiharana ny zonao amin’ny angonao (andininy faha-11), manorata any amin’ny {{email}}.',
+          },
         ],
       },
       {
@@ -294,12 +299,12 @@ const mg: LegalContent = {
             items: [
               'Kaonty: adiresy mailaka, tenimiafina (voatahiry amin’ny fomba miafina, tsy azon’ny ekipa vakiana mihitsy) na ireo fampahalalana avy amin’ny kaontinao Google (anarana, adiresy mailaka), maha-lahy na maha-vavy, firenena (aroso araka ny firenena misy ny fifandraisanao, tsy voatahiry ny adiresy IP-nao; azonao ovaina izany), daty nahaterahana raha omenao, daty nanekenao ireo lahatsoratra ireo.',
               'Mombamomba: anarana, sary, ary ireo fampahalalana ampianao amin’ny mombamomba anao.',
-              'Selfie fanamarinana (vehivavy): ilay selfie nalaina mivantana sy ny vokatry ny fandalinana azy ho azy (fitoviana amin’ny sarin’ny mombamomba, tombana ny maha-lahy na maha-vavy). Ho an’ireo mahazo ny valisoa fandraisana: ny mari-pamantarana ny tarehiny, tehirizina ao anaty lisitra manokana ao amin’ny Face++.',
+              'Selfie fanamarinana (vehivavy): ilay selfie nalaina mivantana sy ny vokatry ny fandalinana azy ho azy (isan’ny tarehy, fitoviana amin’ny sary voalohany amin’ny mombamomba, tombana ny maha-lahy na maha-vavy). Ho an’ireo mahazo ny valisoa fandraisana: ny mari-pamantarana ny tarehiny, tehirizina ao anaty lisitra manokana ao amin’ny Face++. Antsipiriany ao amin’ny andininy faha-6 sy faha-7.',
               'Hafatra: ireo hafatra an-tsoratra, ao anatin’izany ireo nalefa nandritra ny antso, ny fanomezana ary ny dikantenin’ireo hafatra.',
               'Antso: iza no niantso an’iza, oviana, nandritra ny hafiriana ary tamin’ny vidiny ohatrinona. Tsy voarakitra mihitsy ny sary sy ny feon’ny antso.',
               'Hetsika: tokens, kredy, fanomezana, ambaratonga, asa, fanasana namana, naoty nomena na voaray, fitsidihana mombamomba, sata an-tserasera, fidirana farany ary, ho an’ny vehivavy, fotoana nijanonana an-tserasera.',
               'Fisintonana (vehivavy): fomba nofidiana, firenena, tambajotra, anarana feno, laharan-telefaona na famantarana ny kaonty fandoavana.',
-              'Fividianana tokens (lehilahy): fonosana, vidiny, vola ampiasaina, daty sy sata ny fandoavana, laharan’ny fifanakalozana SasPay ary tambajotra nampiasaina. Ny laharan-telefaona na karatra nampidirina tao amin’ny pejy fandoavana dia karakarain’ny SasPay: tsy tehirizin’ny Karea izany.',
+              'Fividianana tokens (lehilahy): fonosana, vidiny, vola ampiasaina, daty sy sata ny fandoavana, laharan’ny fifanakalozana SasPay ary tambajotra nampiasaina. Ny laharan-telefaona na karatra nampidirina tao amin’ny pejy fandoavana dia karakarain’ny SasPay: tsy tehirizin’ny Karea izany. Antsipiriany ao amin’ny andininy faha-8.',
               'Fiarovana: famantarana ny fitaovana, karazana navigateur sy fitaovana, fitatitra sy sazy, laharan-telefaona raha mifandray amin’ny kaonty.',
             ],
           },
@@ -316,9 +321,9 @@ const mg: LegalContent = {
             type: 'list',
             items: [
               'Hampandeha ny Karea: kaonty, galeria, antso, hafatra, fanomezana, ambaratonga, asa, fanasana namana.',
-              'Hanamarina ny mombamomba ny vehivavy sy hiady amin’ny mombamomba sandoka.',
-              'Hanome ny valisoa fandraisana indray mandeha monja isaky ny olona: ampitahaina amin’ireo an’ny kaonty efa nahazo azy ny tarehy, ny fitaovana ary ny laharana fisintonana.',
-              'Handray ny fandoavana ny fividianana tokens, hanala ny tokens, hanisa ny kredy ary handoa ny fisintonana.',
+              'Hanamarina ny mombamomba ny vehivavy sy hiady amin’ny mombamomba sandoka (andininy faha-6).',
+              'Hanome ny valisoa fandraisana indray mandeha monja isaky ny olona: ampitahaina amin’ireo an’ny kaonty efa nahazo azy ny tarehy, ny fitaovana ary ny laharana fisintonana (andininy faha-7).',
+              'Handray ny fandoavana ny fividianana tokens (andininy faha-8), hanala ny tokens, hanisa ny kredy ary handoa ny fisintonana.',
               'Hiantoka ny fiarovana: fanaraha-maso, fitatitra, sazy, ady amin’ny fisolokiana sy amin’ny fiverenan’ireo kaonty voarara.',
               'Handika ny hafatra ho amin’ny fitenin’ny rindranasa.',
               'Hamaly ny fangatahanao sy hanaja ny adidinay ara-dalàna.',
@@ -352,8 +357,8 @@ const mg: LegalContent = {
             rows: [
               ['Supabase', 'Fampiantranoana ny tahiry angona, ny kaonty, ny sary, ny selfie ary ny hafatra'],
               ['Vercel', 'Fampiantranoana ny tranonkala sy ny rindranasa'],
-              ['Face++ (Megvii)', 'Fandalinana ho azy ny selfie fanamarinana: fampitahana amin’ny sarin’ny mombamomba sy tombana ny maha-lahy na maha-vavy; valisoa fandraisana: lisitra manokana misy ny tarehin’ireo vehivavy efa nahazo azy'],
-              ['SasPay', 'Fandoavana ny fividianana tokens (mobile money na karatra): mahazo ny adiresy mailakao, ny anaranao, ny fonosana nofidiana sy ny vidiny'],
+              ['Face++ (Megvii)', 'Fanamarinana ny selfie-n’ny vehivavy (andininy faha-6) sy lisitra manokana ho an’ny valisoa fandraisana (andininy faha-7)'],
+              ['SasPay', 'Pejy fandoavana ny fividianana tokens, amin’ny mobile money na karatra (andininy faha-8): mahazo ny adiresy mailakao, ny anaranao, ny fonosana nofidiana sy ny vidiny'],
               ['Agora', 'Fampitana mivantana ny sary sy ny feon’ny antso video (tsy misy firaketana)'],
               ['DeepL', 'Fandikana ho azy ny hafatra voaray ho amin’ny fitenin’ny rindranasa'],
               ['Google', 'Fidirana amin’ny kaonty Google, raha io no safidinao'],
@@ -362,12 +367,70 @@ const mg: LegalContent = {
           },
           {
             type: 'p',
-            text: 'Raha mifandray amin’ny sampan-draharaha mpanjifa amin’ny WhatsApp ianao, dia mandalo amin’ny WhatsApp koa ny resakareo. Mety hikirakira ny angonao any ivelan’ny firenenao ireo tolotra ireo, indrindra any Etazonia. Mety hampita angona amin’ny manampahefana koa izahay rehefa takian’ny lalàna izany.',
+            text: 'Raha mifandray amin’ny sampan-draharaha mpanjifa amin’ny WhatsApp ianao, dia mandalo amin’ny WhatsApp (Meta) koa ny resakareo. Mety hikirakira ny angonao any ivelan’ny firenenao ireo tolotra ireo, indrindra any Etazonia ary, ho an’ny Face++, any Sina sy Kanada (araka ny politikany momba ny tsiambaratelo). Mety hampita angona amin’ny manampahefana koa izahay rehefa takian’ny lalàna izany.',
           },
         ],
       },
       {
-        title: '6. Hafiriana no itehirizanay azy ireo',
+        title: '6. Fanamarinana ny tarehy (Face++)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Mba hiadiana amin’ny mombamomba sandoka, manamarina ny mombamombany amin’ny selfie nalaina mivantana ao amin’ny rindranasa ny vehivavy tsirairay. Ny Face++, tolotra an’ny orinasa Megvii, no mandalina ho azy io selfie io. Ny fandalinana dia tsy ilaina afa-tsy hanamarinana fa olona tena misy izy: tarehy iray monja eo amin’ny selfie, mitovy amin’ilay eo amin’ny sary voalohany amin’ny mombamomba, ary vehivavy.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Alefa any amin’ny Face++: ny selfie sy ny sary voalohany amin’ny mombamomba, avy amin’ny mpizara an’i Karea. Tsy misy fampahalalana hafa alefa: na anarana, na adiresy mailaka, na laharan-telefaona.',
+              'Averin’ny Face++: ny isan’ny tarehy, ny tombana ny maha-lahy na maha-vavy ary ny haavon’ny fitoviana eo amin’ireo tarehy roa. Ny Karea no manapa-kevitra araka ireo vokatra ireo; raha tsy ampy izy ireo, ny ekipan’i Karea no mijery ny selfie ary manapa-kevitra.',
+              'Tehirizin’ny Karea: ny selfie, ao amin’ny toerana manokana, mandra-pisolo azy ny selfie vaovao na mandra-pamafana ny kaonty; ny vokatry ny fandalinana, raha mbola misy ny kaonty. Tsy asehona amin’ny mpikambana hafa mihitsy ny selfie.',
+              'Tehirizin’ny Face++: araka ny politikany momba ny tsiambaratelo, fafan’ny Face++ na atao tsy hahafantarana ny tompony ny sary azony, haingana araka izay azo atao aorian’ny fandalinana.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Tsy ampiasain’ny Karea amin’ny zavatra hafa io selfie io sy ireo vokatra ireo, afa-tsy amin’ity fanamarinana ity ary, ho an’ireo vehivavy mahazo ny valisoa fandraisana, amin’ny fanaraha-maso voalaza ao amin’ny andininy faha-7: tsy misy dokam-barotra, tsy misy famakafakana ny toetranao, tsy misy fivarotana. Na izany aza, ny fepetran’ny Face++ dia mamela azy hampiasa ny angona azony amin’ny fikarohana anatiny, mba hanatsarana ny algorithme-ny.',
+          },
+        ],
+      },
+      {
+        title: '7. Valisoa fandraisana (Face++)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Indray mandeha monja isaky ny olona no omena ny valisoa fandraisana. Noho izany, mitahiry lisitra manokana misy ny tarehin’ireo vehivavy efa nahazo azy ao amin’ny Face++ ny Karea. Tsy ilaina afa-tsy hisorohana ny olona iray tsy hahazo ny valisoa indroa io lisitra io, ohatra amin’ny kaonty faharoa. Tsy misy mpikambana afaka miditra ao.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Rehefa ekena ny selfie-n’ny vehivavy iray, dia alefa any amin’ny Face++ izy ary ampitahaina amin’ireo tarehy ao anatin’io lisitra io.',
+              'Raha tsy mitovy amin’ny hafa ny tarehiny, dia ampidirina ao amin’ny lisitra ny mari-pamantarana ny tarehiny, mifandray amin’ny famantarana ny kaontiny Karea ihany (tsy misy anarana, na adiresy mailaka, na laharan-telefaona). Avy eo dia aloa ny valisoa.',
+              'Raha mitovy amin’ny an’ny kaonty hafa ao amin’ny lisitra ny tarehiny, dia sakanana ny valisoa ary tsy ampidirina ny tarehiny. Afaka manamarina sy manapa-kevitra ny ekipan’i Karea.',
+              'Ampitahain’ny Karea koa ny fitaovana nampiasaina sy, amin’ny fotoana fisintonana, ny laharana Mobile Money amin’ireo an’ny kaonty efa nahazo ny valisoa.',
+              'Mijanona ao amin’ny lisitra ny mari-pamantarana, na dia efa voafafa aza ny kaonty: raha tsy izany, dia mety hahazo ny valisoa fanindroany amin’ny kaonty vaovao ilay olona. Tsy ampiasain’ny Karea amin’ny zavatra hafa izany.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '8. Fandoavana (SasPay)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Aloa ao amin’ny pejy fandoavana an’ny SasPay ny fividianana tokens, amin’ny mobile money na amin’ny karatra banky. Ny laharan-telefaona na karatra ampidirinao ao dia karakarain’ny SasPay, fa tsy ny Karea mihitsy: tsy mahita ary tsy mitahiry laharana karatra mihitsy ny Karea.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Alefan’ny Karea any amin’ny SasPay: ny adiresy mailakao, ny anaranao, ny isan’ny tokens, ny vidiny, ny vola ampiasaina ary famantarana ny fandoavana.',
+              'Tehirizin’ny Karea: ny fonosana, ny vidiny, ny vola ampiasaina, ny daty sy ny sata ny fandoavana, ny laharan’ny fifanakalozana SasPay ary ny tambajotra nampiasaina. Tehirizina na dia efa voafafa aza ny kaonty ireo fampahalalana ireo, noho ny adidinay ara-dalàna sy ara-kaonty.',
+              'Karakarain’ny SasPay araka ny politikany manokana momba ny tsiambaratelo ny angona fandoavanao.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '9. Hafiriana no itehirizanay azy ireo',
         blocks: [
           {
             type: 'list',
@@ -383,7 +446,7 @@ const mg: LegalContent = {
         ],
       },
       {
-        title: '7. Fiarovana sy fidirana',
+        title: '10. Fiarovana sy fidirana',
         blocks: [
           {
             type: 'p',
@@ -392,7 +455,7 @@ const mg: LegalContent = {
         ],
       },
       {
-        title: '8. Ny zonao',
+        title: '11. Ny zonao',
         blocks: [
           {
             type: 'p',
@@ -401,16 +464,16 @@ const mg: LegalContent = {
         ],
       },
       {
-        title: '9. Famafana ny kaonty raha angatahina',
+        title: '12. Famafana ny kaonty raha angatahina',
         blocks: [
           {
             type: 'p',
-            text: 'Manorata any amin’ny {{email}} avy amin’ny adiresy mailaka mifandray amin’ny kaontinao mba hangataka ny famafana azy. Atao ao anatin’ny 30 andro farafahabetsany izany. Voafafa amin’izay ny angonao, afa-tsy ireo voalaza ao amin’ny andininy faha-6. Aza adino ny misintona ny kredinao aloha: very ny tokens sy kredy sisa.',
+            text: 'Manorata any amin’ny {{email}} avy amin’ny adiresy mailaka mifandray amin’ny kaontinao mba hangataka ny famafana azy. Atao ao anatin’ny 30 andro farafahabetsany izany. Voafafa amin’izay ny angonao, afa-tsy ireo voalaza ao amin’ny andininy faha-9. Aza adino ny misintona ny kredinao aloha: very ny tokens sy kredy sisa.',
           },
         ],
       },
       {
-        title: '10. Cookies sy fitahirizana ao amin’ny fitaovanao',
+        title: '13. Cookies sy fitahirizana ao amin’ny fitaovanao',
         blocks: [
           {
             type: 'p',
@@ -419,7 +482,7 @@ const mg: LegalContent = {
         ],
       },
       {
-        title: '11. Olona tsy ampy taona',
+        title: '14. Olona tsy ampy taona',
         blocks: [
           {
             type: 'p',
@@ -428,7 +491,7 @@ const mg: LegalContent = {
         ],
       },
       {
-        title: '12. Fanovana',
+        title: '15. Fanovana',
         blocks: [
           {
             type: 'p',

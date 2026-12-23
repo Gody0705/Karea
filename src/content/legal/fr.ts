@@ -14,6 +14,7 @@ const fr: LegalContent = {
     otherPages: 'À lire aussi',
     days: { one: '{{n}} jour', other: '{{n}} jours' },
     messageDaysUnknown: 'une courte durée fixée par Karea',
+    supportWhatsappUnknown: 'numéro indiqué dans l’application',
   },
 
   terms: {
@@ -282,6 +283,10 @@ const fr: LegalContent = {
             type: 'p',
             text: '{{name}}, société enregistrée aux États-Unis, éditrice de Karea. Pour toute question sur vos données : {{email}}.',
           },
+          {
+            type: 'p',
+            text: 'Service client (aide, question sur un achat, un retrait ou votre compte) : sur WhatsApp au {{supportWhatsapp}}, ou avec le bouton « Service client » de l’application. Pour exercer vos droits sur vos données (article 11), écrivez à {{email}}.',
+          },
         ],
       },
       {
@@ -292,12 +297,12 @@ const fr: LegalContent = {
             items: [
               'Compte : adresse e-mail, mot de passe (enregistré de façon chiffrée, jamais lisible par l’équipe) ou informations de votre compte Google (nom, adresse e-mail), genre, pays (proposé d’après le pays de votre connexion, sans enregistrer votre adresse IP ; vous pouvez le changer), date de naissance si vous l’indiquez, date à laquelle vous avez accepté ces textes.',
               'Profil : prénom, photos, et les informations que vous ajoutez à votre profil.',
-              'Selfie de vérification (femmes) : le selfie pris en direct et le résultat de son analyse automatique (ressemblance avec la photo de profil, estimation du genre). Pour celles qui reçoivent le bonus de bienvenue : l’empreinte de leur visage, gardée dans une liste privée chez Face++.',
+              'Selfie de vérification (femmes) : le selfie pris en direct et le résultat de son analyse automatique (nombre de visages, ressemblance avec la photo principale du profil, genre estimé). Pour celles qui reçoivent le bonus de bienvenue : l’empreinte de leur visage, gardée dans une liste privée chez Face++. Détails aux articles 6 et 7.',
               'Messages : les messages écrits, y compris ceux envoyés pendant un appel, les cadeaux et les traductions des messages.',
               'Appels : qui a appelé qui, quand, combien de temps et à quel prix. L’image et le son des appels ne sont jamais enregistrés.',
               'Activité : tokens, crédits, cadeaux, niveau, tâches, parrainage, notes données ou reçues, visites de profils, statut en ligne, dernière connexion et, pour les femmes, temps passé en ligne.',
               'Retraits (femmes) : moyen choisi, pays, réseau, nom complet, numéro de téléphone ou identifiant du compte de paiement.',
-              'Achats de tokens (hommes) : pack, prix, devise, date et statut du paiement, numéro de la transaction SasPay et réseau utilisé. Le numéro de téléphone ou de carte saisi sur la page de paiement est traité par SasPay : Karea ne le conserve pas.',
+              'Achats de tokens (hommes) : pack, prix, devise, date et statut du paiement, numéro de la transaction SasPay et réseau utilisé. Le numéro de téléphone ou de carte saisi sur la page de paiement est traité par SasPay : Karea ne le conserve pas. Détails à l’article 8.',
               'Sécurité : identifiant de l’appareil, type de navigateur et d’appareil, signalements et sanctions, numéro de téléphone s’il est lié au compte.',
             ],
           },
@@ -314,9 +319,9 @@ const fr: LegalContent = {
             type: 'list',
             items: [
               'Faire fonctionner Karea : compte, galerie, appels, messages, cadeaux, niveaux, tâches, parrainage.',
-              'Vérifier les profils des femmes et lutter contre les faux profils.',
-              'Donner le bonus de bienvenue une seule fois par personne : le visage, l’appareil et le numéro de retrait sont comparés à ceux des comptes qui l’ont déjà reçu.',
-              'Encaisser les achats de tokens, débiter les tokens, calculer les crédits et payer les retraits.',
+              'Vérifier les profils des femmes et lutter contre les faux profils (article 6).',
+              'Donner le bonus de bienvenue une seule fois par personne : le visage, l’appareil et le numéro de retrait sont comparés à ceux des comptes qui l’ont déjà reçu (article 7).',
+              'Encaisser les achats de tokens (article 8), débiter les tokens, calculer les crédits et payer les retraits.',
               'Assurer la sécurité : modération, signalements, sanctions, lutte contre la fraude et contre le retour des comptes bannis.',
               'Traduire les messages dans la langue de l’application.',
               'Répondre à vos demandes et respecter nos obligations légales.',
@@ -350,8 +355,8 @@ const fr: LegalContent = {
             rows: [
               ['Supabase', 'Hébergement de la base de données, des comptes, des photos, des selfies et des messages'],
               ['Vercel', 'Hébergement du site et de l’application'],
-              ['Face++ (Megvii)', 'Analyse automatique du selfie de vérification : comparaison avec la photo de profil et estimation du genre ; bonus de bienvenue : liste privée des visages des femmes qui l’ont reçu'],
-              ['SasPay', 'Paiement des achats de tokens (mobile money ou carte) : reçoit votre adresse e-mail, votre prénom, le pack choisi et son prix'],
+              ['Face++ (Megvii)', 'Vérification du selfie des femmes (article 6) et liste privée du bonus de bienvenue (article 7)'],
+              ['SasPay', 'Page de paiement des achats de tokens, par mobile money ou carte (article 8) : reçoit votre adresse e-mail, votre prénom, le pack choisi et son prix'],
               ['Agora', 'Transmission en direct de l’image et du son des appels vidéo (sans enregistrement)'],
               ['DeepL', 'Traduction automatique des messages reçus dans la langue de l’application'],
               ['Google', 'Connexion avec un compte Google, si vous la choisissez'],
@@ -360,12 +365,70 @@ const fr: LegalContent = {
           },
           {
             type: 'p',
-            text: 'Si vous contactez le support par WhatsApp, vos échanges passent aussi par WhatsApp. Ces services peuvent traiter vos données hors de votre pays, notamment aux États-Unis. Nous pouvons aussi transmettre des données aux autorités quand la loi l’exige.',
+            text: 'Si vous contactez le service client sur WhatsApp, vos échanges passent aussi par WhatsApp (Meta). Ces services peuvent traiter vos données hors de votre pays, notamment aux États-Unis et, pour Face++, en Chine et au Canada (d’après sa politique de confidentialité). Nous pouvons aussi transmettre des données aux autorités quand la loi l’exige.',
           },
         ],
       },
       {
-        title: '6. Combien de temps nous les gardons',
+        title: '6. Vérification du visage (Face++)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Pour lutter contre les faux profils, chaque femme vérifie son profil avec un selfie pris en direct dans l’application. Ce selfie est analysé automatiquement par Face++, un service de la société Megvii. L’analyse sert seulement à vérifier que la personne est réelle : un seul visage sur le selfie, le même que sur la photo principale du profil, et une femme.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Envoyé à Face++ : le selfie et la photo principale du profil, par les serveurs de Karea. Aucune autre information n’est envoyée : ni nom, ni adresse e-mail, ni numéro de téléphone.',
+              'Renvoyé par Face++ : le nombre de visages, le genre estimé et le degré de ressemblance entre les deux visages. Karea décide à partir de ces résultats ; s’ils ne suffisent pas, l’équipe de Karea regarde le selfie et décide.',
+              'Gardé chez Karea : le selfie, dans un espace privé, jusqu’à ce qu’un nouveau selfie le remplace ou jusqu’à la suppression du compte ; les résultats de l’analyse, tant que le compte existe. Le selfie n’est jamais montré aux autres membres.',
+              'Gardé chez Face++ : d’après sa politique de confidentialité, Face++ supprime ou rend anonymes les photos reçues dès que possible après l’analyse.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Karea n’utilise ce selfie et ces résultats pour rien d’autre que cette vérification et, pour les femmes qui reçoivent le bonus de bienvenue, le contrôle décrit à l’article 7 : ni publicité, ni profilage, ni revente. Les conditions de Face++ lui permettent toutefois d’utiliser les données reçues pour sa recherche interne, afin d’améliorer ses algorithmes.',
+          },
+        ],
+      },
+      {
+        title: '7. Bonus de bienvenue (Face++)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Le bonus de bienvenue est donné une seule fois par personne. Pour cela, Karea garde chez Face++ une liste privée des visages des femmes qui l’ont reçu. Cette liste sert uniquement à éviter qu’une même personne reçoive le bonus deux fois, par exemple avec un deuxième compte. Aucun membre n’y a accès.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Quand le selfie d’une femme est validé, il est envoyé à Face++ et comparé aux visages de cette liste.',
+              'Si son visage ne ressemble à aucun autre, l’empreinte de son visage est ajoutée à la liste, rattachée seulement à l’identifiant de son compte Karea (ni nom, ni adresse e-mail, ni numéro de téléphone). Le bonus est ensuite versé.',
+              'Si son visage ressemble à celui d’un autre compte de la liste, le bonus est bloqué et son visage n’est pas ajouté. L’équipe de Karea peut vérifier et décider.',
+              'Karea compare aussi l’appareil utilisé et, lors d’un retrait, le numéro Mobile Money avec ceux des comptes qui ont déjà reçu le bonus.',
+              'L’empreinte reste dans la liste, même après la suppression du compte : sinon, la même personne pourrait recevoir le bonus une deuxième fois avec un nouveau compte. Karea ne l’utilise pour rien d’autre.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '8. Paiements (SasPay)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Les achats de tokens se paient sur la page de paiement de SasPay, par mobile money ou par carte bancaire. Le numéro de téléphone ou de carte que vous y saisissez est traité par SasPay, jamais par Karea : Karea ne voit et ne garde jamais les numéros de carte.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Envoyé par Karea à SasPay : votre adresse e-mail, votre prénom, le nombre de tokens, le prix, la devise et une référence du paiement.',
+              'Gardé par Karea : le pack, le prix, la devise, la date et le statut du paiement, le numéro de la transaction SasPay et le réseau utilisé. Ces informations sont gardées même après la suppression du compte, pour nos obligations légales et comptables.',
+              'SasPay traite vos données de paiement selon sa propre politique de confidentialité.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '9. Combien de temps nous les gardons',
         blocks: [
           {
             type: 'list',
@@ -381,7 +444,7 @@ const fr: LegalContent = {
         ],
       },
       {
-        title: '7. Sécurité et accès',
+        title: '10. Sécurité et accès',
         blocks: [
           {
             type: 'p',
@@ -390,7 +453,7 @@ const fr: LegalContent = {
         ],
       },
       {
-        title: '8. Vos droits',
+        title: '11. Vos droits',
         blocks: [
           {
             type: 'p',
@@ -399,16 +462,16 @@ const fr: LegalContent = {
         ],
       },
       {
-        title: '9. Suppression du compte sur demande',
+        title: '12. Suppression du compte sur demande',
         blocks: [
           {
             type: 'p',
-            text: 'Écrivez à {{email}} depuis l’adresse e-mail de votre compte pour demander sa suppression. Elle est faite dans un délai de 30 jours au plus. Vos données sont alors effacées, sauf celles indiquées à l’article 6. Pensez à retirer vos crédits avant : les tokens et crédits restants sont perdus.',
+            text: 'Écrivez à {{email}} depuis l’adresse e-mail de votre compte pour demander sa suppression. Elle est faite dans un délai de 30 jours au plus. Vos données sont alors effacées, sauf celles indiquées à l’article 9. Pensez à retirer vos crédits avant : les tokens et crédits restants sont perdus.',
           },
         ],
       },
       {
-        title: '10. Cookies et stockage sur votre appareil',
+        title: '13. Cookies et stockage sur votre appareil',
         blocks: [
           {
             type: 'p',
@@ -417,7 +480,7 @@ const fr: LegalContent = {
         ],
       },
       {
-        title: '11. Mineurs',
+        title: '14. Mineurs',
         blocks: [
           {
             type: 'p',
@@ -426,7 +489,7 @@ const fr: LegalContent = {
         ],
       },
       {
-        title: '12. Modifications',
+        title: '15. Modifications',
         blocks: [
           {
             type: 'p',

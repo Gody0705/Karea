@@ -96,7 +96,12 @@
 - Textes : `src/content/legal/<langue>.ts` (7 langues, `fr.ts` fait foi), forme dans `types.ts`, éditeur, e-mail,
   adresses et version dans `constants.ts`. Après une modification : mettre à jour `LEGAL_VERSION` et la date `ui.date`
   de chaque langue. Aucun prix, taux ni pourcentage dans les textes : ils renvoient aux pages de l'appli.
-  Seule valeur lue dans la base : `{{messageDays}}` (`app_config.message_retention_days`, lue côté serveur).
+  Valeurs lues dans la base, côté serveur (`legalPage.tsx`) : `{{messageDays}}` (`app_config.message_retention_days`) et
+  `{{supportWhatsapp}}` (`app_config.support_whatsapp`, écrit « +1 629 675 4179 » ; repli `ui.supportWhatsappUnknown`).
+- Politique de confidentialité : articles 6 (vérification du visage, Face++), 7 (bonus de bienvenue, liste privée Face++)
+  et 8 (paiements SasPay) ; numéro du service client à l'article 1. Les conditions de Face++ lui permettent d'utiliser les
+  données reçues pour sa recherche interne : c'est écrit, ne pas promettre le contraire. Affichage (`LegalDocumentView`) :
+  « Face++ » et le numéro isolés de gauche à droite (sinon « ++Face » en arabe), espaces insécables dans « ».
 - Case obligatoire « 18 ans ou plus + conditions + confidentialité » (`TermsCheckbox`) : sur `/register` (vaut pour Google
   et pour l'e-mail) et au début de l'onboarding pour un compte sans profil qui ne l'a jamais cochée (compte Google créé
   depuis `/login`). L'acceptation est gardée dans les métadonnées du compte : `terms_accepted_at`, `terms_version`

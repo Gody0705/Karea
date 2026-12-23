@@ -15,6 +15,7 @@ const sw: LegalContent = {
     translationNote: 'Hii ni tafsiri. Kukiwa na tofauti yoyote, toleo la Kifaransa ndilo linalotumika.',
     days: { one: 'siku {{n}}', other: 'siku {{n}}' },
     messageDaysUnknown: 'muda mfupi uliowekwa na Karea',
+    supportWhatsappUnknown: 'namba iliyoonyeshwa kwenye programu',
   },
 
   terms: {
@@ -283,6 +284,10 @@ const sw: LegalContent = {
             type: 'p',
             text: '{{name}}, kampuni iliyosajiliwa Marekani, mchapishaji wa Karea. Kwa swali lolote kuhusu data yako: {{email}}.',
           },
+          {
+            type: 'p',
+            text: 'Huduma kwa wateja (msaada, swali kuhusu ununuzi, utoaji wa pesa au akaunti yako): kupitia WhatsApp kwa {{supportWhatsapp}}, au kwa kitufe cha “Huduma kwa wateja” kwenye programu. Ili kutumia haki zako kuhusu data yako (kifungu cha 11), tuandikie kwa {{email}}.',
+          },
         ],
       },
       {
@@ -293,12 +298,12 @@ const sw: LegalContent = {
             items: [
               'Akaunti: anwani ya barua pepe, nenosiri (linahifadhiwa kwa njia iliyosimbwa, haliwezi kusomwa kamwe na timu) au taarifa za akaunti yako ya Google (jina, anwani ya barua pepe), jinsia, nchi (inapendekezwa kulingana na nchi ya muunganisho wako, bila kuhifadhi anwani yako ya IP; unaweza kuibadilisha), tarehe ya kuzaliwa ukiiandika, tarehe uliyokubali maandishi haya.',
               'Wasifu: jina la kwanza, picha, na taarifa unazoongeza kwenye wasifu wako.',
-              'Selfie ya uthibitisho (wanawake): selfie iliyopigwa moja kwa moja na matokeo ya uchambuzi wake wa kiotomatiki (kufanana na picha ya wasifu, makadirio ya jinsia). Kwa wanaopokea bonasi ya kukaribishwa: alama ya uso wao, inayohifadhiwa katika orodha binafsi kwenye Face++.',
+              'Selfie ya uthibitisho (wanawake): selfie iliyopigwa moja kwa moja na matokeo ya uchambuzi wake wa kiotomatiki (idadi ya nyuso, kufanana na picha kuu ya wasifu, jinsia iliyokadiriwa). Kwa wanaopokea bonasi ya kukaribishwa: alama ya uso wao, inayohifadhiwa katika orodha binafsi kwenye Face++. Maelezo katika vifungu vya 6 na 7.',
               'Ujumbe: ujumbe ulioandikwa, ikiwemo ule uliotumwa wakati wa simu, zawadi na tafsiri za ujumbe.',
               'Simu: nani alimpigia nani, lini, kwa muda gani na kwa bei gani. Picha na sauti za simu hazirekodiwi kamwe.',
               'Shughuli: tokeni, krediti, zawadi, kiwango, kazi, mialiko, ukadiriaji uliotoa au kupokea, kutembelewa kwa wasifu, hali ya kuwa mtandaoni, mara ya mwisho kuingia na, kwa wanawake, muda uliotumika mtandaoni.',
               'Utoaji wa pesa (wanawake): njia iliyochaguliwa, nchi, mtandao, jina kamili, namba ya simu au kitambulisho cha akaunti ya malipo.',
-              'Ununuzi wa tokeni (wanaume): kifurushi, bei, sarafu, tarehe na hali ya malipo, namba ya muamala wa SasPay na mtandao uliotumika. Namba ya simu au ya kadi iliyoingizwa kwenye ukurasa wa malipo inashughulikiwa na SasPay: Karea haiihifadhi.',
+              'Ununuzi wa tokeni (wanaume): kifurushi, bei, sarafu, tarehe na hali ya malipo, namba ya muamala wa SasPay na mtandao uliotumika. Namba ya simu au ya kadi iliyoingizwa kwenye ukurasa wa malipo inashughulikiwa na SasPay: Karea haiihifadhi. Maelezo katika kifungu cha 8.',
               'Usalama: kitambulisho cha kifaa, aina ya kivinjari na ya kifaa, ripoti na adhabu, namba ya simu ikiwa imeunganishwa na akaunti.',
             ],
           },
@@ -315,9 +320,9 @@ const sw: LegalContent = {
             type: 'list',
             items: [
               'Kuendesha Karea: akaunti, galeri, simu, ujumbe, zawadi, viwango, kazi, mialiko.',
-              'Kuthibitisha wasifu wa wanawake na kupambana na wasifu bandia.',
-              'Kutoa bonasi ya kukaribishwa mara moja tu kwa kila mtu: uso, kifaa na namba ya kutoa pesa hulinganishwa na vile vya akaunti zilizokwisha kuipokea.',
-              'Kupokea malipo ya ununuzi wa tokeni, kukata tokeni, kuhesabu krediti na kulipa utoaji wa pesa.',
+              'Kuthibitisha wasifu wa wanawake na kupambana na wasifu bandia (kifungu cha 6).',
+              'Kutoa bonasi ya kukaribishwa mara moja tu kwa kila mtu: uso, kifaa na namba ya kutoa pesa hulinganishwa na vile vya akaunti zilizokwisha kuipokea (kifungu cha 7).',
+              'Kupokea malipo ya ununuzi wa tokeni (kifungu cha 8), kukata tokeni, kuhesabu krediti na kulipa utoaji wa pesa.',
               'Kuhakikisha usalama: udhibiti wa maudhui, ripoti, adhabu, kupambana na udanganyifu na kuzuia akaunti zilizofungiwa zisirudi.',
               'Kutafsiri ujumbe kwa lugha ya programu.',
               'Kujibu maombi yako na kutimiza wajibu wetu wa kisheria.',
@@ -351,8 +356,8 @@ const sw: LegalContent = {
             rows: [
               ['Supabase', 'Kuhifadhi (hosting) hifadhidata, akaunti, picha, selfie na ujumbe'],
               ['Vercel', 'Kuhifadhi (hosting) tovuti na programu'],
-              ['Face++ (Megvii)', 'Uchambuzi wa kiotomatiki wa selfie ya uthibitisho: kulinganisha na picha ya wasifu na kukadiria jinsia; bonasi ya kukaribishwa: orodha binafsi ya nyuso za wanawake walioipokea'],
-              ['SasPay', 'Malipo ya ununuzi wa tokeni (pesa kwa simu au kadi): inapokea anwani yako ya barua pepe, jina lako la kwanza, kifurushi ulichochagua na bei yake'],
+              ['Face++ (Megvii)', 'Uthibitishaji wa selfie za wanawake (kifungu cha 6) na orodha binafsi ya bonasi ya kukaribishwa (kifungu cha 7)'],
+              ['SasPay', 'Ukurasa wa malipo ya ununuzi wa tokeni, kwa pesa kwa simu au kadi (kifungu cha 8): inapokea anwani yako ya barua pepe, jina lako la kwanza, kifurushi ulichochagua na bei yake'],
               ['Agora', 'Kusafirisha moja kwa moja picha na sauti za simu za video (bila kurekodi)'],
               ['DeepL', 'Tafsiri ya kiotomatiki ya ujumbe uliopokelewa kwa lugha ya programu'],
               ['Google', 'Kuingia kwa akaunti ya Google, ukichagua njia hii'],
@@ -361,12 +366,70 @@ const sw: LegalContent = {
           },
           {
             type: 'p',
-            text: 'Ukiwasiliana na huduma kwa wateja kupitia WhatsApp, mawasiliano yenu pia yanapita kupitia WhatsApp. Huduma hizi zinaweza kushughulikia data yako nje ya nchi yako, hasa Marekani. Tunaweza pia kuwasilisha data kwa mamlaka pale sheria inapohitaji.',
+            text: 'Ukiwasiliana na huduma kwa wateja kupitia WhatsApp, mawasiliano yenu pia yanapita kupitia WhatsApp (Meta). Huduma hizi zinaweza kushughulikia data yako nje ya nchi yako, hasa Marekani na, kwa Face++, China na Kanada (kwa mujibu wa sera yake ya faragha). Tunaweza pia kuwasilisha data kwa mamlaka pale sheria inapohitaji.',
           },
         ],
       },
       {
-        title: '6. Tunaihifadhi kwa muda gani',
+        title: '6. Uthibitishaji wa uso (Face++)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Ili kupambana na wasifu bandia, kila mwanamke anathibitisha wasifu wake kwa selfie iliyopigwa moja kwa moja kwenye programu. Selfie hii inachambuliwa kiotomatiki na Face++, huduma ya kampuni ya Megvii. Uchambuzi huu unatumika tu kuhakikisha kwamba mtu huyo ni halisi: uso mmoja tu kwenye selfie, ule ule ulio kwenye picha kuu ya wasifu, na kwamba ni mwanamke.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Kinachotumwa kwa Face++: selfie na picha kuu ya wasifu, kutoka kwenye seva za Karea. Hakuna taarifa nyingine inayotumwa: hakuna jina, wala anwani ya barua pepe, wala namba ya simu.',
+              'Kinachorudishwa na Face++: idadi ya nyuso, jinsia iliyokadiriwa na kiwango cha kufanana kati ya nyuso hizo mbili. Karea huamua kwa kutumia matokeo haya; yasipotosha, timu ya Karea huiangalia selfie na kuamua.',
+              'Kinachohifadhiwa na Karea: selfie, katika sehemu ya faragha, hadi selfie mpya itakapochukua nafasi yake au hadi akaunti ifutwe; matokeo ya uchambuzi, muda wote akaunti ipo. Selfie haionyeshwi kamwe kwa wanachama wengine.',
+              'Kinachohifadhiwa na Face++: kwa mujibu wa sera yake ya faragha, Face++ hufuta picha inazopokea au kuzifanya zisimtambulishe mtu, haraka iwezekanavyo baada ya uchambuzi.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Karea haitumii selfie hii wala matokeo haya kwa jambo lingine lolote zaidi ya uthibitishaji huu na, kwa wanawake wanaopokea bonasi ya kukaribishwa, ukaguzi ulioelezwa katika kifungu cha 7: hakuna matangazo, hakuna uchambuzi wa tabia, hakuna kuuza. Hata hivyo, masharti ya Face++ yanairuhusu kutumia data inazopokea kwa utafiti wake wa ndani, ili kuboresha algoriti zake.',
+          },
+        ],
+      },
+      {
+        title: '7. Bonasi ya kukaribishwa (Face++)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Bonasi ya kukaribishwa inatolewa mara moja tu kwa kila mtu. Kwa ajili hiyo, Karea inahifadhi kwenye Face++ orodha binafsi ya nyuso za wanawake walioipokea. Orodha hii inatumika tu kuzuia mtu yule yule asipokee bonasi mara mbili, kwa mfano kwa akaunti ya pili. Hakuna mwanachama anayeweza kuiona.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Selfie ya mwanamke inapokubaliwa, inatumwa kwa Face++ na kulinganishwa na nyuso zilizo kwenye orodha hii.',
+              'Uso wake usipofanana na mwingine wowote, alama ya uso wake inaongezwa kwenye orodha, ikiunganishwa tu na kitambulisho cha akaunti yake ya Karea (hakuna jina, wala anwani ya barua pepe, wala namba ya simu). Kisha bonasi inalipwa.',
+              'Uso wake ukifanana na wa akaunti nyingine iliyo kwenye orodha, bonasi inazuiwa na uso wake hauongezwi. Timu ya Karea inaweza kukagua na kuamua.',
+              'Karea pia inalinganisha kifaa kilichotumika na, wakati wa kutoa pesa, namba ya Mobile Money na vile vya akaunti zilizokwisha kupokea bonasi.',
+              'Alama ya uso inabaki kwenye orodha, hata baada ya akaunti kufutwa: vinginevyo, mtu yule yule angeweza kupokea bonasi mara ya pili kwa akaunti mpya. Karea haiitumii kwa jambo lingine lolote.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '8. Malipo (SasPay)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Ununuzi wa tokeni hulipwa kwenye ukurasa wa malipo wa SasPay, kwa pesa kwa simu au kwa kadi ya benki. Namba ya simu au ya kadi unayoingiza hapo inashughulikiwa na SasPay, kamwe si Karea: Karea haioni wala haihifadhi kamwe namba za kadi.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Kinachotumwa na Karea kwa SasPay: anwani yako ya barua pepe, jina lako la kwanza, idadi ya tokeni, bei, sarafu na kumbukumbu ya malipo.',
+              'Kinachohifadhiwa na Karea: kifurushi, bei, sarafu, tarehe na hali ya malipo, namba ya muamala wa SasPay na mtandao uliotumika. Taarifa hizi zinahifadhiwa hata baada ya akaunti kufutwa, kwa ajili ya wajibu wetu wa kisheria na wa kihasibu.',
+              'SasPay inashughulikia data yako ya malipo kwa mujibu wa sera yake ya faragha.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '9. Tunaihifadhi kwa muda gani',
         blocks: [
           {
             type: 'list',
@@ -382,7 +445,7 @@ const sw: LegalContent = {
         ],
       },
       {
-        title: '7. Usalama na ufikiaji',
+        title: '10. Usalama na ufikiaji',
         blocks: [
           {
             type: 'p',
@@ -391,7 +454,7 @@ const sw: LegalContent = {
         ],
       },
       {
-        title: '8. Haki zako',
+        title: '11. Haki zako',
         blocks: [
           {
             type: 'p',
@@ -400,16 +463,16 @@ const sw: LegalContent = {
         ],
       },
       {
-        title: '9. Kufuta akaunti kwa ombi',
+        title: '12. Kufuta akaunti kwa ombi',
         blocks: [
           {
             type: 'p',
-            text: 'Tuandikie kwa {{email}} kutoka kwa anwani ya barua pepe ya akaunti yako ili kuomba ifutwe. Inafutwa ndani ya muda usiozidi siku 30. Kisha data yako inafutwa, isipokuwa ile iliyotajwa katika kifungu cha 6. Kumbuka kutoa krediti zako kabla: tokeni na krediti zilizobaki zinapotea.',
+            text: 'Tuandikie kwa {{email}} kutoka kwa anwani ya barua pepe ya akaunti yako ili kuomba ifutwe. Inafutwa ndani ya muda usiozidi siku 30. Kisha data yako inafutwa, isipokuwa ile iliyotajwa katika kifungu cha 9. Kumbuka kutoa krediti zako kabla: tokeni na krediti zilizobaki zinapotea.',
           },
         ],
       },
       {
-        title: '10. Vidakuzi na uhifadhi kwenye kifaa chako',
+        title: '13. Vidakuzi na uhifadhi kwenye kifaa chako',
         blocks: [
           {
             type: 'p',
@@ -418,7 +481,7 @@ const sw: LegalContent = {
         ],
       },
       {
-        title: '11. Watu wenye umri mdogo',
+        title: '14. Watu wenye umri mdogo',
         blocks: [
           {
             type: 'p',
@@ -427,7 +490,7 @@ const sw: LegalContent = {
         ],
       },
       {
-        title: '12. Mabadiliko',
+        title: '15. Mabadiliko',
         blocks: [
           {
             type: 'p',

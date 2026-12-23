@@ -15,6 +15,7 @@ const en: LegalContent = {
     translationNote: 'This is a translation. If there is any difference, the French version prevails.',
     days: { one: '{{n}} day', other: '{{n}} days' },
     messageDaysUnknown: 'a short period set by Karea',
+    supportWhatsappUnknown: 'the number shown in the app',
   },
 
   terms: {
@@ -283,6 +284,10 @@ const en: LegalContent = {
             type: 'p',
             text: '{{name}}, a company registered in the United States, publisher of Karea. For any question about your data: {{email}}.',
           },
+          {
+            type: 'p',
+            text: 'Customer service (help, a question about a purchase, a withdrawal or your account): on WhatsApp at {{supportWhatsapp}}, or with the “Customer service” button in the app. To exercise your rights over your data (article 11), write to {{email}}.',
+          },
         ],
       },
       {
@@ -293,12 +298,12 @@ const en: LegalContent = {
             items: [
               'Account: email address, password (stored encrypted, never readable by the team) or the information from your Google account (name, email address), gender, country (suggested from the country of your connection, without storing your IP address; you can change it), date of birth if you give it, the date on which you accepted these texts.',
               'Profile: first name, photos, and the information you add to your profile.',
-              'Verification selfie (women): the selfie taken live and the result of its automatic analysis (how much it looks like the profile photo, gender estimate). For women who receive the welcome bonus: a faceprint, kept in a private list at Face++.',
+              'Verification selfie (women): the selfie taken live and the result of its automatic analysis (number of faces, how much it looks like the main profile photo, estimated gender). For women who receive the welcome bonus: a faceprint, kept in a private list at Face++. Details in articles 6 and 7.',
               'Messages: the written messages, including those sent during a call, gifts and translations of messages.',
               'Calls: who called whom, when, for how long and at what price. The video and sound of calls are never recorded.',
               'Activity: tokens, credits, gifts, level, tasks, referrals, ratings given or received, profile visits, online status, last login and, for women, time spent online.',
               'Withdrawals (women): chosen method, country, network, full name, phone number or payment account ID.',
-              'Token purchases (men): pack, price, currency, date and status of the payment, SasPay transaction number and network used. The phone or card number entered on the payment page is handled by SasPay: Karea does not keep it.',
+              'Token purchases (men): pack, price, currency, date and status of the payment, SasPay transaction number and network used. The phone or card number entered on the payment page is handled by SasPay: Karea does not keep it. Details in article 8.',
               'Security: device ID, type of browser and device, reports and sanctions, phone number if it is linked to the account.',
             ],
           },
@@ -315,9 +320,9 @@ const en: LegalContent = {
             type: 'list',
             items: [
               'To make Karea work: account, gallery, calls, messages, gifts, levels, tasks, referrals.',
-              'To verify women’s profiles and fight fake profiles.',
-              'To give the welcome bonus only once per person: the face, the device and the withdrawal number are compared with those of the accounts that have already received it.',
-              'To collect token purchases, deduct tokens, calculate credits and pay withdrawals.',
+              'To verify women’s profiles and fight fake profiles (article 6).',
+              'To give the welcome bonus only once per person: the face, the device and the withdrawal number are compared with those of the accounts that have already received it (article 7).',
+              'To collect token purchases (article 8), deduct tokens, calculate credits and pay withdrawals.',
               'To keep Karea safe: moderation, reports, sanctions, fighting fraud and stopping banned accounts from coming back.',
               'To translate messages into the language of the app.',
               'To answer your requests and meet our legal obligations.',
@@ -351,8 +356,8 @@ const en: LegalContent = {
             rows: [
               ['Supabase', 'Hosting of the database, accounts, photos, selfies and messages'],
               ['Vercel', 'Hosting of the website and the app'],
-              ['Face++ (Megvii)', 'Automatic analysis of the verification selfie: comparison with the profile photo and gender estimate; welcome bonus: private list of the faces of the women who received it'],
-              ['SasPay', 'Payment of token purchases (mobile money or card): receives your email address, your first name, the chosen pack and its price'],
+              ['Face++ (Megvii)', 'Verification of women’s selfies (article 6) and private list for the welcome bonus (article 7)'],
+              ['SasPay', 'Payment page for token purchases, by mobile money or card (article 8): receives your email address, your first name, the chosen pack and its price'],
               ['Agora', 'Live transmission of the video and sound of video calls (no recording)'],
               ['DeepL', 'Automatic translation of received messages into the language of the app'],
               ['Google', 'Sign-in with a Google account, if you choose it'],
@@ -361,12 +366,70 @@ const en: LegalContent = {
           },
           {
             type: 'p',
-            text: 'If you contact customer service through WhatsApp, your exchanges also go through WhatsApp. These services may process your data outside your country, in particular in the United States. We may also give data to the authorities when the law requires it.',
+            text: 'If you contact customer service on WhatsApp, your exchanges also go through WhatsApp (Meta). These services may process your data outside your country, in particular in the United States and, for Face++, in China and Canada (according to its privacy policy). We may also give data to the authorities when the law requires it.',
           },
         ],
       },
       {
-        title: '6. How long we keep it',
+        title: '6. Face verification (Face++)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'To fight fake profiles, every woman verifies her profile with a selfie taken live in the app. This selfie is analysed automatically by Face++, a service of the company Megvii. The analysis is used only to check that the person is real: a single face on the selfie, the same one as on the main profile photo, and a woman.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Sent to Face++: the selfie and the main profile photo, by Karea’s servers. No other information is sent: no name, no email address, no phone number.',
+              'Returned by Face++: the number of faces, the estimated gender and how much the two faces look alike. Karea decides based on these results; if they are not enough, the Karea team looks at the selfie and decides.',
+              'Kept by Karea: the selfie, in a private space, until a new selfie replaces it or until the account is deleted; the results of the analysis, as long as the account exists. The selfie is never shown to other members.',
+              'Kept by Face++: according to its privacy policy, Face++ deletes or anonymises the photos it receives as soon as possible after the analysis.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Karea uses this selfie and these results for nothing other than this verification and, for women who receive the welcome bonus, the check described in article 7: no advertising, no profiling, no resale. Face++’s terms do, however, allow it to use the data it receives for its internal research, to improve its algorithms.',
+          },
+        ],
+      },
+      {
+        title: '7. Welcome bonus (Face++)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'The welcome bonus is given only once per person. To do this, Karea keeps at Face++ a private list of the faces of the women who have received it. This list is used only to prevent the same person from receiving the bonus twice, for example with a second account. No member has access to it.',
+          },
+          {
+            type: 'list',
+            items: [
+              'When a woman’s selfie is approved, it is sent to Face++ and compared with the faces in this list.',
+              'If her face does not look like any other, her faceprint is added to the list, linked only to the identifier of her Karea account (no name, no email address, no phone number). The bonus is then paid.',
+              'If her face looks like that of another account in the list, the bonus is blocked and her face is not added. The Karea team can check and decide.',
+              'Karea also compares the device used and, at the time of a withdrawal, the Mobile Money number with those of the accounts that have already received the bonus.',
+              'The faceprint stays in the list, even after the account is deleted: otherwise, the same person could receive the bonus a second time with a new account. Karea uses it for nothing else.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '8. Payments (SasPay)',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Token purchases are paid on SasPay’s payment page, by mobile money or bank card. The phone or card number you enter there is handled by SasPay, never by Karea: Karea never sees or keeps card numbers.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Sent by Karea to SasPay: your email address, your first name, the number of tokens, the price, the currency and a payment reference.',
+              'Kept by Karea: the pack, the price, the currency, the date and status of the payment, the SasPay transaction number and the network used. This information is kept even after the account is deleted, for our legal and accounting obligations.',
+              'SasPay processes your payment data according to its own privacy policy.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '9. How long we keep it',
         blocks: [
           {
             type: 'list',
@@ -382,7 +445,7 @@ const en: LegalContent = {
         ],
       },
       {
-        title: '7. Security and access',
+        title: '10. Security and access',
         blocks: [
           {
             type: 'p',
@@ -391,7 +454,7 @@ const en: LegalContent = {
         ],
       },
       {
-        title: '8. Your rights',
+        title: '11. Your rights',
         blocks: [
           {
             type: 'p',
@@ -400,16 +463,16 @@ const en: LegalContent = {
         ],
       },
       {
-        title: '9. Deleting your account on request',
+        title: '12. Deleting your account on request',
         blocks: [
           {
             type: 'p',
-            text: 'Write to {{email}} from your account’s email address to ask for it to be deleted. This is done within 30 days at most. Your data is then erased, except the data listed in article 6. Remember to withdraw your credits first: any remaining tokens and credits are lost.',
+            text: 'Write to {{email}} from your account’s email address to ask for it to be deleted. This is done within 30 days at most. Your data is then erased, except the data listed in article 9. Remember to withdraw your credits first: any remaining tokens and credits are lost.',
           },
         ],
       },
       {
-        title: '10. Cookies and storage on your device',
+        title: '13. Cookies and storage on your device',
         blocks: [
           {
             type: 'p',
@@ -418,7 +481,7 @@ const en: LegalContent = {
         ],
       },
       {
-        title: '11. Minors',
+        title: '14. Minors',
         blocks: [
           {
             type: 'p',
@@ -427,7 +490,7 @@ const en: LegalContent = {
         ],
       },
       {
-        title: '12. Changes',
+        title: '15. Changes',
         blocks: [
           {
             type: 'p',

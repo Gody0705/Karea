@@ -18,13 +18,26 @@ function messageDays(locale: Locale, content: LegalContent, days: number | null)
   return (content.ui.days[rule] ?? content.ui.days.other).replace(/\{\{n\}\}/g, String(days))
 }
 
-/** Remplace {{date}}, {{name}}, {{email}} et {{messageDays}} dans les textes. */
-export function fillLegal(text: string, content: LegalContent, days?: string): string {
-  return text
+/** Texte isolé (U+2066 … U+2069) : toujours écrit de gauche à droite, même dans une phrase en arabe. */
+const ltr = (text: string) => `\u2066${text}\u2069`
+
+/** « Face++ » isolé : sans cela, en arabe, les « ++ » passent devant (« ++Face »). */
+export const isolateBrands = (text: string) => text.replace(/Face\+\+/g, ltr('Face++'))
+
+/**
+ * Remplace {{date}}, {{name}}, {{email}}, {{messageDays}} et {{supportWhatsapp}} dans les textes.
+ * Le numéro est isolé et ses espaces sont insécables : il reste d'un seul tenant, de gauche à droite.
+ * Espaces insécables à l'intérieur des guillemets « » : un guillemet ne se retrouve jamais seul en début de ligne.
+ */
+export function fillLegal(text: string, content: LegalContent, days?: string, supportWhatsapp?: string | null): string {
+  return isolateBrands(text)
+    .replace(/« /g, '«\u00a0')
+    .replace(/ »/g, '\u00a0»')
     .replace(/\{\{date\}\}/g, content.ui.date)
     .replace(/\{\{name\}\}/g, LEGAL_PUBLISHER_NAME)
     .replace(/\{\{email\}\}/g, LEGAL_CONTACT_EMAIL)
     .replace(/\{\{messageDays\}\}/g, days ?? content.ui.messageDaysUnknown)
+    .replace(/\{\{supportWhatsapp\}\}/g, supportWhatsapp ? ltr(supportWhatsapp.replace(/ /g, '\u00a0')) : content.ui.supportWhatsappUnknown)
 }
 
 function Block({ block, fill }: { block: LegalBlock; fill: (text: string) => string }) {
@@ -55,7 +68,7 @@ function Block({ block, fill }: { block: LegalBlock; fill: (text: string) => str
             <tbody className="divide-y divide-stone-800">
               {block.rows.map(([name, role]) => (
                 <tr key={name}>
-                  <td className="px-3 py-2 align-top font-medium text-stone-200">{name}</td>
+                  <td className="px-3 py-2 align-top font-medium text-stone-200">{isolateBrands(name)}</td>
                   <td className="px-3 py-2 text-stone-400">{fill(role)}</td>
                 </tr>
               ))}
@@ -112,17 +125,20 @@ export function LegalDocumentView({
   content,
   docKey,
   retentionDays,
+  supportWhatsapp,
 }: {
   locale: Locale
   content: LegalContent
   docKey: LegalDocKey
   /** Conservation des messages (app_config.message_retention_days), null si illisible */
   retentionDays: number | null
+  /** Numéro WhatsApp du service client, déjà écrit lisiblement (app_config.support_whatsapp), null si absent */
+  supportWhatsapp: string | null
 }) {
   const doc = content[docKey]
   const others = LEGAL_DOC_KEYS.filter((key) => key !== docKey)
   const days = messageDays(locale, content, retentionDays)
-  const fill = (text: string) => fillLegal(text, content, days)
+  const fill = (text: string) => fillLegal(text, content, days, supportWhatsapp)
 
   return (
     <LegalShell locale={locale} content={content} testId={`legal-${docKey}`}>
@@ -139,7 +155,7 @@ export function LegalDocumentView({
       <div className="mt-6 space-y-7">
         {doc.articles.map((article) => (
           <section key={article.title} className="space-y-3">
-            <h2 className="text-base font-bold text-amber-200">{article.title}</h2>
+            <h2 className="text-base font-bold text-amber-200">{isolateBrands(article.title)}</h2>
             {article.blocks.map((block, i) => (
               <Block key={i} block={block} fill={fill} />
             ))}

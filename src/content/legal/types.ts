@@ -4,7 +4,8 @@
  * dans constants.ts (date affichée sur les pages et enregistrée quand une personne accepte).
  *
  * Aucun prix, taux, pourcentage ni durée réglable n'est écrit dans ces textes : ils renvoient aux pages
- * de l'appli qui les affichent. Seule exception lue dans la base : {{messageDays}} (conservation des messages).
+ * de l'appli qui les affichent. Valeurs lues dans la base (côté serveur) : {{messageDays}} (conservation des messages)
+ * et {{supportWhatsapp}} (numéro WhatsApp du service client, app_config.support_whatsapp).
  */
 
 export type LegalBlock =
@@ -48,6 +49,8 @@ export interface LegalContent {
     days: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }
     /** Remplace {{messageDays}} si le réglage ne peut pas être lu */
     messageDaysUnknown: string
+    /** Remplace {{supportWhatsapp}} si le numéro n'est pas réglé ou ne peut pas être lu (suit « au » dans le texte) */
+    supportWhatsappUnknown: string
   }
   terms: LegalDoc
   privacy: LegalDoc
