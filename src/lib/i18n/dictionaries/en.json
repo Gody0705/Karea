@@ -822,5 +822,10 @@
       "network": "No connection. Check your network and try again.",
       "error": "The payment couldn’t start. Try again."
     }
+  },
+  "welcome": {
+    "title": "Welcome to Karea!",
+    "gift": "A gift: you have received <n>{{count}}</n> <u>credits</u> for joining us.",
+    "thanks": "Thank you!"
   }
 }

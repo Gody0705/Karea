@@ -1177,6 +1177,16 @@ export interface Database {
         Args: Record<PropertyKey, never>
         Returns: MyRating
       }
+      get_my_welcome_bonus: {
+        /** Bonus de bienvenue de la femme connectée : en crédits seulement (null = aucun bonus) */
+        Args: Record<PropertyKey, never>
+        Returns: WelcomeBonus | null
+      }
+      mark_my_welcome_bonus_seen: {
+        /** « Merci ! » : fenêtre de bienvenue vue (false si déjà vue ou pas de bonus versé) */
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       get_profile_top_badges: {
         /** Liste vide avant le nombre minimal de notes */
         Args: { p_user_id: string }
@@ -2006,6 +2016,11 @@ export type CallRatingForm =
       max_badges: number
       badges: Omit<RatingBadge, 'is_active' | 'sort_order'>[]
     }
+
+/** Bonus de bienvenue vu par la femme (get_my_welcome_bonus) : jamais de dollars. */
+export type WelcomeBonus =
+  | { status: 'pending' }
+  | { status: 'granted'; tokens: number; granted_at: string; seen: boolean }
 
 /** Page Notation de la femme (get_my_rating) : rien avant min_count notes. */
 export type MyRating = { enough: false; min_count: number } | ({ enough: true; min_count: number } & RatingSummary)

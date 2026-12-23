@@ -822,5 +822,10 @@
       "network": "Hakuna muunganisho. Angalia mtandao wako na ujaribu tena.",
       "error": "Malipo hayakuweza kuanza. Jaribu tena."
     }
+  },
+  "welcome": {
+    "title": "Karibu Karea!",
+    "gift": "Zawadi: umepokea <u>krediti</u> <n>{{count}}</n> kwa kuwasili kwako.",
+    "thanks": "Asante!"
   }
 }

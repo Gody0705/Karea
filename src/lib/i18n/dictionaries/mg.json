@@ -822,5 +822,10 @@
       "network": "Tsy misy fifandraisana. Hamarino ny tambajotranao ary andramo indray.",
       "error": "Tsy afaka nanomboka ny fandoavana. Andramo indray."
     }
+  },
+  "welcome": {
+    "title": "Tonga soa eto amin’ny Karea!",
+    "gift": "Fanomezana: nahazo <n>{{count}}</n> <u>kredy</u> ianao noho ny fahatongavanao.",
+    "thanks": "Misaotra!"
   }
 }

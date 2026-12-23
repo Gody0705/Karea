@@ -224,3 +224,20 @@ un compte admin, puis ouverture à tous les hommes : version à ré-exécuter, q
   alerte orange `oldAdminLock` si la base a encore l'ancien verrou, c'est-à-dire si le SQL n'a pas été ré-exécuté),
   Réglages « Paiements SasPay » (`app_config`), Finances « Paiements SasPay » (`admin_list_saspay_payments`).
 - Politique de confidentialité : SasPay dans les 7 langues (`LEGAL_VERSION` 2026-12-22).
+
+## Bonus de bienvenue des femmes (en cours)
+
+État : `supabase/sql/bonus_bienvenue_femmes.sql` écrit et testé en local, PAS encore exécuté en production. Fenêtre de
+bienvenue faite. Reste à faire : contrôle du visage par le serveur (liste privée Face++), écrans admin (Finances, Retraits,
+Réglages), politique de confidentialité en 7 langues.
+
+- Réglages `app_config` : `welcome_bonus_usd` (valeur en dollars, jamais montrée aux femmes) et `welcome_bonus_remaining`
+  (places restantes). Crédits = dollars ÷ `withdrawal_rate_usd`, calculés par la base. Femmes déjà vérifiées avant le
+  lancement : « pas concernées ».
+- À la validation du visage (`trg_welcome_bonus_on_verified`) : place réservée (`pending`) ; même appareil qu'un compte qui
+  a le bonus : `blocked`. Versement seulement par le serveur (`welcome_bonus_begin_check` / `welcome_bonus_finish_check`,
+  clé service) après recherche du visage dans la liste privée Face++. Crédits sur `earned_tokens`, jamais dans
+  `transactions` (ni niveaux, ni tâches, ni parrainage).
+- Fenêtre `WelcomeBonusPrompt` (dans `MainAppShell`) : lit `get_my_welcome_bonus`, crédits seulement, une seule fois
+  (`mark_my_welcome_bonus_seen`). Textes : espace `welcome` des 7 dictionnaires. Styles à la fin de `globals.css` :
+  écrire `-webkit-backdrop-filter` AVANT `backdrop-filter`, sinon la compilation retire le flou pour Chrome et Android.

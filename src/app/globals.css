@@ -357,3 +357,222 @@ body {
     }
   }
 }
+
+/* ------------------------------------------------------------- */
+/* FENÊTRE DE BIENVENUE (bonus de bienvenue des femmes)          */
+/* État final par défaut ; animations seulement si l'appareil    */
+/* ne demande pas de réduire les mouvements.                     */
+/* ------------------------------------------------------------- */
+.karea-welcome-backdrop {
+  background: rgba(8, 5, 14, 0.5);
+  /* Préfixe d'abord : dans l'autre ordre, la compilation ne garde que la version Safari (pas de flou sur Android) */
+  -webkit-backdrop-filter: blur(14px) saturate(115%);
+  backdrop-filter: blur(14px) saturate(115%);
+}
+
+html.dark .karea-welcome-backdrop {
+  background: rgba(3, 2, 8, 0.68);
+}
+
+.karea-welcome-card {
+  --wb-title: #24141F;
+  --wb-text: #6F5B66;
+  --wb-unit: #3B2733;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(254, 43, 114, 0.09), transparent 62%),
+    linear-gradient(180deg, #FFFFFF 0%, #FFF5F0 100%);
+  border: 1px solid rgba(254, 43, 114, 0.12);
+  box-shadow: 0 32px 70px -24px rgba(70, 16, 40, 0.42), 0 10px 26px -14px rgba(70, 16, 40, 0.2);
+  color: var(--wb-text);
+}
+
+html.dark .karea-welcome-card {
+  --wb-title: #FFF5EF;
+  --wb-text: rgba(255, 238, 232, 0.7);
+  --wb-unit: #FFE8DE;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(254, 43, 114, 0.18), transparent 62%),
+    linear-gradient(180deg, #211624 0%, #140D18 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 32px 80px -24px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(254, 43, 114, 0.05);
+}
+
+.karea-welcome-sheen {
+  background: radial-gradient(55% 100% at 50% 0%, rgba(255, 214, 140, 0.24), transparent 72%);
+}
+
+html.dark .karea-welcome-sheen {
+  background: radial-gradient(55% 100% at 50% 0%, rgba(255, 200, 110, 0.14), transparent 72%);
+}
+
+.karea-welcome-title {
+  color: var(--wb-title);
+  letter-spacing: -0.01em;
+}
+
+.karea-welcome-text {
+  color: var(--wb-text);
+}
+
+.karea-welcome-unit {
+  color: var(--wb-unit);
+}
+
+.karea-welcome-amount {
+  background-image: linear-gradient(180deg, #E3A53A 0%, #B5731A 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: -0.02em;
+}
+
+html.dark .karea-welcome-amount {
+  background-image: linear-gradient(180deg, #FFE7AC 0%, #F3BA4E 55%, #DC9632 100%);
+  filter: drop-shadow(0 6px 18px rgba(242, 184, 75, 0.26));
+}
+
+.karea-welcome-thanks {
+  background-image: linear-gradient(90deg, #FE2B72 0%, #FD6C5D 100%);
+  box-shadow: 0 14px 30px -14px rgba(254, 43, 114, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.karea-welcome-thanks:hover {
+  filter: brightness(1.05);
+}
+
+.karea-welcome-thanks:active {
+  transform: scale(0.97);
+  box-shadow: 0 8px 18px -12px rgba(254, 43, 114, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.karea-welcome-thanks:focus-visible {
+  box-shadow: 0 0 0 3px rgba(253, 108, 93, 0.45), 0 14px 30px -14px rgba(254, 43, 114, 0.6);
+}
+
+.karea-welcome-glow {
+  background: radial-gradient(circle, rgba(255, 214, 130, 0.72) 0%, rgba(255, 196, 92, 0.28) 42%, transparent 70%);
+  filter: blur(4px);
+}
+
+html.dark .karea-welcome-glow {
+  background: radial-gradient(circle, rgba(255, 205, 110, 0.5) 0%, rgba(255, 180, 70, 0.2) 42%, transparent 70%);
+}
+
+.karea-welcome-rays {
+  background: repeating-conic-gradient(from 0deg, rgba(255, 205, 110, 0) 0deg 9deg, rgba(255, 205, 110, 0.3) 11deg 13deg, rgba(255, 205, 110, 0) 15deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+  opacity: 0.6;
+}
+
+.karea-welcome-lid {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  transform: translate(-4px, -15px) rotate(-11deg);
+}
+
+.karea-welcome-confetti {
+  opacity: 0;
+}
+
+.karea-welcome-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.9;
+}
+
+@keyframes karea-welcome-appear {
+  from { opacity: 0; }
+}
+
+@keyframes karea-welcome-card-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes karea-welcome-step-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes karea-welcome-box-in {
+  0% { opacity: 0; transform: translateY(14px) scale(0.72); }
+  60% { opacity: 1; transform: translateY(-3px) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes karea-welcome-lid-open {
+  0% { transform: none; }
+  30% { transform: translate(0, 2px); }
+  100% { transform: translate(-4px, -15px) rotate(-11deg); }
+}
+
+@keyframes karea-welcome-glow-in {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes karea-welcome-glow-breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.82; }
+}
+
+@keyframes karea-welcome-rays-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes karea-welcome-confetti-burst {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.4); }
+  14% { opacity: 1; }
+  55% { opacity: 1; transform: translate(var(--wb-x), var(--wb-y)) rotate(var(--wb-r)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--wb-x) * 1.12), calc(var(--wb-y) + 46px)) rotate(calc(var(--wb-r) * 2.5)) scale(0.9); }
+}
+
+@keyframes karea-welcome-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.4); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .karea-welcome-backdrop {
+    animation: karea-welcome-appear 0.3s ease-out both;
+  }
+
+  .karea-welcome-card {
+    animation: karea-welcome-card-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .karea-welcome-step {
+    animation: karea-welcome-step-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--wb-delay, 0ms) both;
+  }
+
+  .karea-welcome-box {
+    animation: karea-welcome-box-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both;
+  }
+
+  .karea-welcome-lid {
+    animation: karea-welcome-lid-open 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) 0.75s both;
+  }
+
+  .karea-welcome-opening {
+    animation: karea-welcome-appear 0.5s ease-out 0.9s both;
+  }
+
+  .karea-welcome-glow {
+    animation: karea-welcome-glow-in 0.7s ease-out 0.85s both, karea-welcome-glow-breathe 4.5s ease-in-out 1.6s infinite;
+  }
+
+  .karea-welcome-rays {
+    animation: karea-welcome-appear 0.9s ease-out 0.95s both, karea-welcome-rays-spin 40s linear 0.95s infinite;
+  }
+
+  .karea-welcome-confetti {
+    animation: karea-welcome-confetti-burst 1.7s cubic-bezier(0.2, 0.7, 0.3, 1) calc(0.9s + var(--wb-delay, 0ms)) both;
+  }
+
+  .karea-welcome-sparkle {
+    animation: karea-welcome-twinkle 2.4s ease-in-out var(--wb-delay, 0ms) infinite both;
+  }
+}
