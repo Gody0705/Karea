@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { adminErrorMessage, formatDateTime, formatNumber, formatUsd, formatUsdRate } from '@/lib/admin/format'
 import type { AdminFemaleTaskStats, AdminFinanceMarginPeriod, AdminFinanceStats, AdminReferralStats } from '@/types/database'
 import { AdminSaspayPayments } from './AdminSaspayPayments'
+import { AdminWelcomeBonuses } from './AdminWelcomeBonuses'
 import { CashAlert, CashTile } from './cash'
 import { DailyColumnChart } from './charts'
 import { BTN_GHOST, CARD, ErrorBox, PageHeader, StatTile, Toast } from './ui'
@@ -231,6 +232,9 @@ export function AdminFinances() {
 
           {/* Paiements SasPay (achats de tokens de la boutique) */}
           <AdminSaspayPayments />
+
+          {/* Bonus de bienvenue des femmes (bonus_bienvenue_femmes.sql) */}
+          <AdminWelcomeBonuses />
 
           {/* Historique de l'argent disponible */}
           <section className={`${CARD} p-4 sm:p-5`} data-testid="cash-history">

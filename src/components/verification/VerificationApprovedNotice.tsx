@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { BadgeCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
+import { announceVerificationApproved } from '@/lib/verification'
 
 type VerificationState = 'locked' | 'verified'
 type ProfileFlags = { gender?: string | null; is_verified?: boolean | null } | null
@@ -45,7 +46,10 @@ export function VerificationApprovedNotice({ userId }: { userId: string | null }
       const current: VerificationState = profile.is_verified ? 'verified' : 'locked'
       const previous = readState(key)
       if (previous === current) return
-      if (current === 'verified' && previous === 'locked') setIsOpen(true)
+      if (current === 'verified' && previous === 'locked') {
+        setIsOpen(true)
+        announceVerificationApproved()
+      }
       writeState(key, current)
     }
 

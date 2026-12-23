@@ -875,6 +875,23 @@ export interface Database {
           provider?: 'facepp' | 'rekognition'
         }
       }
+      welcome_bonus_begin_check: {
+        /** Clé service seulement (route /api/welcome-bonus) : contrôle du visage autorisé ? */
+        Args: { p_user_id: string }
+        Returns: { check: true; selfie_path: string; bonus: WelcomeBonus | null } | { check: false; bonus: WelcomeBonus | null }
+      }
+      welcome_bonus_finish_check: {
+        /** Clé service seulement : la base bloque (même visage), laisse en attente (erreur) ou verse le bonus */
+        Args: {
+          p_user_id: string
+          p_match_user_id: string | null
+          p_confidence: number | null
+          p_threshold: number | null
+          p_face_indexed: boolean
+          p_error?: string | null
+        }
+        Returns: WelcomeBonus | null
+      }
       find_random_match: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1283,6 +1300,20 @@ export interface Database {
       admin_list_saspay_payments: {
         Args: { p_status?: string | null; p_environment?: string | null; p_limit?: number }
         Returns: AdminSaspayPayments
+      }
+      admin_list_welcome_bonuses: {
+        Args: { p_status?: 'all' | AdminWelcomeBonusStatus; p_limit?: number }
+        Returns: AdminWelcomeBonuses
+      }
+      admin_decide_welcome_bonus: {
+        /** « Verser » ou « Refuser » : motif obligatoire (3 caractères au moins), journal admin */
+        Args: { p_user_id: string; p_action: 'grant' | 'refuse'; p_reason: string }
+        Returns: { user_id: string; status: AdminWelcomeBonusStatus; tokens: number | null }
+      }
+      admin_welcome_bonus_withdrawal_flags: {
+        /** Retraits dont le numéro a déjà servi à un AUTRE compte qui a reçu le bonus */
+        Args: { p_withdrawal_ids: string[] }
+        Returns: { withdrawal_id: string; shared_with: { user_id: string; label: string | null }[] }[]
       }
     }
     Enums: {
@@ -2216,4 +2247,43 @@ export interface AdminSaspayPayments {
     charged: number | null
     net: number | null
   }[]
+}
+
+/** Admin › Finances « Bonus de bienvenue » (admin_list_welcome_bonuses) */
+export type AdminWelcomeBonusStatus = 'pending' | 'granted' | 'blocked' | 'refused'
+
+export interface AdminWelcomeBonus {
+  user_id: string
+  status: AdminWelcomeBonusStatus
+  /** Doublon : même appareil ou même visage qu'un compte qui a le bonus */
+  reason: 'same_device' | 'same_face' | null
+  tokens: number | null
+  usd_value: number | null
+  duplicate_of: string | null
+  /** Plus forte ressemblance trouvée dans la liste privée et seuil de Face++ de cette recherche */
+  face_confidence: number | null
+  face_threshold: number | null
+  face_indexed: boolean
+  check_attempts: number
+  last_check_at: string | null
+  last_error: string | null
+  created_at: string
+  granted_at: string | null
+  decided_at: string | null
+  seen_at: string | null
+  member_label: string | null
+  first_name: string | null
+  avatar_url: string | null
+  duplicate_label: string | null
+  decided_by_label: string | null
+}
+
+export interface AdminWelcomeBonuses {
+  counts: Record<AdminWelcomeBonusStatus | 'not_eligible', number> & { granted_tokens: number; granted_usd: number }
+  /** Places restantes (app_config.welcome_bonus_remaining) */
+  remaining: number | null
+  /** Valeur du bonus en dollars et crédits au taux de retrait d'aujourd'hui (null si un réglage manque) */
+  usd_value: number | null
+  tokens_now: number | null
+  items: AdminWelcomeBonus[]
 }

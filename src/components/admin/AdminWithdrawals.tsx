@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Check, CheckCircle2, Copy, Loader2, Smartphone, XCircle } from 'lucide-react'
+import { AlertTriangle, Check, CheckCircle2, Copy, Loader2, Smartphone, XCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { adminErrorMessage, countryName, formatDateTime, formatNumber, formatUsd, formatUsdRate } from '@/lib/admin/format'
 import { WITHDRAWAL_METHODS, WITHDRAWAL_METHOD_LABELS, WITHDRAWAL_STATUS_LABELS, formatPhone, formatWithdrawalAmount, mobileMoneyCountry } from '@/lib/withdrawals'
@@ -81,14 +81,22 @@ export function AdminWithdrawals() {
   const [error, setError] = useState<string | null>(null)
   const [action, setAction] = useState<{ row: AdminWithdrawalRow; kind: 'paid' | 'rejected' } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  // Bonus de bienvenue : numéro déjà utilisé par un AUTRE compte qui a reçu le bonus (l'admin décide avant de payer)
+  const [sharedPhones, setSharedPhones] = useState<Record<string, { user_id: string; label: string | null }[]>>({})
 
   const load = useCallback(
     () =>
-      supabase.rpc('admin_list_withdrawals', { p_status: tab, p_limit: 200 }).then(({ data, error: rpcError }) => {
+      supabase.rpc('admin_list_withdrawals', { p_status: tab, p_limit: 200 }).then(async ({ data, error: rpcError }) => {
         if (rpcError) setError(adminErrorMessage(rpcError))
         else {
           setList(data)
           setError(null)
+          const ids = (data?.items ?? []).filter((row) => row.method === 'mobile_money').map((row) => row.id)
+          const { data: flags, error: flagsError } = ids.length
+            ? await supabase.rpc('admin_welcome_bonus_withdrawal_flags', { p_withdrawal_ids: ids })
+            : { data: [], error: null }
+          if (flagsError) console.warn('[retraits] Contrôle du bonus de bienvenue indisponible :', flagsError.message)
+          setSharedPhones(Object.fromEntries((flags ?? []).map((flag) => [flag.withdrawal_id, flag.shared_with])))
         }
         setIsLoading(false)
       }),
@@ -224,6 +232,28 @@ export function AdminWithdrawals() {
                     )}
                   </div>
                 </div>
+
+                {/* Bonus de bienvenue : même numéro qu'un autre compte qui l'a reçu */}
+                {(sharedPhones[w.id]?.length ?? 0) > 0 && (
+                  <div
+                    className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.08] px-3 py-2 text-xs font-semibold text-amber-100"
+                    data-testid="admin-withdrawal-bonus-flag"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <p>
+                      Numéro déjà utilisé par un autre compte qui a reçu le bonus de bienvenue :{' '}
+                      {sharedPhones[w.id].map((other, index) => (
+                        <React.Fragment key={other.user_id}>
+                          {index > 0 && ', '}
+                          <Link href={`/admin/users/${other.user_id}`} className="underline">
+                            {shortLabel(other.label) || 'compte'}
+                          </Link>
+                        </React.Fragment>
+                      ))}
+                      . Peut-être la même personne : vérifiez avant de payer.
+                    </p>
+                  </div>
+                )}
 
                 {/* Décision */}
                 {w.status !== 'pending' && (

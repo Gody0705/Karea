@@ -6,6 +6,13 @@ export const VERIFICATION_BUCKET = 'verification-selfies'
 const SIGNED_URL_TTL_SECONDS = 600
 const AUTO_VERIFICATION_TIMEOUT_MS = 35_000
 
+/** Événement du navigateur : visage validé à l'instant (le bonus de bienvenue est alors contrôlé tout de suite) */
+export const VERIFICATION_APPROVED_EVENT = 'karea:verification-approved'
+
+export function announceVerificationApproved() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(VERIFICATION_APPROVED_EVENT))
+}
+
 /** Motifs des refus automatiques, traduits dans la langue de la membre */
 const REASON_KEYS: Record<VerificationReasonCode, MessageKey> = {
   no_face: 'verification.reasonNoFace',
@@ -89,6 +96,7 @@ export async function requestAutoVerification(): Promise<'verified' | 'rejected'
     const response = await fetch('/api/verification/auto', { method: 'POST', cache: 'no-store', signal: controller.signal })
     if (!response.ok) return null
     const { result } = (await response.json()) as { result?: string }
+    if (result === 'verified') announceVerificationApproved()
     return result === 'verified' || result === 'rejected' || result === 'manual' ? result : null
   } catch {
     return null

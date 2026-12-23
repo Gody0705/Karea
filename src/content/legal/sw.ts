@@ -8,7 +8,7 @@ const sw: LegalContent = {
   ui: {
     back: 'Rudi',
     lastUpdated: 'Ilisasishwa mwisho: {{date}}',
-    date: '22 Desemba 2026',
+    date: '23 Desemba 2026',
     publisher: 'Mchapishaji: {{name}}, kampuni iliyosajiliwa Marekani. Mawasiliano: {{email}}. Tovuti: livekarea.app',
     hubTitle: 'Taarifa za kisheria',
     otherPages: 'Soma pia',
@@ -293,7 +293,7 @@ const sw: LegalContent = {
             items: [
               'Akaunti: anwani ya barua pepe, nenosiri (linahifadhiwa kwa njia iliyosimbwa, haliwezi kusomwa kamwe na timu) au taarifa za akaunti yako ya Google (jina, anwani ya barua pepe), jinsia, nchi (inapendekezwa kulingana na nchi ya muunganisho wako, bila kuhifadhi anwani yako ya IP; unaweza kuibadilisha), tarehe ya kuzaliwa ukiiandika, tarehe uliyokubali maandishi haya.',
               'Wasifu: jina la kwanza, picha, na taarifa unazoongeza kwenye wasifu wako.',
-              'Selfie ya uthibitisho (wanawake): selfie iliyopigwa moja kwa moja na matokeo ya uchambuzi wake wa kiotomatiki (kufanana na picha ya wasifu, makadirio ya jinsia).',
+              'Selfie ya uthibitisho (wanawake): selfie iliyopigwa moja kwa moja na matokeo ya uchambuzi wake wa kiotomatiki (kufanana na picha ya wasifu, makadirio ya jinsia). Kwa wanaopokea bonasi ya kukaribishwa: alama ya uso wao, inayohifadhiwa katika orodha binafsi kwenye Face++.',
               'Ujumbe: ujumbe ulioandikwa, ikiwemo ule uliotumwa wakati wa simu, zawadi na tafsiri za ujumbe.',
               'Simu: nani alimpigia nani, lini, kwa muda gani na kwa bei gani. Picha na sauti za simu hazirekodiwi kamwe.',
               'Shughuli: tokeni, krediti, zawadi, kiwango, kazi, mialiko, ukadiriaji uliotoa au kupokea, kutembelewa kwa wasifu, hali ya kuwa mtandaoni, mara ya mwisho kuingia na, kwa wanawake, muda uliotumika mtandaoni.',
@@ -316,6 +316,7 @@ const sw: LegalContent = {
             items: [
               'Kuendesha Karea: akaunti, galeri, simu, ujumbe, zawadi, viwango, kazi, mialiko.',
               'Kuthibitisha wasifu wa wanawake na kupambana na wasifu bandia.',
+              'Kutoa bonasi ya kukaribishwa mara moja tu kwa kila mtu: uso, kifaa na namba ya kutoa pesa hulinganishwa na vile vya akaunti zilizokwisha kuipokea.',
               'Kupokea malipo ya ununuzi wa tokeni, kukata tokeni, kuhesabu krediti na kulipa utoaji wa pesa.',
               'Kuhakikisha usalama: udhibiti wa maudhui, ripoti, adhabu, kupambana na udanganyifu na kuzuia akaunti zilizofungiwa zisirudi.',
               'Kutafsiri ujumbe kwa lugha ya programu.',
@@ -350,7 +351,7 @@ const sw: LegalContent = {
             rows: [
               ['Supabase', 'Kuhifadhi (hosting) hifadhidata, akaunti, picha, selfie na ujumbe'],
               ['Vercel', 'Kuhifadhi (hosting) tovuti na programu'],
-              ['Face++ (Megvii)', 'Uchambuzi wa kiotomatiki wa selfie ya uthibitisho: kulinganisha na picha ya wasifu na kukadiria jinsia'],
+              ['Face++ (Megvii)', 'Uchambuzi wa kiotomatiki wa selfie ya uthibitisho: kulinganisha na picha ya wasifu na kukadiria jinsia; bonasi ya kukaribishwa: orodha binafsi ya nyuso za wanawake walioipokea'],
               ['SasPay', 'Malipo ya ununuzi wa tokeni (pesa kwa simu au kadi): inapokea anwani yako ya barua pepe, jina lako la kwanza, kifurushi ulichochagua na bei yake'],
               ['Agora', 'Kusafirisha moja kwa moja picha na sauti za simu za video (bila kurekodi)'],
               ['DeepL', 'Tafsiri ya kiotomatiki ya ujumbe uliopokelewa kwa lugha ya programu'],
@@ -373,8 +374,9 @@ const sw: LegalContent = {
               'Ujumbe (ikiwemo ule uliotumwa wakati wa simu na tafsiri zake): unafutwa kiotomatiki baada ya {{messageDays}}. Isipokuwa: mazungumzo yaliyoripotiwa huhifadhiwa hadi ripoti ishughulikiwe.',
               'Simu za video: hazirekodiwi kamwe.',
               'Selfie ya uthibitisho: inahifadhiwa hadi selfie mpya itakapochukua nafasi yake au hadi akaunti ifutwe.',
+              'Alama ya uso kwa ajili ya bonasi ya kukaribishwa: inahifadhiwa katika orodha binafsi ya Face++, hata baada ya akaunti kufutwa, ili tu mtu yule yule asipokee bonasi hii mara mbili.',
               'Wasifu, picha, historia ya simu, tokeni, krediti na ukadiriaji: vinahifadhiwa maadamu akaunti ipo.',
-              'Baada ya akaunti kufutwa, data yako inafutwa. Vinabaki tu, kwa ajili ya wajibu wetu wa kisheria na kupambana na udanganyifu: ununuzi na utoaji wa pesa uliofanyika, ripoti ulizotoa, vitambulisho vilivyozuiwa wakati wa kufungiwa na kumbukumbu za vitendo vya timu (zinahifadhiwa kwa miaka 5).',
+              'Baada ya akaunti kufutwa, data yako inafutwa. Vinabaki tu, kwa ajili ya wajibu wetu wa kisheria na kupambana na udanganyifu: ununuzi na utoaji wa pesa uliofanyika, ripoti ulizotoa, vitambulisho vilivyozuiwa wakati wa kufungiwa, alama ya uso iliyohifadhiwa kwa ajili ya bonasi ya kukaribishwa na kumbukumbu za vitendo vya timu (zinahifadhiwa kwa miaka 5).',
             ],
           },
         ],

@@ -9,7 +9,7 @@ const mg: LegalContent = {
   ui: {
     back: 'Hiverina',
     lastUpdated: 'Fanavaozana farany: {{date}}',
-    date: '22 Desambra 2026',
+    date: '23 Desambra 2026',
     publisher: 'Mpamoaka: {{name}}, orinasa voasoratra any Etazonia. Fifandraisana: {{email}}. Tranonkala: livekarea.app',
     hubTitle: 'Fampahalalana ara-dalàna',
     otherPages: 'Vakio koa',
@@ -294,7 +294,7 @@ const mg: LegalContent = {
             items: [
               'Kaonty: adiresy mailaka, tenimiafina (voatahiry amin’ny fomba miafina, tsy azon’ny ekipa vakiana mihitsy) na ireo fampahalalana avy amin’ny kaontinao Google (anarana, adiresy mailaka), maha-lahy na maha-vavy, firenena (aroso araka ny firenena misy ny fifandraisanao, tsy voatahiry ny adiresy IP-nao; azonao ovaina izany), daty nahaterahana raha omenao, daty nanekenao ireo lahatsoratra ireo.',
               'Mombamomba: anarana, sary, ary ireo fampahalalana ampianao amin’ny mombamomba anao.',
-              'Selfie fanamarinana (vehivavy): ilay selfie nalaina mivantana sy ny vokatry ny fandalinana azy ho azy (fitoviana amin’ny sarin’ny mombamomba, tombana ny maha-lahy na maha-vavy).',
+              'Selfie fanamarinana (vehivavy): ilay selfie nalaina mivantana sy ny vokatry ny fandalinana azy ho azy (fitoviana amin’ny sarin’ny mombamomba, tombana ny maha-lahy na maha-vavy). Ho an’ireo mahazo ny valisoa fandraisana: ny mari-pamantarana ny tarehiny, tehirizina ao anaty lisitra manokana ao amin’ny Face++.',
               'Hafatra: ireo hafatra an-tsoratra, ao anatin’izany ireo nalefa nandritra ny antso, ny fanomezana ary ny dikantenin’ireo hafatra.',
               'Antso: iza no niantso an’iza, oviana, nandritra ny hafiriana ary tamin’ny vidiny ohatrinona. Tsy voarakitra mihitsy ny sary sy ny feon’ny antso.',
               'Hetsika: tokens, kredy, fanomezana, ambaratonga, asa, fanasana namana, naoty nomena na voaray, fitsidihana mombamomba, sata an-tserasera, fidirana farany ary, ho an’ny vehivavy, fotoana nijanonana an-tserasera.',
@@ -317,6 +317,7 @@ const mg: LegalContent = {
             items: [
               'Hampandeha ny Karea: kaonty, galeria, antso, hafatra, fanomezana, ambaratonga, asa, fanasana namana.',
               'Hanamarina ny mombamomba ny vehivavy sy hiady amin’ny mombamomba sandoka.',
+              'Hanome ny valisoa fandraisana indray mandeha monja isaky ny olona: ampitahaina amin’ireo an’ny kaonty efa nahazo azy ny tarehy, ny fitaovana ary ny laharana fisintonana.',
               'Handray ny fandoavana ny fividianana tokens, hanala ny tokens, hanisa ny kredy ary handoa ny fisintonana.',
               'Hiantoka ny fiarovana: fanaraha-maso, fitatitra, sazy, ady amin’ny fisolokiana sy amin’ny fiverenan’ireo kaonty voarara.',
               'Handika ny hafatra ho amin’ny fitenin’ny rindranasa.',
@@ -351,7 +352,7 @@ const mg: LegalContent = {
             rows: [
               ['Supabase', 'Fampiantranoana ny tahiry angona, ny kaonty, ny sary, ny selfie ary ny hafatra'],
               ['Vercel', 'Fampiantranoana ny tranonkala sy ny rindranasa'],
-              ['Face++ (Megvii)', 'Fandalinana ho azy ny selfie fanamarinana: fampitahana amin’ny sarin’ny mombamomba sy tombana ny maha-lahy na maha-vavy'],
+              ['Face++ (Megvii)', 'Fandalinana ho azy ny selfie fanamarinana: fampitahana amin’ny sarin’ny mombamomba sy tombana ny maha-lahy na maha-vavy; valisoa fandraisana: lisitra manokana misy ny tarehin’ireo vehivavy efa nahazo azy'],
               ['SasPay', 'Fandoavana ny fividianana tokens (mobile money na karatra): mahazo ny adiresy mailakao, ny anaranao, ny fonosana nofidiana sy ny vidiny'],
               ['Agora', 'Fampitana mivantana ny sary sy ny feon’ny antso video (tsy misy firaketana)'],
               ['DeepL', 'Fandikana ho azy ny hafatra voaray ho amin’ny fitenin’ny rindranasa'],
@@ -374,8 +375,9 @@ const mg: LegalContent = {
               'Hafatra (ao anatin’izany ireo nalefa nandritra ny antso sy ny dikanteniny): voafafa ho azy aorian’ny {{messageDays}}. Ankoatra izany: tehirizina mandra-pahavitan’ny fandinihana ny fitatitra ny resaka voatatitra.',
               'Antso video: tsy voarakitra mihitsy.',
               'Selfie fanamarinana: tehirizina mandra-pisolo azy ny selfie vaovao na mandra-pamafana ny kaonty.',
+              'Mari-pamantarana ny tarehy ho an’ny valisoa fandraisana: tehirizina ao amin’ny lisitra manokana ao amin’ny Face++, na dia efa voafafa aza ny kaonty, mba tsy hahazoan’ny olona iray io valisoa io indroa fotsiny.',
               'Mombamomba, sary, tantaran’ny antso, tokens, kredy ary naoty: tehirizina raha mbola misy ny kaonty.',
-              'Aorian’ny famafana ny kaonty, voafafa ny angonao. Ireto ihany no tavela, noho ny adidinay ara-dalàna sy ny ady amin’ny fisolokiana: ny fividianana sy ny fisintonana efa natao, ny fitatitra nataonao, ireo famantarana voasakana nandritra ny fandrarana ary ny rakitry ny hetsika nataon’ny ekipa (tehirizina 5 taona).',
+              'Aorian’ny famafana ny kaonty, voafafa ny angonao. Ireto ihany no tavela, noho ny adidinay ara-dalàna sy ny ady amin’ny fisolokiana: ny fividianana sy ny fisintonana efa natao, ny fitatitra nataonao, ireo famantarana voasakana nandritra ny fandrarana, ny mari-pamantarana ny tarehy tehirizina ho an’ny valisoa fandraisana ary ny rakitry ny hetsika nataon’ny ekipa (tehirizina 5 taona).',
             ],
           },
         ],

@@ -8,7 +8,7 @@ const en: LegalContent = {
   ui: {
     back: 'Back',
     lastUpdated: 'Last updated: {{date}}',
-    date: 'December 22, 2026',
+    date: 'December 23, 2026',
     publisher: 'Publisher: {{name}}, a company registered in the United States. Contact: {{email}}. Website: livekarea.app',
     hubTitle: 'Legal information',
     otherPages: 'See also',
@@ -293,7 +293,7 @@ const en: LegalContent = {
             items: [
               'Account: email address, password (stored encrypted, never readable by the team) or the information from your Google account (name, email address), gender, country (suggested from the country of your connection, without storing your IP address; you can change it), date of birth if you give it, the date on which you accepted these texts.',
               'Profile: first name, photos, and the information you add to your profile.',
-              'Verification selfie (women): the selfie taken live and the result of its automatic analysis (how much it looks like the profile photo, gender estimate).',
+              'Verification selfie (women): the selfie taken live and the result of its automatic analysis (how much it looks like the profile photo, gender estimate). For women who receive the welcome bonus: a faceprint, kept in a private list at Face++.',
               'Messages: the written messages, including those sent during a call, gifts and translations of messages.',
               'Calls: who called whom, when, for how long and at what price. The video and sound of calls are never recorded.',
               'Activity: tokens, credits, gifts, level, tasks, referrals, ratings given or received, profile visits, online status, last login and, for women, time spent online.',
@@ -316,6 +316,7 @@ const en: LegalContent = {
             items: [
               'To make Karea work: account, gallery, calls, messages, gifts, levels, tasks, referrals.',
               'To verify women’s profiles and fight fake profiles.',
+              'To give the welcome bonus only once per person: the face, the device and the withdrawal number are compared with those of the accounts that have already received it.',
               'To collect token purchases, deduct tokens, calculate credits and pay withdrawals.',
               'To keep Karea safe: moderation, reports, sanctions, fighting fraud and stopping banned accounts from coming back.',
               'To translate messages into the language of the app.',
@@ -350,7 +351,7 @@ const en: LegalContent = {
             rows: [
               ['Supabase', 'Hosting of the database, accounts, photos, selfies and messages'],
               ['Vercel', 'Hosting of the website and the app'],
-              ['Face++ (Megvii)', 'Automatic analysis of the verification selfie: comparison with the profile photo and gender estimate'],
+              ['Face++ (Megvii)', 'Automatic analysis of the verification selfie: comparison with the profile photo and gender estimate; welcome bonus: private list of the faces of the women who received it'],
               ['SasPay', 'Payment of token purchases (mobile money or card): receives your email address, your first name, the chosen pack and its price'],
               ['Agora', 'Live transmission of the video and sound of video calls (no recording)'],
               ['DeepL', 'Automatic translation of received messages into the language of the app'],
@@ -373,8 +374,9 @@ const en: LegalContent = {
               'Messages (including those sent during a call and their translations): deleted automatically after {{messageDays}}. Exception: a reported conversation is kept until the report has been handled.',
               'Video calls: never recorded.',
               'Verification selfie: kept until a new selfie replaces it or until the account is deleted.',
+              'Faceprint for the welcome bonus: kept in Face++’s private list, even after the account is deleted, only so that the same person does not receive this bonus twice.',
               'Profile, photos, call history, tokens, credits and ratings: kept as long as the account exists.',
-              'After the account is deleted, your data is erased. Only the following are kept, for our legal obligations and to fight fraud: purchases and withdrawals already made, reports you made, identifiers blocked during a ban and the log of the team’s actions (kept for 5 years).',
+              'After the account is deleted, your data is erased. Only the following are kept, for our legal obligations and to fight fraud: purchases and withdrawals already made, reports you made, identifiers blocked during a ban, the faceprint kept for the welcome bonus and the log of the team’s actions (kept for 5 years).',
             ],
           },
         ],

@@ -225,19 +225,30 @@ un compte admin, puis ouverture à tous les hommes : version à ré-exécuter, q
   Réglages « Paiements SasPay » (`app_config`), Finances « Paiements SasPay » (`admin_list_saspay_payments`).
 - Politique de confidentialité : SasPay dans les 7 langues (`LEGAL_VERSION` 2026-12-22).
 
-## Bonus de bienvenue des femmes (en cours)
+## Bonus de bienvenue des femmes
 
-État : `supabase/sql/bonus_bienvenue_femmes.sql` écrit et testé en local, PAS encore exécuté en production. Fenêtre de
-bienvenue faite. Reste à faire : contrôle du visage par le serveur (liste privée Face++), écrans admin (Finances, Retraits,
-Réglages), politique de confidentialité en 7 langues.
+État (`supabase/sql/bonus_bienvenue_femmes.sql`, exécuté en production le 2026-12-23) :
 
-- Réglages `app_config` : `welcome_bonus_usd` (valeur en dollars, jamais montrée aux femmes) et `welcome_bonus_remaining`
-  (places restantes). Crédits = dollars ÷ `withdrawal_rate_usd`, calculés par la base. Femmes déjà vérifiées avant le
-  lancement : « pas concernées ».
+- Réglages `app_config` (Admin › Réglages « Bonus de bienvenue des femmes ») : `welcome_bonus_usd` (valeur en dollars,
+  jamais montrée aux femmes) et `welcome_bonus_remaining` (places restantes). Crédits = dollars ÷ `withdrawal_rate_usd`,
+  calculés par la base. Femmes déjà vérifiées avant le lancement : « pas concernées ».
 - À la validation du visage (`trg_welcome_bonus_on_verified`) : place réservée (`pending`) ; même appareil qu'un compte qui
-  a le bonus : `blocked`. Versement seulement par le serveur (`welcome_bonus_begin_check` / `welcome_bonus_finish_check`,
-  clé service) après recherche du visage dans la liste privée Face++. Crédits sur `earned_tokens`, jamais dans
-  `transactions` (ni niveaux, ni tâches, ni parrainage).
-- Fenêtre `WelcomeBonusPrompt` (dans `MainAppShell`) : lit `get_my_welcome_bonus`, crédits seulement, une seule fois
+  a le bonus : `blocked`. Crédits sur `earned_tokens`, jamais dans `transactions` (ni niveaux, ni tâches, ni parrainage).
+- Contrôle du visage : route `/api/welcome-bonus` (session de la femme, rien d'envoyé par le navigateur) →
+  `src/lib/welcomeBonus.ts` (clé service) : `welcome_bonus_begin_check` (appareil revérifié, 5 min entre deux essais), puis
+  Face++ (`createFaceppFaceList` dans `facepp.ts`) : Detect, Search dans la liste privée `karea_welcome_bonus` (seuil
+  « 1e-5 », plus strict que la vérification car comparé à toute la liste). Visage d'un AUTRE compte au-dessus du seuil :
+  bloqué, visage non ajouté. Sinon face/setuserid (compte Karea) puis faceset/create (force_merge=1, crée la liste au
+  premier visage), et seulement ensuite `welcome_bonus_finish_check` verse. Panne : reste en attente (`last_error`).
+  Un bonus versé à la main par un admin n'ajoute pas le visage à la liste. Le `face_token` n'est pas gardé chez Karea :
+  le visage reste chez Face++ après la suppression du compte (écrit dans la politique de confidentialité).
+- Fenêtre `WelcomeBonusPrompt` (dans `MainAppShell`) : lit `get_my_welcome_bonus` ; en attente, appelle la route, à
+  l'ouverture de l'appli, à l'événement `karea:verification-approved` (`announceVerificationApproved`, envoyé par
+  `requestAutoVerification` et `VerificationApprovedNotice`) et au retour sur l'appli. Crédits seulement, une seule fois
   (`mark_my_welcome_bonus_seen`). Textes : espace `welcome` des 7 dictionnaires. Styles à la fin de `globals.css` :
   écrire `-webkit-backdrop-filter` AVANT `backdrop-filter`, sinon la compilation retire le flou pour Chrome et Android.
+- Admin › Finances « Bonus de bienvenue » (`AdminWelcomeBonuses` : `admin_list_welcome_bonuses`, « Verser » / « Refuser »
+  par `admin_decide_welcome_bonus`, motif obligatoire). Admin › Retraits : alerte quand le numéro Mobile Money a déjà servi
+  à un autre compte qui a le bonus (`admin_welcome_bonus_withdrawal_flags`), l'admin décide.
+- Politique de confidentialité (7 langues, `LEGAL_VERSION` 2026-12-23) : liste privée Face++, comparaison visage, appareil
+  et numéro de retrait, conservation après suppression du compte.

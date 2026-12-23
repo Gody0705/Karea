@@ -6,6 +6,8 @@ import { Fraunces } from 'next/font/google'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { createClient } from '@/lib/supabase/client'
 import { useCallOnScreen } from '@/lib/hooks/useCallOnScreen'
+import { VERIFICATION_APPROVED_EVENT } from '@/lib/verification'
+import type { WelcomeBonus } from '@/types/database'
 
 // Police du titre : chargée seulement quand la fenêtre s'affiche (pas de préchargement pour tout le monde)
 const titleFont = Fraunces({ subsets: ['latin', 'latin-ext'], weight: '600', display: 'swap', preload: false })
@@ -17,6 +19,8 @@ const RETRY_DELAY_MS = 4000
 // Le compteur démarre quand le cadeau s'ouvre
 const COUNT_DELAY_MS = 1000
 const COUNT_DURATION_MS = 1500
+// Le serveur a 30 s pour contrôler le visage (Face++)
+const CHECK_TIMEOUT_MS = 35_000
 
 // Quelques confettis discrets, toujours les mêmes (position finale, rotation, couleur, délai)
 const CONFETTI: { x: number; y: number; r: number; color: string; delay: number; round?: boolean }[] = [
@@ -48,6 +52,25 @@ function markSeenHere(userId: string) {
     localStorage.setItem(seenKey(userId), new Date().toISOString())
   } catch {
     // Stockage bloqué : la base garde de toute façon « vue »
+  }
+}
+
+/**
+ * Bonus en attente : le serveur contrôle le visage (liste privée Face++) puis renvoie le bonus.
+ * undefined si le serveur ne répond pas (nouvel essai plus tard).
+ */
+async function requestWelcomeBonusCheck(): Promise<WelcomeBonus | null | undefined> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS)
+  try {
+    const response = await fetch('/api/welcome-bonus', { method: 'POST', cache: 'no-store', signal: controller.signal })
+    if (!response.ok) return undefined
+    const { bonus } = (await response.json()) as { bonus?: WelcomeBonus | null }
+    return bonus ?? null
+  } catch {
+    return undefined
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -151,6 +174,7 @@ function GiftIllustration() {
 /**
  * Femmes : fenêtre de bienvenue, une seule fois, quand le bonus de bienvenue a été versé
  * (« Bienvenue sur Karea ! Cadeau : vous avez reçu X crédits pour votre arrivée. »).
+ * Bonus en attente : demande au serveur le contrôle du visage (/api/welcome-bonus), qui le verse ou le bloque.
  * X vient de la base (get_my_welcome_bonus), jamais de dollars. « Merci ! » la ferme pour toujours
  * (mark_my_welcome_bonus_seen). Attend qu'aucune autre fenêtre ni aucun appel ne soit à l'écran.
  */
@@ -174,20 +198,59 @@ export function WelcomeBonusPrompt({
   const [open, setOpen] = useState(false)
   const thanksRef = useRef<HTMLButtonElement>(null)
 
-  // Bonus versé et pas encore vu ?
+  // Bonus versé et pas encore vu ? En attente : contrôle du visage par le serveur.
+  // À l'ouverture de l'appli, dès que le visage est validé, et au retour sur l'appli tant qu'il est en attente.
   useEffect(() => {
     if (!ready || !userId || gender !== 'female' || wasSeenHere(userId)) return
     let cancelled = false
-    supabase.rpc('get_my_welcome_bonus').then(({ data, error }) => {
+    let busy = false
+    let again = false
+    let pending = false
+
+    const apply = (bonus: WelcomeBonus | null) => {
       if (cancelled) return
-      if (error) {
-        console.warn('[bonus de bienvenue] Lecture impossible :', error.message)
+      pending = bonus?.status === 'pending'
+      if (bonus?.status === 'granted' && !bonus.seen && Number(bonus.tokens) > 0) setTokens(Number(bonus.tokens))
+    }
+
+    const check = async () => {
+      if (cancelled) return
+      if (busy) {
+        again = true
         return
       }
-      if (data?.status === 'granted' && !data.seen && Number(data.tokens) > 0) setTokens(Number(data.tokens))
-    })
+      busy = true
+      try {
+        const { data, error } = await supabase.rpc('get_my_welcome_bonus')
+        if (error) {
+          console.warn('[bonus de bienvenue] Lecture impossible :', error.message)
+          return
+        }
+        apply(data)
+        if (data?.status === 'pending' && !cancelled) {
+          const checked = await requestWelcomeBonusCheck()
+          if (checked !== undefined) apply(checked)
+        }
+      } finally {
+        busy = false
+        if (again) {
+          again = false
+          void check()
+        }
+      }
+    }
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && pending) void check()
+    }
+
+    void check()
+    window.addEventListener(VERIFICATION_APPROVED_EVENT, check)
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       cancelled = true
+      window.removeEventListener(VERIFICATION_APPROVED_EVENT, check)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [ready, userId, gender, supabase])
 

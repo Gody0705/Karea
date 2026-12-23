@@ -238,6 +238,11 @@ export function adminErrorMessage(error: unknown): string {
     ['KAREA_WITHDRAWAL_NOT_FOUND', 'Cette demande de retrait n’existe plus.'],
     ['KAREA_WITHDRAWAL_ALREADY_PROCESSED', 'Cette demande de retrait a déjà été traitée.'],
     ['KAREA_NOTE_TOO_LONG', 'Message trop long (500 caractères au plus).'],
+    ['KAREA_WELCOME_BONUS_NOT_FOUND', 'Ce bonus de bienvenue n’existe plus.'],
+    ['KAREA_WELCOME_BONUS_ALREADY_DECIDED', 'Ce bonus de bienvenue a déjà été versé ou refusé.'],
+    ['KAREA_WELCOME_BONUS_NOT_VERIFIED', 'Impossible de verser : ce compte n’est plus vérifié, ou il est suspendu ou banni.'],
+    ['KAREA_WELCOME_BONUS_NO_PLACE', 'Plus de bonus de bienvenue disponible : augmentez « Bonus de bienvenue restants » dans Réglages.'],
+    ['KAREA_WELCOME_BONUS_NOT_SET', 'Montant du bonus impossible à calculer : vérifiez « Valeur du bonus de bienvenue » et le taux de retrait dans Réglages.'],
     ['PHOTO_NOT_FOUND', 'Cette photo n’existe plus.'],
     ['INVALID_AVATAR_URL', 'Cette photo ne peut pas devenir la photo de profil.'],
     [

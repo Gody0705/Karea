@@ -8,7 +8,7 @@ const fr: LegalContent = {
   ui: {
     back: 'Retour',
     lastUpdated: 'Dernière mise à jour : {{date}}',
-    date: '22 décembre 2026',
+    date: '23 décembre 2026',
     publisher: 'Éditeur : {{name}}, société enregistrée aux États-Unis. Contact : {{email}}. Site : livekarea.app',
     hubTitle: 'Informations légales',
     otherPages: 'À lire aussi',
@@ -292,7 +292,7 @@ const fr: LegalContent = {
             items: [
               'Compte : adresse e-mail, mot de passe (enregistré de façon chiffrée, jamais lisible par l’équipe) ou informations de votre compte Google (nom, adresse e-mail), genre, pays (proposé d’après le pays de votre connexion, sans enregistrer votre adresse IP ; vous pouvez le changer), date de naissance si vous l’indiquez, date à laquelle vous avez accepté ces textes.',
               'Profil : prénom, photos, et les informations que vous ajoutez à votre profil.',
-              'Selfie de vérification (femmes) : le selfie pris en direct et le résultat de son analyse automatique (ressemblance avec la photo de profil, estimation du genre).',
+              'Selfie de vérification (femmes) : le selfie pris en direct et le résultat de son analyse automatique (ressemblance avec la photo de profil, estimation du genre). Pour celles qui reçoivent le bonus de bienvenue : l’empreinte de leur visage, gardée dans une liste privée chez Face++.',
               'Messages : les messages écrits, y compris ceux envoyés pendant un appel, les cadeaux et les traductions des messages.',
               'Appels : qui a appelé qui, quand, combien de temps et à quel prix. L’image et le son des appels ne sont jamais enregistrés.',
               'Activité : tokens, crédits, cadeaux, niveau, tâches, parrainage, notes données ou reçues, visites de profils, statut en ligne, dernière connexion et, pour les femmes, temps passé en ligne.',
@@ -315,6 +315,7 @@ const fr: LegalContent = {
             items: [
               'Faire fonctionner Karea : compte, galerie, appels, messages, cadeaux, niveaux, tâches, parrainage.',
               'Vérifier les profils des femmes et lutter contre les faux profils.',
+              'Donner le bonus de bienvenue une seule fois par personne : le visage, l’appareil et le numéro de retrait sont comparés à ceux des comptes qui l’ont déjà reçu.',
               'Encaisser les achats de tokens, débiter les tokens, calculer les crédits et payer les retraits.',
               'Assurer la sécurité : modération, signalements, sanctions, lutte contre la fraude et contre le retour des comptes bannis.',
               'Traduire les messages dans la langue de l’application.',
@@ -349,7 +350,7 @@ const fr: LegalContent = {
             rows: [
               ['Supabase', 'Hébergement de la base de données, des comptes, des photos, des selfies et des messages'],
               ['Vercel', 'Hébergement du site et de l’application'],
-              ['Face++ (Megvii)', 'Analyse automatique du selfie de vérification : comparaison avec la photo de profil et estimation du genre'],
+              ['Face++ (Megvii)', 'Analyse automatique du selfie de vérification : comparaison avec la photo de profil et estimation du genre ; bonus de bienvenue : liste privée des visages des femmes qui l’ont reçu'],
               ['SasPay', 'Paiement des achats de tokens (mobile money ou carte) : reçoit votre adresse e-mail, votre prénom, le pack choisi et son prix'],
               ['Agora', 'Transmission en direct de l’image et du son des appels vidéo (sans enregistrement)'],
               ['DeepL', 'Traduction automatique des messages reçus dans la langue de l’application'],
@@ -372,8 +373,9 @@ const fr: LegalContent = {
               'Messages (y compris ceux envoyés pendant un appel et leurs traductions) : supprimés automatiquement après {{messageDays}}. Exception : une conversation signalée est gardée jusqu’au traitement du signalement.',
               'Appels vidéo : jamais enregistrés.',
               'Selfie de vérification : gardé jusqu’à ce qu’un nouveau selfie le remplace ou jusqu’à la suppression du compte.',
+              'Empreinte du visage pour le bonus de bienvenue : gardée dans la liste privée de Face++, même après la suppression du compte, seulement pour qu’une même personne ne reçoive pas deux fois ce bonus.',
               'Profil, photos, historique des appels, tokens, crédits et notes : gardés tant que le compte existe.',
-              'Après la suppression du compte, vos données sont effacées. Restent seulement, pour nos obligations légales et la lutte contre la fraude : les achats et les retraits effectués, les signalements que vous avez faits, les identifiants bloqués lors d’un bannissement et le journal des actions de l’équipe (gardé 5 ans).',
+              'Après la suppression du compte, vos données sont effacées. Restent seulement, pour nos obligations légales et la lutte contre la fraude : les achats et les retraits effectués, les signalements que vous avez faits, les identifiants bloqués lors d’un bannissement, l’empreinte du visage gardée pour le bonus de bienvenue et le journal des actions de l’équipe (gardé 5 ans).',
             ],
           },
         ],

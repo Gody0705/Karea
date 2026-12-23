@@ -1,6 +1,6 @@
 /** Réglages de l'admin : libellés lisibles des clés de app_config et tarifs encore écrits dans le code. */
 
-export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'verification' | 'moderation' | 'rating' | 'referral' | 'payment' | 'bonus' | 'other'
+export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'verification' | 'moderation' | 'rating' | 'referral' | 'payment' | 'welcome' | 'bonus' | 'other'
 
 export interface ConfigMeta {
   label: string
@@ -37,6 +37,11 @@ export const CONFIG_GROUPS: { key: ConfigGroup; title: string; description?: str
     key: 'payment',
     title: 'Paiements SasPay',
     description: 'Lus par le serveur à chaque « Acheter » de la boutique (saspay_create_payment). Les prix viennent toujours de token_packs et country_currencies.',
+  },
+  {
+    key: 'welcome',
+    title: 'Bonus de bienvenue des femmes',
+    description: 'Lus par le serveur à la validation du visage d’une nouvelle femme : place réservée, contrôle du visage par Face++ (liste privée), puis crédits versés. Suivi et décisions dans Finances › « Bonus de bienvenue ».',
   },
   { key: 'bonus', title: 'Bonus quotidien' },
   { key: 'other', title: 'Autres réglages' },
@@ -104,6 +109,23 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
     min: 1,
     integer: true,
     hint: 'Au-delà, « Acheter » est refusé tant que les paiements précédents ne sont ni payés ni expirés (double-clics, abus).',
+  },
+  welcome_bonus_usd: {
+    label: 'Valeur du bonus de bienvenue',
+    group: 'welcome',
+    unit: '$',
+    min: 0.01,
+    max: 1000,
+    hint: 'Versée en crédits au taux de retrait du jour de la vérification. Les femmes ne voient jamais de dollars, seulement les crédits.',
+  },
+  welcome_bonus_remaining: {
+    label: 'Bonus de bienvenue restants',
+    group: 'welcome',
+    unit: 'bonus',
+    min: 0,
+    max: 1000000,
+    integer: true,
+    hint: 'Diminue de 1 à chaque place réservée ; une place est rendue si le bonus est bloqué ou refusé. 0 = plus de bonus pour les vérifications suivantes.',
   },
   message_translation_enabled: {
     label: 'Traduction automatique des messages (DeepL)',

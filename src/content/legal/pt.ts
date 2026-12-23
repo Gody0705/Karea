@@ -8,7 +8,7 @@ const pt: LegalContent = {
   ui: {
     back: 'Voltar',
     lastUpdated: 'Última atualização: {{date}}',
-    date: '22 de dezembro de 2026',
+    date: '23 de dezembro de 2026',
     publisher: 'Editor: {{name}}, empresa registada nos Estados Unidos. Contacto: {{email}}. Site: livekarea.app',
     hubTitle: 'Informações legais',
     otherPages: 'Leia também',
@@ -293,7 +293,7 @@ const pt: LegalContent = {
             items: [
               'Conta: endereço de e-mail, senha (guardada de forma encriptada, nunca legível pela equipa) ou informações da sua conta Google (nome, endereço de e-mail), género, país (sugerido a partir do país da sua ligação, sem guardar o seu endereço IP; pode alterá-lo), data de nascimento se a indicar, data em que aceitou estes textos.',
               'Perfil: nome próprio, fotos e as informações que acrescentar ao seu perfil.',
-              'Selfie de verificação (mulheres): a selfie tirada ao vivo e o resultado da sua análise automática (semelhança com a foto de perfil, estimativa do género).',
+              'Selfie de verificação (mulheres): a selfie tirada ao vivo e o resultado da sua análise automática (semelhança com a foto de perfil, estimativa do género). Para as que recebem o bónus de boas-vindas: a impressão facial, guardada numa lista privada na Face++.',
               'Mensagens: as mensagens escritas, incluindo as enviadas durante uma chamada, os presentes e as traduções das mensagens.',
               'Chamadas: quem ligou a quem, quando, durante quanto tempo e a que preço. A imagem e o som das chamadas nunca são gravados.',
               'Atividade: tokens, créditos, presentes, nível, tarefas, apadrinhamento, avaliações dadas ou recebidas, visitas a perfis, estado online, último acesso e, para as mulheres, tempo passado online.',
@@ -316,6 +316,7 @@ const pt: LegalContent = {
             items: [
               'Fazer funcionar a Karea: conta, galeria, chamadas, mensagens, presentes, níveis, tarefas, apadrinhamento.',
               'Verificar os perfis das mulheres e combater os perfis falsos.',
+              'Dar o bónus de boas-vindas uma única vez por pessoa: o rosto, o dispositivo e o número de levantamento são comparados com os das contas que já o receberam.',
               'Cobrar as compras de tokens, debitar os tokens, calcular os créditos e pagar os levantamentos.',
               'Garantir a segurança: moderação, denúncias, sanções, luta contra a fraude e contra o regresso das contas banidas.',
               'Traduzir as mensagens para o idioma da aplicação.',
@@ -350,7 +351,7 @@ const pt: LegalContent = {
             rows: [
               ['Supabase', 'Alojamento da base de dados, das contas, das fotos, das selfies e das mensagens'],
               ['Vercel', 'Alojamento do site e da aplicação'],
-              ['Face++ (Megvii)', 'Análise automática da selfie de verificação: comparação com a foto de perfil e estimativa do género'],
+              ['Face++ (Megvii)', 'Análise automática da selfie de verificação: comparação com a foto de perfil e estimativa do género; bónus de boas-vindas: lista privada dos rostos das mulheres que o receberam'],
               ['SasPay', 'Pagamento das compras de tokens (dinheiro móvel ou cartão): recebe o seu endereço de e-mail, o seu nome próprio, o pack escolhido e o seu preço'],
               ['Agora', 'Transmissão em direto da imagem e do som das videochamadas (sem gravação)'],
               ['DeepL', 'Tradução automática das mensagens recebidas para o idioma da aplicação'],
@@ -373,8 +374,9 @@ const pt: LegalContent = {
               'Mensagens (incluindo as enviadas durante uma chamada e as suas traduções): eliminadas automaticamente após {{messageDays}}. Exceção: uma conversa denunciada é guardada até a denúncia ser tratada.',
               'Videochamadas: nunca gravadas.',
               'Selfie de verificação: guardada até ser substituída por uma nova selfie ou até à eliminação da conta.',
+              'Impressão facial para o bónus de boas-vindas: guardada na lista privada da Face++, mesmo após a eliminação da conta, apenas para que a mesma pessoa não receba este bónus duas vezes.',
               'Perfil, fotos, histórico de chamadas, tokens, créditos e avaliações: guardados enquanto a conta existir.',
-              'Após a eliminação da conta, os seus dados são apagados. Ficam apenas, para cumprir as nossas obrigações legais e combater a fraude: as compras e os levantamentos efetuados, as denúncias que fez, os identificadores bloqueados aquando de um banimento e o registo das ações da equipa (guardado durante 5 anos).',
+              'Após a eliminação da conta, os seus dados são apagados. Ficam apenas, para cumprir as nossas obrigações legais e combater a fraude: as compras e os levantamentos efetuados, as denúncias que fez, os identificadores bloqueados aquando de um banimento, a impressão facial guardada para o bónus de boas-vindas e o registo das ações da equipa (guardado durante 5 anos).',
             ],
           },
         ],

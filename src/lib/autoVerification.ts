@@ -91,7 +91,7 @@ export function profilePhotoObject(avatarUrl: string | null | undefined, supabas
   return { bucket: match[1], path }
 }
 
-async function download(admin: AdminClient, bucket: string, path: string): Promise<Buffer> {
+export async function download(admin: AdminClient, bucket: string, path: string): Promise<Buffer> {
   const { data, error } = await admin.storage.from(bucket).download(path)
   if (error || !data) throw new Error(`download_failed: ${error?.message ?? 'fichier introuvable'}`)
   if (data.size > MAX_DOWNLOAD_BYTES) throw new Error('download_failed: fichier trop volumineux')
@@ -99,7 +99,7 @@ async function download(admin: AdminClient, bucket: string, path: string): Promi
 }
 
 /** JPEG redressé (orientation EXIF), réduit jusqu'à passer sous 2 Mo : format accepté par les deux services. */
-async function toJpeg(input: Buffer): Promise<Buffer> {
+export async function toJpeg(input: Buffer): Promise<Buffer> {
   for (const { side, quality } of JPEG_STEPS) {
     const output = await sharp(input)
       .rotate()
@@ -111,7 +111,7 @@ async function toJpeg(input: Buffer): Promise<Buffer> {
   throw new Error('image trop lourde, même réduite')
 }
 
-function describeError(err: unknown): string {
+export function describeError(err: unknown): string {
   if (err instanceof Error) return `${err.name}: ${err.message}`.slice(0, 300)
   return String(err).slice(0, 300)
 }
