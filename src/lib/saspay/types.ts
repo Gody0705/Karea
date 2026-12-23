@@ -18,8 +18,8 @@ export interface AdminSaspayStatus {
   hasApiKey: boolean
   hasWebhookSecret: boolean
   hasServiceKey: boolean
-  /** Feu vert (app_config saspay_open_to_all) : non = seuls les comptes admin paient */
-  openToAll: boolean
+  /** La base a encore l'ancien verrou « admins seulement » (paiements_saspay.sql pas ré-exécuté) */
+  oldAdminLock: boolean
   webhookUrl: string
   /** Résultat de GET /pricing/my-rates/ avec la clé */
   check: 'ok' | 'not_configured' | 'unauthorized' | 'forbidden' | 'rate_limited' | 'unreachable' | 'error'

@@ -113,27 +113,27 @@ export function AdminSaspaySettings() {
             ) : status.hasApiKey ? (
               <Badge tone="red">Clé d’un format inconnu (ni sk_test_ ni sk_live_)</Badge>
             ) : (
-              <Badge tone="neutral">Non configuré : la boutique affiche « Paiement bientôt disponible »</Badge>
+              <Badge tone="neutral">Non configuré : la boutique affiche « Paiement momentanément indisponible »</Badge>
             )}
           </div>
           {mode && (
             <div className="flex flex-wrap items-center gap-2" data-testid="saspay-access">
               <span className="text-xs text-white/60">Qui peut payer :</span>
-              {mode === 'live' && status.openToAll ? (
+              {mode === 'live' && !status.oldAdminLock ? (
                 <Badge tone="green">Tous les hommes</Badge>
               ) : (
                 <Badge tone="amber">Comptes admin seulement</Badge>
               )}
             </div>
           )}
-          {mode === 'sandbox' && (
-            <p className="text-[11px] text-white/55">En mode test, seuls les comptes admin peuvent payer (numéros de test SasPay). Les autres membres voient « Paiement bientôt disponible ».</p>
-          )}
-          {mode === 'live' && !status.openToAll && (
-            <p className="text-[11px] text-white/55">
-              Argent réel, mais seuls les comptes admin peuvent acheter (essais avant le feu vert). Les autres membres voient « Paiement bientôt disponible ». Pour ouvrir à tous : réglage
-              « Paiement ouvert à tous les hommes » sur Oui, dans « Paiements SasPay » plus bas.
+          {mode === 'live' && status.oldAdminLock && (
+            <p className="text-[11px] font-semibold text-amber-300" data-testid="saspay-old-lock">
+              La base a encore l’ancien verrou « admins seulement » : ré-exécutez supabase/sql/paiements_saspay.sql pour ouvrir le paiement à tous les hommes. En attendant, les
+              autres voient « Paiement momentanément indisponible ».
             </p>
+          )}
+          {mode === 'sandbox' && (
+            <p className="text-[11px] text-white/55">En mode test, seuls les comptes admin peuvent payer (numéros de test SasPay). Les autres membres voient « Paiement momentanément indisponible ».</p>
           )}
 
           <ul className="space-y-1.5">

@@ -810,7 +810,7 @@
     "summary": "Tokeni {{tokens}} · {{amount}}",
     "close": "Funga",
     "errors": {
-      "not_available": "Malipo yanakuja hivi karibuni",
+      "not_available": "Malipo hayapatikani kwa sasa. Jaribu tena baadaye.",
       "men_only": "Duka ni la wanaume pekee.",
       "restricted": "Akaunti yako imesimamishwa: ununuzi umezuiwa kwa sasa.",
       "pack_unavailable": "Kifurushi hiki hakipatikani tena. Pakia upya ukurasa.",

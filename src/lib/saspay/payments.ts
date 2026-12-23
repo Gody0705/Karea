@@ -19,7 +19,7 @@ import {
 
 /** Erreurs renvoyées à la boutique (texte dans l'espace « shop » des dictionnaires). */
 export type CheckoutErrorCode =
-  | 'not_available' // paiement pas encore ouvert (clé absente, réservé à l'équipe avant le feu vert)
+  | 'not_available' // paiement momentanément impossible (clé absente ou refusée ; mode test réservé à l'équipe)
   | 'men_only'
   | 'restricted'
   | 'pack_unavailable'
@@ -36,7 +36,7 @@ export type CheckoutOutcome =
 
 const SQL_ERRORS: [string, CheckoutErrorCode, number][] = [
   ['KAREA_PAYMENT_TEST_ADMIN_ONLY', 'not_available', 503],
-  ['KAREA_PAYMENT_ADMIN_ONLY', 'not_available', 503],
+  ['KAREA_PAYMENT_ADMIN_ONLY', 'not_available', 503], // ancienne version de la base (avant ré-exécution du SQL)
   ['KAREA_PAYMENT_ENVIRONMENT', 'not_available', 503],
   ['KAREA_PAYMENT_MEN_ONLY', 'men_only', 403],
   ['KAREA_ACCOUNT_RESTRICTED', 'restricted', 403],
@@ -60,16 +60,6 @@ function feeAmount(debited: string | null, net: string | null): string | null {
   if (debited === null || net === null) return null
   const fee = Math.round((Number(debited) - Number(net)) * 100) / 100
   return Number.isFinite(fee) ? fee.toFixed(2) : null
-}
-
-/** Clé app_config du feu vert : tant qu'elle ne vaut pas « oui », seuls les comptes admin paient (aussi en réel). */
-export const SASPAY_OPEN_TO_ALL_KEY = 'saspay_open_to_all'
-
-/** Feu vert donné ? Réglage absent, illisible ou autre que « oui » : fermé (admins seulement). */
-export async function isSaspayOpenToAll(admin: AdminClient): Promise<boolean> {
-  const { data, error } = await admin.from('app_config').select('value').eq('key', SASPAY_OPEN_TO_ALL_KEY).maybeSingle<{ value: unknown }>()
-  if (error || !data) return false
-  return data.value === true || data.value === 'true'
 }
 
 export async function startSaspayCheckout(

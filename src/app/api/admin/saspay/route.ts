@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
-import { isSaspayOpenToAll } from '@/lib/saspay/payments'
+import { createAdminClient, type AdminClient } from '@/lib/supabase/admin'
 import { describeSaspayError, getMyRates, getSaspayConfig, getWebhookUrl, type SaspayNetworkRate } from '@/lib/saspay/api'
 import type { AdminSaspayStatus } from '@/lib/saspay/types'
 
@@ -10,6 +9,16 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 15
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
+
+/**
+ * Ancien verrou « admins seulement » encore actif dans la base : la clé provisoire saspay_open_to_all existe
+ * et ne vaut pas oui (paiements_saspay.sql pas ré-exécuté). La base refuse alors les autres hommes.
+ */
+async function hasOldAdminLock(admin: AdminClient): Promise<boolean> {
+  const { data, error } = await admin.from('app_config').select('value').eq('key', 'saspay_open_to_all').maybeSingle<{ value: unknown }>()
+  if (error || !data) return false
+  return data.value !== true && data.value !== 'true'
+}
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 120) : null)
 
@@ -34,7 +43,7 @@ export async function GET() {
     hasApiKey: config.hasApiKey,
     hasWebhookSecret: config.hasWebhookSecret,
     hasServiceKey: !!admin,
-    openToAll: admin ? await isSaspayOpenToAll(admin) : false,
+    oldAdminLock: admin ? await hasOldAdminLock(admin) : false,
     webhookUrl: getWebhookUrl(),
     check: 'not_configured',
     networks: [],

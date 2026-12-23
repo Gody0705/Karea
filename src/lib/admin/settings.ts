@@ -89,11 +89,6 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
     integer: true,
     hint: 'Compté à partir de la vérification de la filleule. S’applique aussi aux parrainages en cours.',
   },
-  saspay_open_to_all: {
-    label: 'Paiement ouvert à tous les hommes',
-    group: 'payment',
-    hint: 'Non : seuls les comptes admin peuvent acheter des tokens, même avec la clé réelle (essais avant le feu vert) ; les autres voient « Paiement bientôt disponible ». Oui : tous les hommes peuvent payer (sauf en mode test, toujours réservé aux admins).',
-  },
   saspay_checkout_minutes: {
     label: 'Validité d’une page de paiement',
     group: 'payment',

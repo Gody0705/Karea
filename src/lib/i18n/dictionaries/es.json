@@ -810,7 +810,7 @@
     "summary": "{{tokens}} tokens · {{amount}}",
     "close": "Cerrar",
     "errors": {
-      "not_available": "Pago disponible pronto",
+      "not_available": "El pago no está disponible por el momento. Inténtalo más tarde.",
       "men_only": "La tienda está reservada a los hombres.",
       "restricted": "Tu cuenta está suspendida: las compras están bloqueadas por el momento.",
       "pack_unavailable": "Este pack ya no está disponible. Recarga la página.",

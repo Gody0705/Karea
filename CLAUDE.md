@@ -198,8 +198,9 @@ production le 2026-12-21 ; si on ré-exécute le premier, ré-exécuter le secon
 
 ## Paiements SasPay (achat de tokens)
 
-État (`supabase/sql/paiements_saspay.sql`, première version exécutée en production le 2026-12-22 ; à ré-exécuter
-pour le verrou `saspay_open_to_all`) :
+État (`supabase/sql/paiements_saspay.sql`, exécuté en production le 2026-12-22 ; essai réel réussi le même jour avec
+un compte admin, puis ouverture à tous les hommes : version à ré-exécuter, qui retire le réglage provisoire
+`saspay_open_to_all`) :
 
 - Page de paiement hébergée par SasPay seulement (Checkout), encaissement seulement (pas de retraits). Frais « déduits »
   (réglage du tableau de bord SasPay, pas du code) : le client paie exactement le prix de la boutique.
@@ -209,9 +210,9 @@ pour le verrou `saspay_open_to_all`) :
 - « Acheter » → `/api/payments/saspay/checkout` (le navigateur n'envoie que le pack) → `saspay_create_payment` (prix
   calculé par la base depuis `token_packs` et `country_currencies`, hommes seulement) → page SasPay (description avec la
   référence = 8 premiers caractères du paiement) → `saspay_attach_session`.
-- Qui peut payer : comptes admin seulement en mode test, et en réel tant que `app_config.saspay_open_to_all` ne vaut pas
-  oui (feu vert : Admin › Réglages « Paiement ouvert à tous les hommes »). Vérifié par la route (`isSaspayOpenToAll`,
-  `is_admin`) et par la base (`KAREA_PAYMENT_ADMIN_ONLY`). Les autres voient « Paiement bientôt disponible ».
+- Qui peut payer : en réel, tous les hommes (compte actif). En mode test, comptes admin seulement (vérifié par la route
+  avec `is_admin` et par la base, `KAREA_PAYMENT_TEST_ADMIN_ONLY`). Clé absente ou refusée par SasPay : la boutique
+  affiche « Paiement momentanément indisponible » (`shop.errors.not_available`).
 - Tokens crédités seulement par le webhook `/api/payments/saspay/webhook` (public dans le proxy) : signature vérifiée
   (300 s), paiement revérifié chez SasPay (`/payments/{id}/verify/`), paiement retrouvé (le message ne contient ni la page
   ni nos métadonnées), puis `saspay_record_result` : une seule fois, et seulement si devise et montant sont identiques ;
@@ -219,6 +220,7 @@ pour le verrou `saspay_open_to_all`) :
 - Achats réels crédités dans `token_purchases` (Vue d'ensemble, marge des Finances), jamais les paiements de test.
 - Retour dans la boutique : `/recharge?paiement=<id>`, et souvenir sur l'appareil 2 h (`karea_saspay_payment`) ;
   `PaymentStatusCard` suit par `/api/payments/saspay/status`, qui rattache la transaction mais ne crédite jamais.
-- Admin : Réglages « SasPay » (`/api/admin/saspay` : mode, qui peut payer, clés présentes, adresse du webhook, réseaux),
+- Admin : Réglages « SasPay » (`/api/admin/saspay` : mode, qui peut payer, clés présentes, adresse du webhook, réseaux ;
+  alerte orange `oldAdminLock` si la base a encore l'ancien verrou, c'est-à-dire si le SQL n'a pas été ré-exécuté),
   Réglages « Paiements SasPay » (`app_config`), Finances « Paiements SasPay » (`admin_list_saspay_payments`).
 - Politique de confidentialité : SasPay dans les 7 langues (`LEGAL_VERSION` 2026-12-22).

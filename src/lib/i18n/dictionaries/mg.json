@@ -810,7 +810,7 @@
     "summary": "{{tokens}} tokens · {{amount}}",
     "close": "Hidio",
     "errors": {
-      "not_available": "Ho avy tsy ho ela ny fandoavana",
+      "not_available": "Tsy azo atao amin’izao fotoana izao ny fandoavana. Andramo indray any aoriana.",
       "men_only": "Ho an’ny lehilahy ihany ny fivarotana.",
       "restricted": "Naato ny kaontinao: voasakana aloha ny fividianana.",
       "pack_unavailable": "Tsy misy intsony ity fonosana ity. Avereno sokafana ny pejy.",

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getSaspayConfig } from '@/lib/saspay/api'
-import { isSaspayOpenToAll, startSaspayCheckout } from '@/lib/saspay/payments'
+import { startSaspayCheckout } from '@/lib/saspay/payments'
 import { toCountryCode } from '@/lib/utils/country'
 
 export const runtime = 'nodejs'
@@ -41,9 +41,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'not_available' }, { status: 503, headers: NO_STORE })
   }
 
-  // Avant le feu vert (« Paiement ouvert à tous les hommes » sur non), et toujours en mode test :
-  // seuls les comptes admin paient (is_admin : rôle « admin »). La base refait le même contrôle dans saspay_create_payment.
-  if (config.environment === 'sandbox' || !(await isSaspayOpenToAll(admin))) {
+  // Réel : ouvert à tous les hommes. Mode test (clé sk_test_) : comptes admin seulement, sinon n'importe qui aurait
+  // des tokens avec un numéro de test (is_admin : rôle « admin »). La base refait le même contrôle dans saspay_create_payment.
+  if (config.environment === 'sandbox') {
     const { data: isAdmin } = await supabase.rpc('is_admin')
     if (isAdmin !== true) {
       return NextResponse.json({ error: 'not_available' }, { status: 503, headers: NO_STORE })

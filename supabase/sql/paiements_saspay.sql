@@ -15,7 +15,7 @@
 --       saspay_create_payment   : prix calculé par la base à partir de token_packs et country_currencies,
 --                                 avec le même calcul que la boutique ; hommes seulement, compte actif ;
 --                                 en mode test (clé sk_test_) seulement pour les comptes admin,
---                                 en réel (clé sk_live_) aussi tant que « saspay_open_to_all » vaut non ;
+--                                 en réel (clé sk_live_) ouvert à tous les hommes ;
 --                                 nombre de paiements en attente limité par personne.
 --       saspay_attach_session   : enregistre la page de paiement SasPay créée pour ce paiement.
 --       saspay_checkout_failed  : la page de paiement SasPay n'a pas pu être créée.
@@ -26,10 +26,11 @@
 --                                 sinon le paiement passe « à vérifier » (aucun crédit automatique).
 --  4. get_my_saspay_payment : l'homme suit son paiement au retour dans la boutique.
 --  5. admin_list_saspay_payments : Admin › Finances « Paiements SasPay » (liste, compteurs, totaux).
---  6. Réglages app_config : durée de validité d'une page de paiement (60 min),
---     nombre de paiements en attente en même temps par personne (5), et
---     « saspay_open_to_all » (non) : tant qu'il vaut non, SEULS LES COMPTES ADMIN peuvent payer,
---     même avec la clé réelle sk_live_ (essais en réel avant le feu vert). Oui = ouvert à tous les hommes.
+--  6. Réglages app_config : durée de validité d'une page de paiement (60 min) et
+--     nombre de paiements en attente en même temps par personne (5).
+--  7. Ouverture à tous les hommes (22 décembre 2026, après l'essai réel réussi) : le réglage provisoire
+--     « saspay_open_to_all » (seuls les admins payaient en réel) et sa fonction sont retirés,
+--     avec une ligne dans le journal admin. Le mode test reste réservé aux comptes admin.
 --
 -- Rien ne change dans token_packs, country_currencies, transactions, ni dans la facturation
 -- des appels et des cadeaux. Les frais SasPay sont « déduits » (réglage du tableau de bord SasPay) :
@@ -52,7 +53,8 @@ BEGIN
         ('country_currencies', 'country_code'), ('country_currencies', 'currency_code'),
         ('country_currencies', 'usd_rate'), ('country_currencies', 'rounding_step'),
         ('app_config', 'key'), ('app_config', 'value'), ('app_config', 'description'),
-        ('admin_users', 'user_id'), ('admin_users', 'role')
+        ('admin_users', 'user_id'), ('admin_users', 'role'),
+        ('admin_logs', 'admin_label'), ('admin_logs', 'action'), ('admin_logs', 'reason'), ('admin_logs', 'details')
     ) AS t(tbl, col)
     WHERE NOT EXISTS (
         SELECT 1 FROM information_schema.columns c
@@ -87,10 +89,27 @@ VALUES
     ('saspay_checkout_minutes', '60'::JSONB,
      'Durée de validité d''une page de paiement SasPay, en minutes (ensuite elle expire et le paiement est « expiré »)'),
     ('saspay_max_pending', '5'::JSONB,
-     'Nombre de paiements SasPay en attente en même temps, au plus, par personne (double-clics, abus)'),
-    ('saspay_open_to_all', 'false'::JSONB,
-     'Paiement SasPay ouvert à tous les hommes. Non : seuls les comptes admin peuvent payer (essais en réel avant le feu vert)')
+     'Nombre de paiements SasPay en attente en même temps, au plus, par personne (double-clics, abus)')
 ON CONFLICT (key) DO NOTHING;
+
+-- Ouverture à tous les hommes : le réglage provisoire « saspay_open_to_all » (seuls les admins payaient
+-- en réel pendant l'essai) n'est plus lu par personne. Retiré, avec une ligne dans le journal admin.
+DO $$
+DECLARE
+    v_old JSONB;
+BEGIN
+    DELETE FROM public.app_config
+    WHERE key = 'saspay_open_to_all'
+    RETURNING value INTO v_old;
+
+    IF FOUND THEN
+        INSERT INTO public.admin_logs (admin_id, admin_label, action, target_user_id, target_label, reason, details)
+        VALUES (NULL, 'Système (script SQL)', 'update_setting', NULL, NULL,
+                'Paiements SasPay ouverts à tous les hommes après l''essai réel réussi : réglage provisoire saspay_open_to_all retiré',
+                jsonb_build_object('key', 'saspay_open_to_all', 'before', v_old, 'after', NULL));
+        RAISE NOTICE 'Réglage saspay_open_to_all retiré (ancienne valeur : %).', v_old;
+    END IF;
+END $$;
 
 -- ------------------------------------------------------------------------------
 -- 2. TABLE DES PAIEMENTS SASPAY
@@ -201,20 +220,6 @@ AS $$
     FROM (SELECT public._config_numeric(p_key) AS v) s;
 $$;
 
--- Feu vert : paiement ouvert à tous les hommes (réglage absent ou autre valeur = fermé, admins seulement)
-CREATE OR REPLACE FUNCTION public._saspay_open_to_all()
-RETURNS BOOLEAN
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-    SELECT COALESCE(
-        (SELECT c.value IN ('true'::JSONB, '"true"'::JSONB) FROM public.app_config c WHERE c.key = 'saspay_open_to_all'),
-        FALSE
-    );
-$$;
-
 -- Statut affiché : un paiement en attente dont la page a expiré est « expired »
 CREATE OR REPLACE FUNCTION public._saspay_display_status(p_status TEXT, p_expires_at TIMESTAMPTZ)
 RETURNS TEXT
@@ -272,15 +277,12 @@ BEGIN
     IF public.is_account_restricted(p_user_id) THEN
         RAISE EXCEPTION 'KAREA_ACCOUNT_RESTRICTED';
     END IF;
-    -- Comptes admin seulement : en mode test toujours (sinon n'importe qui aurait des tokens avec un numéro de test),
-    -- en réel tant que le feu vert n'est pas donné (saspay_open_to_all = non)
-    IF NOT EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = p_user_id AND role = 'admin') THEN
-        IF p_environment = 'sandbox' THEN
-            RAISE EXCEPTION 'KAREA_PAYMENT_TEST_ADMIN_ONLY';
-        END IF;
-        IF NOT public._saspay_open_to_all() THEN
-            RAISE EXCEPTION 'KAREA_PAYMENT_ADMIN_ONLY';
-        END IF;
+    -- Mode test : seuls les comptes admin paient (sinon n'importe qui aurait des tokens avec un numéro de test).
+    -- En réel : ouvert à tous les hommes.
+    IF p_environment = 'sandbox' AND NOT EXISTS (
+        SELECT 1 FROM public.admin_users WHERE user_id = p_user_id AND role = 'admin'
+    ) THEN
+        RAISE EXCEPTION 'KAREA_PAYMENT_TEST_ADMIN_ONLY';
     END IF;
 
     SELECT id, tokens, price INTO v_pack FROM public.token_packs WHERE id = p_pack_id AND is_active = TRUE;
@@ -680,7 +682,8 @@ $$;
 REVOKE ALL ON FUNCTION public._saspay_price(NUMERIC, NUMERIC, INTEGER) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._saspay_setting(TEXT, INTEGER) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._saspay_display_status(TEXT, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public._saspay_open_to_all() FROM PUBLIC, anon, authenticated;
+-- Réglage provisoire « admins seulement » retiré : sa fonction aussi (après la nouvelle saspay_create_payment)
+DROP FUNCTION IF EXISTS public._saspay_open_to_all();
 
 REVOKE ALL ON FUNCTION public.saspay_create_payment(UUID, UUID, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.saspay_create_payment(UUID, UUID, TEXT, TEXT) TO service_role;
@@ -703,8 +706,7 @@ GRANT EXECUTE ON FUNCTION public.admin_list_saspay_payments(TEXT, TEXT, INTEGER)
 NOTIFY pgrst, 'reload schema';
 
 -- ------------------------------------------------------------------------------
--- 12. CONTRÔLE : tout doit être « true », sauf « ouvert_a_tous » qui doit être « false »
---     (seuls les admins paient jusqu'au feu vert : Admin › Réglages « Paiement ouvert à tous les hommes »)
+-- 12. CONTRÔLE : tout doit être « true »
 -- ------------------------------------------------------------------------------
 SELECT
     to_regclass('public.saspay_payments') IS NOT NULL AS table_paiements,
@@ -717,6 +719,7 @@ SELECT
     NOT has_function_privilege('authenticated', 'public.saspay_record_result(uuid,text,text,text,numeric,numeric,numeric,numeric,text,text,text)', 'EXECUTE') AS credit_interdit_au_navigateur,
     public._saspay_setting('saspay_checkout_minutes', 60) AS minutes_page_paiement,
     public._saspay_setting('saspay_max_pending', 5) AS paiements_en_attente_max,
-    public._saspay_open_to_all() AS ouvert_a_tous,
+    (NOT EXISTS (SELECT 1 FROM public.app_config WHERE key = 'saspay_open_to_all')
+        AND to_regprocedure('public._saspay_open_to_all()') IS NULL) AS ouvert_a_tous_les_hommes,
     (SELECT count(*) FROM public.token_packs WHERE is_active) AS packs_actifs,
     (SELECT count(*) FROM public.saspay_payments) AS paiements_existants;
