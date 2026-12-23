@@ -13,9 +13,10 @@
     "terms": "Termos de uso",
     "privacy": "Política de privacidade",
     "safety": "Segurança",
+    "charter": "Carta das criadoras",
     "footerTerms": "Termos de uso",
     "footerPrivacy": "Privacidade",
-    "acceptTerms": "Tenho 18 anos ou mais e aceito os <terms>termos de uso</terms> e a <privacy>política de privacidade</privacy>.",
+    "acceptTerms": "Aceito os <terms>Termos de uso</terms> e a <charter>Carta das criadoras</charter>",
     "acceptRequired": "Marque a caixa para continuar.",
     "adultsOnly": "Exclusivamente para adultos com 18 anos ou mais.",
     "legalNav": "Informações legais e contato"
@@ -55,7 +56,7 @@
     "callEnded": "Chamada encerrada",
     "earningsAdded": "Ganhos adicionados",
     "giftReceived": "Presente recebido",
-    "finePrint": "Sua parte, as retiradas e os países elegíveis estão detalhados na app e nos nossos <terms>Termos de uso</terms>.",
+    "finePrint": "Sua parte, as retiradas e os países elegíveis estão detalhados na app, nos nossos <terms>Termos de uso</terms> e na <charter>Carta das criadoras</charter>.",
     "verifyTitle": "Verifique seu perfil para receber chamadas e ganhar",
     "verifyText": "Você vai tirar uma selfie ao vivo com sua câmera, comparada com sua foto de perfil: é o que garante a segurança e a confiança de todos os membros."
   },
@@ -159,7 +160,7 @@
     "male": "Homem",
     "saveFailed": "Não foi possível salvar seu perfil. Tente novamente.",
     "termsTitle": "Antes de começar",
-    "termsHint": "A Karea é só para adultos. Confirme sua idade e aceite nossas regras."
+    "termsHint": "A Karea é só para adultos com 18 anos ou mais. Aceite nossas regras para continuar."
   },
   "verification": {
     "badge": "Perfil verificado",
@@ -703,7 +704,8 @@
     "logVideo": "Videochamada · {{duration}}",
     "logMissed": "Chamada perdida",
     "durationMinSec": "{{m}} min {{s}}",
-    "durationSec": "{{s}} s"
+    "durationSec": "{{s}} s",
+    "connectFailed": "Não foi possível conectar à chamada de vídeo. Tente novamente."
   },
   "push": {
     "callTitle": "Videochamada recebida",
@@ -785,7 +787,8 @@
     "videoInvalid": "Este vídeo não pode ser reproduzido. Escolha um vídeo MP4 ou MOV.",
     "mediaError": "Não foi possível enviar. Verifique sua conexão e tente novamente.",
     "restricted": "Sua conta não pode enviar mensagens no momento.",
-    "sendError": "Mensagem não enviada. Verifique sua conexão e tente novamente."
+    "sendError": "Mensagem não enviada. Verifique sua conexão e tente novamente.",
+    "giftFailed": "Não foi possível enviar o presente. Tente novamente."
   },
   "shop": {
     "opening": "Abrindo…",
@@ -827,5 +830,11 @@
     "title": "Bem-vinda à Karea!",
     "gift": "Presente: você recebeu <n>{{count}}</n> <u>créditos</u> pela sua chegada.",
     "thanks": "Obrigada!"
+  },
+  "charter": {
+    "noticeTitle": "Nossas regras estão mudando: conheça a Carta das criadoras",
+    "noticeText": "Agora ela faz parte dos Termos de uso. Você não precisa fazer nada: suas chamadas continuam normalmente.",
+    "read": "Ler a Carta",
+    "ok": "Entendi"
   }
 }

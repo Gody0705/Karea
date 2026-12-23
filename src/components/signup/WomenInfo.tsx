@@ -157,6 +157,11 @@ export function WomenInfo({ mode = 'signup' }: { mode?: 'signup' | 'member' }) {
               {chunk}
             </Link>
           ),
+          charter: (chunk) => (
+            <Link href={LEGAL_PATHS.charter} className="underline underline-offset-2 hover:text-white/80" data-testid="women-charter-link">
+              {chunk}
+            </Link>
+          ),
         })}
       </p>
     </SignupShell>

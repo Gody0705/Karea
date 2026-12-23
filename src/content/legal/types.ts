@@ -4,8 +4,10 @@
  * dans constants.ts (date affichée sur les pages et enregistrée quand une personne accepte).
  *
  * Aucun prix, taux, pourcentage ni durée réglable n'est écrit dans ces textes : ils renvoient aux pages
- * de l'appli qui les affichent. Valeurs lues dans la base (côté serveur) : {{messageDays}} (conservation des messages)
- * et {{supportWhatsapp}} (numéro WhatsApp du service client, app_config.support_whatsapp).
+ * de l'appli qui les affichent. Valeurs lues dans la base (côté serveur) : {{messageDays}} (conservation des messages),
+ * {{supportWhatsapp}} (numéro WhatsApp du service client, app_config.support_whatsapp), et pour la Charte des créatrices
+ * {{callShare}}, {{hasardShare}}, {{giftShare}} (parts des femmes : female_share_percentage, hasard_female_share_percentage,
+ * gift_female_share_percent) et {{withdrawalMin}} (minimum de retrait : withdrawal_min_tokens).
  */
 
 export type LegalBlock =
@@ -24,6 +26,8 @@ export interface LegalDoc {
   /** Une phrase : description de la page (moteurs de recherche) et résumé sur la page /legal */
   summary: string
   intro?: string
+  /** Date de cette version écrite dans la langue, quand la page a sa propre version (Charte : CREATOR_CHARTER_VERSION) */
+  date?: string
   articles: LegalArticle[]
 }
 
@@ -36,9 +40,9 @@ export interface LegalContent {
     date: string
     /** Contient {{name}} et {{email}} */
     publisher: string
-    /** Titre de la page /legal qui regroupe les trois pages */
+    /** Titre de la page /legal qui regroupe les pages légales */
     hubTitle: string
-    /** Titre du bloc de liens vers les deux autres pages */
+    /** Titre du bloc de liens vers les autres pages */
     otherPages: string
     /** Langues autres que le français : quelle version fait foi */
     translationNote?: string
@@ -51,10 +55,27 @@ export interface LegalContent {
     messageDaysUnknown: string
     /** Remplace {{supportWhatsapp}} si le numéro n'est pas réglé ou ne peut pas être lu (suit « au » dans le texte) */
     supportWhatsappUnknown: string
+    /** Nombre de crédits, selon les règles de pluriel de la langue ; contient {{n}} (sert à {{withdrawalMin}}) */
+    credits: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }
+    /** Remplace {{withdrawalMin}} quand aucun minimum n'est fixé */
+    withdrawalMinNone: string
+    /** Remplace {{withdrawalMin}} si le réglage ne peut pas être lu */
+    withdrawalMinUnknown: string
+    /** Remplace {{callShare}}, {{hasardShare}} ou {{giftShare}} si la part ne peut pas être lue */
+    shareUnknown: string
+    /** Conditions d'utilisation : titre de la première partie (la Charte des créatrices, affichée depuis `charter`) */
+    termsCharterPart: string
+    /** Conditions d'utilisation : titre de la deuxième partie (les articles de `terms`) */
+    termsGeneralPart: string
   }
   terms: LegalDoc
   privacy: LegalDoc
   safety: LegalDoc
+  /**
+   * Charte des créatrices : règles des femmes qui reçoivent des appels. Première partie des Conditions d'utilisation
+   * (la page /legal/conditions l'affiche avant les articles de `terms`) et page à part /legal/charte-createurs.
+   */
+  charter: LegalDoc
 }
 
-export type LegalDocKey = 'terms' | 'privacy' | 'safety'
+export type LegalDocKey = 'terms' | 'privacy' | 'safety' | 'charter'

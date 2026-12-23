@@ -458,6 +458,8 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
               ['terms', 'common.terms'],
               ['privacy', 'common.privacy'],
               ['safety', 'common.safety'],
+              // Femmes : la Charte des créatrices qu'elles ont acceptée
+              ...(isFemale ? ([['charter', 'common.charter']] as const) : []),
             ] as const
           ).map(([key, label]) => (
             <li key={key}>

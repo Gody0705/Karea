@@ -13,9 +13,10 @@
     "terms": "Fepetra fampiasana",
     "privacy": "Politikan'ny tsiambaratelo",
     "safety": "Fiarovana",
+    "charter": "Satan'ny mpamorona",
     "footerTerms": "Fepetra",
     "footerPrivacy": "Tsiambaratelo",
-    "acceptTerms": "Feno 18 taona na mihoatra aho ary manaiky ny <terms>fepetra fampiasana</terms> sy ny <privacy>politikan’ny tsiambaratelo</privacy>.",
+    "acceptTerms": "Manaiky ny <terms>Fepetra fampiasana</terms> sy ny <charter>Satan’ny mpamorona</charter> aho",
     "acceptRequired": "Asio marika ny boaty raha hanohy.",
     "adultsOnly": "Natokana ho an'ny olon-dehibe 18 taona no ho miakatra ihany.",
     "legalNav": "Fampahalalana ara-dalàna sy fifandraisana"
@@ -55,7 +56,7 @@
     "callEnded": "Vita ny antso",
     "earningsAdded": "Tafiditra ny tombombola",
     "giftReceived": "Nahazo fanomezana",
-    "finePrint": "Ny anjaranao, ny fakana vola ary ireo firenena voakasika dia voazava tsara ao amin'ny rindranasa sy ao amin'ny <terms>Fepetra fampiasana</terms>.",
+    "finePrint": "Ny anjaranao, ny fakana vola ary ireo firenena voakasika dia voazava tsara ao amin'ny rindranasa, ao amin'ny <terms>Fepetra fampiasana</terms> ary ao amin'ny <charter>Satan'ny mpamorona</charter>.",
     "verifyTitle": "Hamarino ny mombamomba anao mba handray antso sy hahazo vola",
     "verifyText": "Haka selfie mivantana amin’ny fakantsarinao ianao, ampitahaina amin’ny sarinao eo amin’ny mombamomba anao: izany no miantoka ny fiarovana sy ny fifampitokisan’ny mpikambana rehetra."
   },
@@ -159,7 +160,7 @@
     "male": "Lehilahy",
     "saveFailed": "Tsy voatahiry ny mombamomba anao. Andramo indray azafady.",
     "termsTitle": "Alohan’ny hanombohana",
-    "termsHint": "Ho an’ny olon-dehibe ihany i Karea. Hamafiso ny taonao ary ekeo ny fitsipikay."
+    "termsHint": "Ho an’ny olon-dehibe 18 taona no ho miakatra ihany i Karea. Ekeo ny fitsipikay raha hanohy."
   },
   "verification": {
     "badge": "Mombamomba voamarina",
@@ -703,7 +704,8 @@
     "logVideo": "Antso video · {{duration}}",
     "logMissed": "Antso tsy voaray",
     "durationMinSec": "{{m}} min {{s}}",
-    "durationSec": "{{s}} s"
+    "durationSec": "{{s}} s",
+    "connectFailed": "Tsy tafiditra tamin’ny antso video. Andramo indray."
   },
   "push": {
     "callTitle": "Antso video miditra",
@@ -785,7 +787,8 @@
     "videoInvalid": "Tsy azo jerena ity horonantsary ity. Misafidiana horonantsary MP4 na MOV.",
     "mediaError": "Tsy lasa. Hamarino ny fifandraisanao dia andramo indray.",
     "restricted": "Tsy afaka mandefa hafatra ny kaontinao amin’izao fotoana izao.",
-    "sendError": "Tsy lasa ny hafatra. Hamarino ny fifandraisanao dia andramo indray."
+    "sendError": "Tsy lasa ny hafatra. Hamarino ny fifandraisanao dia andramo indray.",
+    "giftFailed": "Tsy lasa ny fanomezana. Andramo indray."
   },
   "shop": {
     "opening": "Sokafana…",
@@ -827,5 +830,11 @@
     "title": "Tonga soa eto amin’ny Karea!",
     "gift": "Fanomezana: nahazo <n>{{count}}</n> <u>kredy</u> ianao noho ny fahatongavanao.",
     "thanks": "Misaotra!"
+  },
+  "charter": {
+    "noticeTitle": "Miova ny fitsipikay: fantaro ny Satan’ny mpamorona",
+    "noticeText": "Anisan’ny Fepetra fampiasana izy izao. Tsy mila manao na inona na inona ianao: mitohy ara-dalàna ny antsonao.",
+    "read": "Vakio ny Sata",
+    "ok": "Azoko"
   }
 }

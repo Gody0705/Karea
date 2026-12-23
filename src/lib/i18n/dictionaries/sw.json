@@ -13,9 +13,10 @@
     "terms": "Masharti ya matumizi",
     "privacy": "Sera ya faragha",
     "safety": "Usalama",
+    "charter": "Mkataba wa Wabunifu",
     "footerTerms": "Masharti",
     "footerPrivacy": "Faragha",
-    "acceptTerms": "Nina umri wa miaka 18 au zaidi na ninakubali <terms>masharti ya matumizi</terms> na <privacy>sera ya faragha</privacy>.",
+    "acceptTerms": "Ninakubali <terms>Masharti ya matumizi</terms> na <charter>Mkataba wa Wabunifu</charter>",
     "acceptRequired": "Weka alama kwenye kisanduku ili kuendelea.",
     "adultsOnly": "Ni kwa watu wazima wenye umri wa miaka 18 na zaidi pekee.",
     "legalNav": "Taarifa za kisheria na mawasiliano"
@@ -55,7 +56,7 @@
     "callEnded": "Simu imekwisha",
     "earningsAdded": "Mapato yameongezwa",
     "giftReceived": "Umepokea zawadi",
-    "finePrint": "Sehemu yako, utoaji wa pesa na nchi zinazostahiki zimeelezwa kwa kina kwenye programu na kwenye <terms>Masharti ya matumizi</terms> yetu.",
+    "finePrint": "Sehemu yako, utoaji wa pesa na nchi zinazostahiki zimeelezwa kwa kina kwenye programu, kwenye <terms>Masharti ya matumizi</terms> yetu na kwenye <charter>Mkataba wa Wabunifu</charter>.",
     "verifyTitle": "Thibitisha wasifu wako ili upokee simu na upate mapato",
     "verifyText": "Utapiga selfie moja kwa moja kwa kamera yako, itakayolinganishwa na picha yako ya wasifu: hivyo ndivyo tunavyohakikisha usalama na uaminifu wa wanachama wote."
   },
@@ -159,7 +160,7 @@
     "male": "Mwanamume",
     "saveFailed": "Imeshindikana kuhifadhi wasifu wako. Tafadhali jaribu tena.",
     "termsTitle": "Kabla ya kuanza",
-    "termsHint": "Karea ni kwa watu wazima pekee. Thibitisha umri wako na ukubali sheria zetu."
+    "termsHint": "Karea ni kwa watu wazima wenye umri wa miaka 18 au zaidi pekee. Kubali sheria zetu ili kuendelea."
   },
   "verification": {
     "badge": "Wasifu umethibitishwa",
@@ -703,7 +704,8 @@
     "logVideo": "Simu ya video · {{duration}}",
     "logMissed": "Simu ambayo haikupokelewa",
     "durationMinSec": "dak {{m}} sek {{s}}",
-    "durationSec": "sek {{s}}"
+    "durationSec": "sek {{s}}",
+    "connectFailed": "Kuunganisha kwenye simu ya video kumeshindikana. Jaribu tena."
   },
   "push": {
     "callTitle": "Simu ya video inaingia",
@@ -785,7 +787,8 @@
     "videoInvalid": "Video hii haiwezi kuchezwa. Chagua video ya MP4 au MOV.",
     "mediaError": "Imeshindwa kutuma. Angalia mtandao wako kisha ujaribu tena.",
     "restricted": "Akaunti yako haiwezi kutuma ujumbe kwa sasa.",
-    "sendError": "Ujumbe haukutumwa. Angalia mtandao wako kisha ujaribu tena."
+    "sendError": "Ujumbe haukutumwa. Angalia mtandao wako kisha ujaribu tena.",
+    "giftFailed": "Zawadi haikuweza kutumwa. Jaribu tena."
   },
   "shop": {
     "opening": "Inafunguliwa…",
@@ -827,5 +830,11 @@
     "title": "Karibu Karea!",
     "gift": "Zawadi: umepokea <u>krediti</u> <n>{{count}}</n> kwa kuwasili kwako.",
     "thanks": "Asante!"
+  },
+  "charter": {
+    "noticeTitle": "Sheria zetu zinabadilika: gundua Mkataba wa Wabunifu",
+    "noticeText": "Sasa ni sehemu ya Masharti ya matumizi. Huhitaji kufanya chochote: simu zako zinaendelea kama kawaida.",
+    "read": "Soma Mkataba",
+    "ok": "Nimeelewa"
   }
 }

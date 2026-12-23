@@ -6,9 +6,9 @@ import { useI18n } from '@/components/i18n/I18nProvider'
 import { LEGAL_PATHS } from '@/content/legal/constants'
 
 /**
- * Case obligatoire de l'inscription : « J'ai 18 ans ou plus et j'accepte les conditions d'utilisation
- * et la politique de confidentialité ». Les liens s'ouvrent dans un nouvel onglet pour ne pas perdre
- * ce qui est déjà rempli.
+ * Case obligatoire de l'inscription (une seule case, pour tous) : « J'accepte les Conditions d'utilisation et la
+ * Charte des créatrices ». La Charte est la première partie des Conditions. Les liens s'ouvrent dans un nouvel
+ * onglet pour ne pas perdre ce qui est déjà rempli.
  */
 export function TermsCheckbox({
   ref,
@@ -59,8 +59,8 @@ export function TermsCheckbox({
                 {chunk}
               </a>
             ),
-            privacy: (chunk) => (
-              <a href={LEGAL_PATHS.privacy} target="_blank" rel="noopener noreferrer" className={link}>
+            charter: (chunk) => (
+              <a href={LEGAL_PATHS.charter} target="_blank" rel="noopener noreferrer" className={link}>
                 {chunk}
               </a>
             ),

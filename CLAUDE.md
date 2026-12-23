@@ -91,7 +91,8 @@
 
 ## Pages légales
 
-- Trois pages publiques (lisibles sans compte) : `/legal/conditions`, `/legal/confidentialite`, `/legal/securite`.
+- Pages publiques (lisibles sans compte) : `/legal/conditions`, `/legal/confidentialite`, `/legal/securite` et
+  `/legal/charte-createurs` (voir « Charte des créatrices »).
   `/legal` est un sommaire ; les anciens liens `/legal#cgu`, `#confidentialite`, `#securite` y sont redirigés.
 - Textes : `src/content/legal/<langue>.ts` (7 langues, `fr.ts` fait foi), forme dans `types.ts`, éditeur, e-mail,
   adresses et version dans `constants.ts`. Après une modification : mettre à jour `LEGAL_VERSION` et la date `ui.date`
@@ -102,10 +103,10 @@
   et 8 (paiements SasPay) ; numéro du service client à l'article 1. Les conditions de Face++ lui permettent d'utiliser les
   données reçues pour sa recherche interne : c'est écrit, ne pas promettre le contraire. Affichage (`LegalDocumentView`) :
   « Face++ » et le numéro isolés de gauche à droite (sinon « ++Face » en arabe), espaces insécables dans « ».
-- Case obligatoire « 18 ans ou plus + conditions + confidentialité » (`TermsCheckbox`) : sur `/register` (vaut pour Google
+- Case obligatoire « J'accepte les Conditions d'utilisation et la Charte des créatrices » (`TermsCheckbox`) : sur `/register` (vaut pour Google
   et pour l'e-mail) et au début de l'onboarding pour un compte sans profil qui ne l'a jamais cochée (compte Google créé
-  depuis `/login`). L'acceptation est gardée dans les métadonnées du compte : `terms_accepted_at`, `terms_version`
-  (`src/lib/legal/consent.ts`). Aucun SQL.
+  depuis `/login`). L'acceptation est gardée dans les métadonnées du compte : `terms_accepted_at`, `terms_version`,
+  `creator_charter_version` (`src/lib/legal/consent.ts`). L'âge (18 ans) est dans les Conditions (article 2) et la date de naissance.
 - Liens : bas de la page d'accueil, bas du Profil, page Réglages, écran d'information des femmes.
 
 ## Notifications (Web Push)
@@ -257,3 +258,33 @@ un compte admin, puis ouverture à tous les hommes : version à ré-exécuter, q
   à un autre compte qui a le bonus (`admin_welcome_bonus_withdrawal_flags`), l'admin décide.
 - Politique de confidentialité (7 langues, `LEGAL_VERSION` 2026-12-23) : liste privée Face++, comparaison visage, appareil
   et numéro de retrait, conservation après suppression du compte.
+
+## Charte des créatrices
+
+État (`supabase/sql/charte_createurs.sql`, exécuté en production le 2026-12-23). **Aucun appel n'est bloqué.**
+
+- La Charte est la **première partie des Conditions d'utilisation** : `/legal/conditions` affiche « Première partie : Charte
+  des créatrices » (texte de la clé `charter`, ancre `#charte`), puis « Deuxième partie : Conditions générales » (articles de
+  `terms`, ancre `#conditions-generales`) ; titres dans `ui.termsCharterPart` / `ui.termsGeneralPart`. La page à part
+  `/legal/charte-createurs` est gardée. Valeurs lues côté serveur (`legalPage.tsx`) pour les deux pages : `{{callShare}}`
+  (`female_share_percentage`), `{{hasardShare}}`, `{{giftShare}}`, `{{withdrawalMin}}`. Aucun montant du bonus de bienvenue.
+- Inscription : une seule case pour tous, « J'accepte les Conditions d'utilisation et la Charte des créatrices » (`TermsCheckbox`,
+  `common.acceptTerms`). Elle écrit aussi `creator_charter_version` dans les métadonnées du compte (`consent.ts`).
+- Base : table `creator_charter_acceptances` (version, date, `source` 'signup' ou 'existing', `notice_seen_at`). Déclencheur
+  `trg_creator_charter_on_profile` à la création du profil d'une femme ('signup' si la case porte la version, sinon 'existing') ;
+  ne bloque jamais l'inscription. Toutes les femmes déjà inscrites sont marquées 'existing' par le SQL (avant le 21 décembre,
+  l'inscription disait déjà « vous acceptez nos conditions d'utilisation »).
+- Femmes 'existing' : petite fenêtre `CreatorCharterNotice` (dans `MainAppShell`) « Nos règles évoluent : découvrez la Charte des
+  créatrices » + « J'ai compris », une seule fois par compte (`get_my_creator_charter` → `notice`,
+  `mark_my_creator_charter_notice_seen`). Elle ne bloque rien et s'efface si une autre fenêtre s'ouvre (le bonus de bienvenue
+  passe en premier).
+- Version : `CREATOR_CHARTER_VERSION` (`constants.ts`) = `_creator_charter_version()` (SQL), date `charter.date` des 7 langues.
+  Nouvelle version : changer les trois et ré-exécuter le SQL (les femmes sont marquées pour la nouvelle version et revoient la
+  fenêtre d'information).
+- L'ancienne version de ce SQL (qui bloquait les appels et modifiait le Hasard) n'a jamais tourné en production ; si elle avait
+  tourné, le script actuel la retire et remet `find_random_match` exactement comme avant.
+- Admin : case « Charte » de la fiche d'une femme (`admin_get_creator_charter` : acceptée, date, version, « case cochée à
+  l'inscription » ou « déjà inscrite »). Liens : sommaire `/legal`, « À lire aussi », sitemap, bas du Profil des femmes, écran
+  d'information des femmes.
+- Messages d'erreur : appel (Galerie, connexion vidéo) et cadeau n'affichent jamais le message technique du serveur
+  (`gallery.callFailed`, `gallery.joinFailed`, `call.connectFailed`, `chat.giftFailed`).

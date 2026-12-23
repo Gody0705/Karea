@@ -29,6 +29,8 @@ import { useMessageTranslations } from '@/components/messaging/useMessageTransla
 import { CALL_ENDED_EVENT, type CallEndedDetail } from '@/lib/reports'
 import { RechargeView } from '@/components/recharge/RechargeView'
 import { useMarkCallOnScreen } from '@/lib/hooks/useCallOnScreen'
+import { getVerificationErrorCode } from '@/lib/verification'
+import { isAccountRestrictedError } from '@/lib/account'
 
 interface VideoCallRoomProps {
   session: CallSession
@@ -68,6 +70,8 @@ interface ScreenBox {
 
 /** En dessous de cette hauteur, ce n'est pas le clavier (barre d'adresse qui apparaît…) */
 const KEYBOARD_MIN_HEIGHT = 100
+// Connexion à l'appel impossible : texte traduit à l'affichage
+const CONNECT_FAILED = 'karea:connect-failed'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const isUuid = (value: unknown): value is string => typeof value === 'string' && UUID_PATTERN.test(value)
@@ -137,6 +141,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   )
   const [callDuration, setCallDuration] = useState(Number(session.duration_seconds || 0))
   const [isJoined, setIsJoined] = useState(false)
+  // CONNECT_FAILED : remplacé à l'affichage par un texte traduit (jamais le message technique d'Agora)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   // --- Gestion de la facturation & soldes en temps réel ---
@@ -414,7 +419,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
       } catch (err: any) {
         console.error('Erreur initialisation Agora:', err)
         if (!isCancelled) {
-          setErrorMessage(err?.message || 'Échec de la connexion à l’appel vidéo.')
+          setErrorMessage(CONNECT_FAILED)
         }
       }
     }
@@ -867,7 +872,14 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
 
       if (error) {
         console.warn('Erreur send_gift:', error.message)
-        throw new Error(error.message)
+        // Texte clair pour la personne, jamais le message technique du serveur
+        throw new Error(
+          isAccountRestrictedError(error.message)
+            ? t('account.restrictedError')
+            : getVerificationErrorCode(error.message) === 'partner'
+              ? t('verification.giftUnavailable')
+              : t('chat.giftFailed')
+        )
       }
 
       const res = data as any
@@ -1101,7 +1113,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         {errorMessage && (
           <div className="self-start px-3 py-1.5 rounded-xl bg-red-950/90 border border-red-500/50 text-red-200 text-xs flex items-center gap-2">
             <AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0" />
-            <span>{errorMessage}</span>
+            <span>{errorMessage === CONNECT_FAILED ? t('call.connectFailed') : errorMessage}</span>
           </div>
         )}
       </header>

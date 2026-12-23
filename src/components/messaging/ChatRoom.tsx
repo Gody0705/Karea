@@ -28,6 +28,7 @@ import { useOnlineIds } from '@/contexts/PresenceContext'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { VerifiedBadge } from '@/components/verification/VerifiedBadge'
 import { getVerificationErrorCode, needsVerification } from '@/lib/verification'
+import { isAccountRestrictedError } from '@/lib/account'
 import { MessageTranslation } from '@/components/messaging/MessageTranslation'
 import { useMessageTranslations } from '@/components/messaging/useMessageTranslations'
 import { CallLogLine } from '@/components/messaging/CallLogLine'
@@ -360,10 +361,12 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
       })
 
       if (error) {
-        const message =
-          getVerificationErrorCode(error.message) === 'partner'
+        // Texte clair pour la personne, jamais le message technique du serveur
+        const message = isAccountRestrictedError(error.message)
+          ? t('account.restrictedError')
+          : getVerificationErrorCode(error.message) === 'partner'
             ? t('verification.giftUnavailable')
-            : `Erreur : ${error.message}`
+            : t('chat.giftFailed')
         setToastMessage(message)
         throw new Error(message)
       }

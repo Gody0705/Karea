@@ -16,13 +16,19 @@ const sw: LegalContent = {
     days: { one: 'siku {{n}}', other: 'siku {{n}}' },
     messageDaysUnknown: 'muda mfupi uliowekwa na Karea',
     supportWhatsappUnknown: 'namba iliyoonyeshwa kwenye programu',
+    credits: { one: 'krediti {{n}}', other: 'krediti {{n}}' },
+    withdrawalMinNone: 'hakuna',
+    withdrawalMinUnknown: 'kiasi kilichoonyeshwa kwenye ukurasa wa Krediti',
+    shareUnknown: 'sehemu iliyoonyeshwa kwenye programu',
+    termsCharterPart: 'Sehemu ya kwanza: Mkataba wa Wabunifu',
+    termsGeneralPart: 'Sehemu ya pili: Masharti ya jumla',
   },
 
   terms: {
     title: 'Masharti ya matumizi',
-    summary: 'Sheria za Karea: umri wa chini, tabia, tokeni, krediti, viwango, kazi, mialiko, kurejeshewa pesa na adhabu.',
+    summary: 'Sheria za Karea: Mkataba wa Wabunifu, umri wa chini, tabia, tokeni, krediti, viwango, kazi, mialiko, kurejeshewa pesa na adhabu.',
     intro:
-      'Kwa kufungua akaunti au kutumia Karea, unakubali masharti haya. Yasome kwa makini. Ikiwa hukubaliani nayo, usitumie Karea.',
+      'Kwa kufungua akaunti au kutumia Karea, unakubali masharti haya. Yasome kwa makini. Ikiwa hukubaliani nayo, usitumie Karea. Yana sehemu mbili: Mkataba wa Wabunifu (sehemu ya kwanza), kwa wanawake wanaopokea simu, na masharti ya jumla (sehemu ya pili), kwa wanachama wote.',
     articles: [
       {
         title: '1. Huduma',
@@ -38,7 +44,7 @@ const sw: LegalContent = {
         blocks: [
           {
             type: 'p',
-            text: 'Karea imetengwa kikamilifu kwa watu wenye umri wa miaka 18 au zaidi pekee. Unapojisajili, unathibitisha hili kwa kuweka alama kwenye kisanduku kilichowekwa kwa ajili hiyo. Karea inaweza kukuomba uthibitisho wa umri wakati wowote. Akaunti ya mtu mwenye umri mdogo inafungwa kabisa. Hakikisha pia kwamba matumizi ya Karea yanaruhusiwa nchini mwako.',
+            text: 'Karea imetengwa kikamilifu kwa watu wenye umri wa miaka 18 au zaidi pekee. Unapojisajili, unathibitisha hili kwa kuweka alama kwenye kisanduku “Ninakubali Masharti ya matumizi na Mkataba wa Wabunifu”. Karea inaweza kukuomba uthibitisho wa umri wakati wowote. Akaunti ya mtu mwenye umri mdogo inafungwa kabisa. Hakikisha pia kwamba matumizi ya Karea yanaruhusiwa nchini mwako.',
           },
         ],
       },
@@ -577,6 +583,136 @@ const sw: LegalContent = {
           {
             type: 'p',
             text: 'Kwa swali lolote kuhusu usalama, tuandikie kwa {{email}}. Unaweza pia kuwasiliana na huduma kwa wateja kutoka kwenye Wasifu wako.',
+          },
+        ],
+      },
+    ],
+  },
+
+  charter: {
+    title: 'Mkataba wa Wabunifu',
+    summary: 'Sheria za wanawake wanaopokea simu: wanachopata, yaliyokatazwa na adhabu. Ni sehemu ya kwanza ya Masharti ya matumizi.',
+    date: '23 Desemba 2026',
+    intro: 'Mkataba huu unawahusu wanawake wanaopokea simu kwenye Karea (“wabunifu”). Ni sehemu ya kwanza ya Masharti ya matumizi: masharti ya jumla (sehemu ya pili) yanatumika pia.',
+    articles: [
+      {
+        title: '1. Unachopata',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Unapata krediti kwa kila simu na kila zawadi unayopokea. Sehemu yako ya tokeni anazolipa mwanaume:',
+          },
+          {
+            type: 'list',
+            items: [
+              'simu na mwanaume aliyekuchagua: {{callShare}} ya tokeni za simu;',
+              'simu ya nasibu (Hali ya Nasibu): {{hasardShare}} ya tokeni za simu;',
+              'zawadi: {{giftShare}} ya thamani ya zawadi.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Sehemu hizi zinaweza kubadilika: ukurasa huu unaonyesha kila wakati zile zinazotumika sasa. Bei yako kwa dakika unaichagua kati ya zile zinazofunguliwa na kiwango chako (ukurasa wa Mipangilio ya gumzo). Kazi na mialiko vinaweza kukupatia krediti za ziada.',
+          },
+        ],
+      },
+      {
+        title: '2. Kutoa mapato yako',
+        blocks: [
+          {
+            type: 'list',
+            items: [
+              'Krediti zako zinaongezwa kwenye salio lako, linaloonekana kwenye ukurasa wa Krediti pamoja na thamani yake wakati wa kutoa pesa.',
+              'Kiwango cha chini cha kutoa: {{withdrawalMin}}.',
+              'Utoaji wa pesa hufanywa kupitia njia zinazotolewa kwenye programu (kwa mfano Mobile Money). Timu ya Karea hukagua kila ombi kabla ya kulipa.',
+              'Krediti zilizopatikana kwa udanganyifu (akaunti bandia, simu bandia, simu zilizopangwa) hufutwa.',
+              'Wewe si mfanyakazi wa Karea: unawajibika kutangaza mapato yako ikiwa sheria ya nchi yako inahitaji hivyo.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '3. Bonasi ya karibu',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Baada ya uso wako kuthibitishwa, unaweza kupokea bonasi ya karibu kwa krediti, maadamu nafasi bado zipo. Kiasi chake kinaonyeshwa kwako kinapolipwa.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Bonasi moja kwa kila mtu: uso wako unalinganishwa na nyuso za wanawake ambao tayari wameipokea (Sera ya faragha, kifungu cha 7).',
+              'Hailipwi, au inaweza kufutwa, ikiwa kifaa hicho hicho au namba hiyo hiyo ya kutoa pesa tayari imetumiwa na akaunti nyingine iliyoipokea.',
+              'Inatolewa kama mapato yako mengine, kuanzia kiwango cha chini cha kutoa.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '4. Yaliyokatazwa',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Kwenye Karea, ni marufuku kabisa:',
+          },
+          {
+            type: 'list',
+            items: [
+              'kuonyesha uchi au maudhui ya ngono wakati wa simu (na pia kwenye picha na ujumbe);',
+              'kutoa au kuomba namba ya simu, mtandao wa kijamii au njia nyingine ya mawasiliano, au kupendekeza kukutana nje ya Karea;',
+              'kufungua wasifu bandia au kutumia picha za mtu mwingine;',
+              'kujisajili kabla ya umri wa miaka 18, au kumwonyesha mtu mwenye umri chini ya miaka 18 kwenye simu, hata nyuma;',
+              'kuomba pesa au zawadi nje ya Karea (Mobile Money, uhamisho, vocha, kadi ya zawadi…);',
+              'kurekodi, kupiga picha au kunasa simu (picha ya skrini, simu nyingine…), au kuisambaza;',
+              'kumtukana, kumtishia au kumnyanyasa mtu;',
+              'kuonyesha, kutoa au kuhamasisha dawa za kulevya, silaha au vurugu;',
+              'kuwa na akaunti zaidi ya moja.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Sheria hizi zinatumika pia wakati wa simu zisizorekodiwa. Sheria za mwenendo za masharti ya jumla (sehemu ya pili ya Masharti ya matumizi, kifungu cha 5) zinatumika pia.',
+          },
+        ],
+      },
+      {
+        title: '5. Adhabu',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Usipoheshimu mkataba huu, timu ya Karea inaweza, kulingana na uzito wa kosa:',
+          },
+          {
+            type: 'list',
+            items: [
+              'kukutumia onyo linaloeleza sheria uliyovunja;',
+              'kusimamisha akaunti yako kwa muda wenye kikomo: wakati wa kusimamishwa, huwezi kupokea simu wala kutoa krediti zako;',
+              'kufungia akaunti yako kabisa.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Makosa makubwa (mtu mwenye umri chini ya miaka 18, uchi au maudhui ya ngono, kuomba pesa au utapeli, vitisho, dawa za kulevya, silaha au vurugu) yanaweza kusababisha kufungiwa mara moja, bila onyo, pamoja na kupoteza mapato: krediti ambazo hazijatolewa hufutwa na hazilipwi.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Kufungiwa kunaweza pia kuzuia vifaa vyako na namba yako ya simu, ili kuzuia kufunguliwa kwa akaunti mpya.',
+              'Unaona sababu ya adhabu na, kwa kusimamishwa, tarehe yake ya mwisho. Unaweza kuipinga kwa kuandika kwa {{email}}.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '6. Kukubali mkataba',
+        blocks: [
+          {
+            type: 'list',
+            items: [
+              'Unakubali mkataba huu pamoja na Masharti ya matumizi, kwa kuweka alama kwenye kisanduku “Ninakubali Masharti ya matumizi na Mkataba wa Wabunifu” unapojisajili.',
+              'Ikiwa ulikuwa umeshajisajili, ulikuwa umekubali Masharti ya matumizi: mkataba huu sasa ni sehemu yake na unakuhusu, kama mabadiliko yoyote ya masharti (sehemu ya pili, kifungu cha 19). Programu inakujulisha mara moja; huhitaji kufanya chochote na simu zako zinaendelea kama kawaida.',
+              'Karea huhifadhi tarehe na toleo la mkataba ulilokubali. Ukibadilika, programu inakujulisha.',
+            ],
           },
         ],
       },

@@ -13,9 +13,10 @@
     "terms": "Terms of use",
     "privacy": "Privacy policy",
     "safety": "Safety",
+    "charter": "Creator Charter",
     "footerTerms": "Terms of use",
     "footerPrivacy": "Privacy policy",
-    "acceptTerms": "I am 18 or older and I accept the <terms>terms of use</terms> and the <privacy>privacy policy</privacy>.",
+    "acceptTerms": "I accept the <terms>Terms of use</terms> and the <charter>Creator Charter</charter>",
     "acceptRequired": "Tick the box to continue.",
     "adultsOnly": "Strictly for adults aged 18 and over.",
     "legalNav": "Legal information and contact"
@@ -55,7 +56,7 @@
     "callEnded": "Call ended",
     "earningsAdded": "Earnings added",
     "giftReceived": "Gift received",
-    "finePrint": "Your share, withdrawals and eligible countries are detailed in the app and in our <terms>Terms of use</terms>.",
+    "finePrint": "Your share, withdrawals and eligible countries are detailed in the app, in our <terms>Terms of use</terms> and in the <charter>Creator Charter</charter>.",
     "verifyTitle": "Verify your profile to receive calls and earn",
     "verifyText": "You’ll take a live selfie with your camera, compared with your profile photo: it’s what keeps every member safe and confident."
   },
@@ -159,7 +160,7 @@
     "male": "Man",
     "saveFailed": "Unable to save your profile. Please try again.",
     "termsTitle": "Before you start",
-    "termsHint": "Karea is for adults only. Confirm your age and accept our rules."
+    "termsHint": "Karea is only for adults aged 18 or over. Accept our rules to continue."
   },
   "verification": {
     "badge": "Verified profile",
@@ -703,7 +704,8 @@
     "logVideo": "Video call · {{duration}}",
     "logMissed": "Missed call",
     "durationMinSec": "{{m}} min {{s}}",
-    "durationSec": "{{s}} s"
+    "durationSec": "{{s}} s",
+    "connectFailed": "Connecting to the video call failed. Please try again."
   },
   "push": {
     "callTitle": "Incoming video call",
@@ -785,7 +787,8 @@
     "videoInvalid": "This video can’t be played. Choose an MP4 or MOV video.",
     "mediaError": "Couldn’t send. Check your connection and try again.",
     "restricted": "Your account can’t send messages right now.",
-    "sendError": "Message not sent. Check your connection and try again."
+    "sendError": "Message not sent. Check your connection and try again.",
+    "giftFailed": "The gift could not be sent. Please try again."
   },
   "shop": {
     "opening": "Opening…",
@@ -827,5 +830,11 @@
     "title": "Welcome to Karea!",
     "gift": "A gift: you have received <n>{{count}}</n> <u>credits</u> for joining us.",
     "thanks": "Thank you!"
+  },
+  "charter": {
+    "noticeTitle": "Our rules are changing: discover the Creator Charter",
+    "noticeText": "It is now part of the Terms of use. You don’t need to do anything: your calls continue as usual.",
+    "read": "Read the Charter",
+    "ok": "Got it"
   }
 }

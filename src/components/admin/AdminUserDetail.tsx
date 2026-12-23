@@ -52,7 +52,7 @@ import {
 import { getProfileInterests } from '@/lib/profile/interests'
 import { calculateAge } from '@/lib/utils/age'
 import fr from '@/lib/i18n/dictionaries/fr.json'
-import type { AdminFemaleLevel, AdminReportAction, AdminUserDetail as Detail } from '@/types/database'
+import type { AdminCreatorCharter, AdminFemaleLevel, AdminReportAction, AdminUserDetail as Detail } from '@/types/database'
 import {
   AccountStatusBadge,
   Badge,
@@ -181,6 +181,9 @@ export function AdminUserDetail({ userId }: { userId: string }) {
   // Femmes : niveau (calculé par le serveur), niveau fixé à la main, badge « Choisie par Karea »
   const [levelInfo, setLevelInfo] = useState<AdminFemaleLevel | null>(null)
   const [levelError, setLevelError] = useState<string | null>(null)
+  // Femmes : Charte des créatrices acceptée ou non, et quand (charte_createurs.sql)
+  const [charter, setCharter] = useState<AdminCreatorCharter | null>(null)
+  const [charterError, setCharterError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -210,6 +213,16 @@ export function AdminUserDetail({ userId }: { userId: string }) {
     setLevelError(null)
   }, [supabase, userId])
 
+  const loadCharter = useCallback(async () => {
+    const { data, error: rpcError } = await supabase.rpc('admin_get_creator_charter', { p_user_id: userId })
+    if (rpcError || !data) {
+      setCharterError(adminErrorMessage(rpcError))
+      return
+    }
+    setCharter(data)
+    setCharterError(null)
+  }, [supabase, userId])
+
   const load = useCallback(
     () =>
       supabase.rpc('admin_get_user', { p_user_id: userId }).then(async ({ data, error: rpcError }) => {
@@ -227,9 +240,9 @@ export function AdminUserDetail({ userId }: { userId: string }) {
         if (data.verification?.selfie_path) {
           getSelfieSignedUrl(supabase, data.verification.selfie_path).then(setSelfieUrl).catch(() => setSelfieUrl(null))
         }
-        if (data.profile?.gender === 'female') await loadLevel()
+        if (data.profile?.gender === 'female') await Promise.all([loadLevel(), loadCharter()])
       }),
-    [supabase, userId, loadLevel]
+    [supabase, userId, loadLevel, loadCharter]
   )
 
   useEffect(() => {
@@ -438,6 +451,34 @@ export function AdminUserDetail({ userId }: { userId: string }) {
             <>
               <Fact label="Vérification selfie">
                 <VerificationBadge status={verificationStatus} />
+              </Fact>
+              <Fact
+                label="Charte"
+                hint={
+                  charter
+                    ? charter.accepted
+                      ? `le ${formatDateTime(charter.accepted_at)} · version ${charter.version} · ${
+                          charter.source === 'signup'
+                            ? 'case cochée à l’inscription'
+                            : 'déjà inscrite (conditions acceptées avant la Charte)'
+                        }`
+                      : charter.history.length > 0
+                        ? `ancienne version ${charter.history[0].version} acceptée le ${formatDateTime(charter.history[0].accepted_at)}`
+                        : 'aucune acceptation enregistrée (les appels ne sont pas bloqués)'
+                    : (charterError ?? undefined)
+                }
+              >
+                <span data-testid="admin-fact-charter" data-accepted={charter ? String(charter.accepted) : undefined} data-source={charter?.source ?? undefined}>
+                  {charter ? (
+                    charter.accepted ? (
+                      <Badge tone="green">Acceptée</Badge>
+                    ) : (
+                      <Badge tone="amber">Pas encore acceptée</Badge>
+                    )
+                  ) : (
+                    '—'
+                  )}
+                </span>
               </Fact>
               <Fact
                 label="Niveau"

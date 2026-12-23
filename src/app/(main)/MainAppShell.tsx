@@ -15,6 +15,7 @@ import { PostCallReportPrompt } from '@/components/reports/PostCallReportPrompt'
 import { CallRatingPrompt } from '@/components/rating/CallRatingPrompt'
 import { PushBridge } from '@/components/push/PushBridge'
 import { WelcomeBonusPrompt } from '@/components/welcome/WelcomeBonusPrompt'
+import { CreatorCharterNotice } from '@/components/legal/CreatorCharterNotice'
 import {
   fetchOnboardingVerification,
   isOnboardingPostponed,
@@ -360,6 +361,9 @@ export function MainAppShell({
 
       {/* Hommes, après un appel vidéo : noter la femme (cachée si un nouvel appel arrive) */}
       <CallRatingPrompt userId={currentUser?.id ?? null} gender={currentProfile?.gender} suspended={!!activeCall || !!incomingCall} />
+
+      {/* Femmes déjà inscrites : « Nos règles évoluent » une seule fois (information, ne bloque rien) */}
+      <CreatorCharterNotice userId={currentUser?.id ?? null} gender={currentProfile?.gender} ready={onboardingGate === 'ok' && !!currentUser} suspended={!!activeCall || !!incomingCall} />
 
       {/* Femmes : fenêtre de bienvenue une seule fois quand le bonus de bienvenue est versé */}
       <WelcomeBonusPrompt userId={currentUser?.id ?? null} gender={currentProfile?.gender} ready={onboardingGate === 'ok' && !!currentUser} suspended={!!activeCall || !!incomingCall} />

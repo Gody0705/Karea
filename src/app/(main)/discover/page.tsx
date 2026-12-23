@@ -531,7 +531,7 @@ export default function DiscoverGalleryPage() {
           ? t('verification.partnerUnavailable')
           : verificationCode === 'self'
             ? t('verification.callBlockedSelf')
-            : err?.message || t('gallery.callFailed')
+            : t('gallery.callFailed') // jamais le message technique du serveur
       )
     } finally {
       setIsCalling(false)
@@ -577,7 +577,7 @@ export default function DiscoverGalleryPage() {
       showToast(
         getVerificationErrorCode(err?.message)
           ? t('verification.callBlockedSelf')
-          : err?.message || t('gallery.joinFailed')
+          : t('gallery.joinFailed') // jamais le message technique du serveur
       )
     } finally {
       setIsCalling(false)

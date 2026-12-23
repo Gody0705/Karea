@@ -17,13 +17,19 @@ const mg: LegalContent = {
     days: { one: '{{n}} andro', other: '{{n}} andro' },
     messageDaysUnknown: 'fotoana fohy voafetran’i Karea',
     supportWhatsappUnknown: 'laharana aseho ao amin’ny rindranasa',
+    credits: { one: 'kredy {{n}}', other: 'kredy {{n}}' },
+    withdrawalMinNone: 'tsy misy',
+    withdrawalMinUnknown: 'ny vola aseho ao amin’ny pejy Kredy',
+    shareUnknown: 'ny anjara aseho ao amin’ny rindranasa',
+    termsCharterPart: 'Fizarana voalohany: Satan’ny mpamorona',
+    termsGeneralPart: 'Fizarana faharoa: Fepetra ankapobeny',
   },
 
   terms: {
     title: 'Fepetra fampiasana',
-    summary: 'Ny fitsipiky ny Karea: taona farafahakeliny, fitondran-tena, tokens, kredy, ambaratonga, asa, fanasana namana, famerenana vola ary sazy.',
+    summary: 'Ny fitsipiky ny Karea: Satan’ny mpamorona, taona farafahakeliny, fitondran-tena, tokens, kredy, ambaratonga, asa, fanasana namana, famerenana vola ary sazy.',
     intro:
-      'Amin’ny famoronana kaonty na amin’ny fampiasana ny Karea, dia manaiky ireo fepetra ireo ianao. Vakio tsara izy ireo. Raha tsy manaiky ianao, aza mampiasa ny Karea.',
+      'Amin’ny famoronana kaonty na amin’ny fampiasana ny Karea, dia manaiky ireo fepetra ireo ianao. Vakio tsara izy ireo. Raha tsy manaiky ianao, aza mampiasa ny Karea. Misy fizarana roa izy ireo: ny Satan’ny mpamorona (fizarana voalohany), ho an’ireo vehivavy mandray antso, sy ny fepetra ankapobeny (fizarana faharoa), ho an’ny mpikambana rehetra.',
     articles: [
       {
         title: '1. Ny tolotra',
@@ -39,7 +45,7 @@ const mg: LegalContent = {
         blocks: [
           {
             type: 'p',
-            text: 'Natokana tanteraka ho an’ny olona 18 taona no ho miakatra ihany ny Karea. Rehefa misoratra anarana ianao, dia manamafy izany amin’ny fanamarihana ny efajoro voatokana. Afaka mangataka porofon’ny taonanao amin’ny fotoana rehetra ny Karea. Hakatona tanteraka ny kaontin’ny olona tsy ampy taona. Hamarino koa fa azo ampiasaina ara-dalàna ao amin’ny firenenao ny Karea.',
+            text: 'Natokana tanteraka ho an’ny olona 18 taona no ho miakatra ihany ny Karea. Rehefa misoratra anarana ianao, dia manamafy izany amin’ny fanamarihana ny efajoro « Manaiky ny Fepetra fampiasana sy ny Satan’ny mpamorona aho ». Afaka mangataka porofon’ny taonanao amin’ny fotoana rehetra ny Karea. Hakatona tanteraka ny kaontin’ny olona tsy ampy taona. Hamarino koa fa azo ampiasaina ara-dalàna ao amin’ny firenenao ny Karea.',
           },
         ],
       },
@@ -578,6 +584,136 @@ const mg: LegalContent = {
           {
             type: 'p',
             text: 'Ho an’izay fanontaniana rehetra momba ny fiarovana, manorata any amin’ny {{email}}. Afaka mifandray amin’ny sampan-draharaha mpanjifa koa ianao avy ao amin’ny pejy Mombamomba.',
+          },
+        ],
+      },
+    ],
+  },
+
+  charter: {
+    title: 'Satan’ny mpamorona',
+    summary: 'Ireo fitsipika ho an’ireo vehivavy mandray antso: izay azony, izay voarara ary ny sazy. Izy no fizarana voalohany amin’ny Fepetra fampiasana.',
+    date: '23 Desambra 2026',
+    intro: 'Ity sata ity dia natao ho an’ireo vehivavy mandray antso ao amin’ny Karea (ireo « mpamorona »). Izy no fizarana voalohany amin’ny Fepetra fampiasana: mihatra koa ny fepetra ankapobeny (fizarana faharoa).',
+    articles: [
+      {
+        title: '1. Izay azonao',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Mahazo kredy ianao isaky ny antso sy isaky ny fanomezana voarainao. Ny anjaranao amin’ny token aloan’ilay lehilahy:',
+          },
+          {
+            type: 'list',
+            items: [
+              'antso amin’ny lehilahy nifidy anao: {{callShare}} amin’ny tokenan’ny antso;',
+              'antso kisendrasendra (fomba kisendrasendra): {{hasardShare}} amin’ny tokenan’ny antso;',
+              'fanomezana: {{giftShare}} amin’ny sandan’ny fanomezana.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Mety hiova ireo anjara ireo: ity pejy ity dia mampiseho foana izay manan-kery. Ny vidinao isa-minitra dia safidianao amin’ireo novohan’ny ambaratonganao (pejy Fikirana chat). Ny asa sy ny fanasana namana dia mety hanome kredy fanampiny ho anao.',
+          },
+        ],
+      },
+      {
+        title: '2. Fisintonana ny vola azonao',
+        blocks: [
+          {
+            type: 'list',
+            items: [
+              'Ampiana ny kredinao ny fitambaran’ny kaontinao, hita ao amin’ny pejy Kredy miaraka amin’ny sandany amin’ny fotoana hisintonana.',
+              'Farafahakeliny hisintonana: {{withdrawalMin}}.',
+              'Atao amin’ireo fomba atolotra ao amin’ny rindranasa ny fisintonana (ohatra Mobile Money). Dinihin’ny ekipan’i Karea ny fangatahana tsirairay alohan’ny handoavana.',
+              'Foanana ny kredy azo tamin’ny hosoka (kaonty sandoka, antso sandoka, antso nifanarahana).',
+              'Tsy mpiasan’i Karea ianao: tompon’andraikitra amin’ny fanambarana ny fidiram-bolanao ianao raha takian’ny lalàn’ny firenenao izany.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '3. Ny tambin-karama fandraisana',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Aorian’ny fanamarinana ny tavanao, dia mety hahazo tambin-karama fandraisana amin’ny kredy ianao, raha mbola misy toerana. Lazaina aminao ny habetsahany rehefa aloa izy.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Tambin-karama iray isan’olona: ampitahaina amin’ny tavan’ireo vehivavy efa nahazo azy ny tavanao (Politikan’ny tsiambaratelo, andininy faha-7).',
+              'Tsy aloa izy, na mety ho foanana, raha efa nampiasain’ny kaonty hafa nahazo azy ilay fitaovana na ilay laharana fisintonana.',
+              'Sintonina toy ny vola hafa azonao izy, manomboka amin’ny farafahakeliny hisintonana.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '4. Izay voarara',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Ao amin’ny Karea, voarara tanteraka ny:',
+          },
+          {
+            type: 'list',
+            items: [
+              'mampiseho fitanjahana na votoaty ara-nofo mandritra ny antso (ary koa amin’ny sary sy ny hafatra);',
+              'manome na mangataka laharan-telefaona, tambajotra sosialy na fomba fifandraisana hafa, na manolotra fihaonana ivelan’ny Karea;',
+              'mamorona mombamomba sandoka na mampiasa ny sarin’olon-kafa;',
+              'misoratra anarana alohan’ny faha-18 taona, na mampiseho olona latsaky ny 18 taona ao anaty antso, na dia any aoriana aza;',
+              'mangataka vola na fanomezana ivelan’ny Karea (Mobile Money, famindrana vola, fameno, karatra fanomezana…);',
+              'mandrakitra, maka sary na maka ny antso (sarin’efijery, telefaona hafa…), na manaparitaka azy;',
+              'manompa, mandrahona na manorisory olona;',
+              'mampiseho, manolotra na mamporisika zava-mahadomelina, fitaovam-piadiana na herisetra;',
+              'manana kaonty maromaro.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Mihatra koa ireo fitsipika ireo mandritra ny antso tsy voarakitra. Mihatra koa ny fitsipi-pitondran-tena ao amin’ny fepetra ankapobeny (fizarana faharoa amin’ny Fepetra fampiasana, andininy faha-5).',
+          },
+        ],
+      },
+      {
+        title: '5. Ny sazy',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Raha tsy manaja ity sata ity ianao, dia afaka manao ireto ny ekipan’i Karea, araka ny hamafin’ny fahadisoana:',
+          },
+          {
+            type: 'list',
+            items: [
+              'mandefa fampitandremana aminao manazava ny fitsipika tsy voahaja;',
+              'mampiato ny kaontinao mandritra ny fotoana voafetra: mandritra ny fampiatoana, tsy afaka mandray antso na misintona ny kredinao ianao;',
+              'mandrara tanteraka ny kaontinao.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Ny fahadisoana lehibe (olona latsaky ny 18 taona, fitanjahana na votoaty ara-nofo, fangatahana vola na hosoka, fandrahonana, zava-mahadomelina, fitaovam-piadiana na herisetra) dia mety hiteraka fandrarana avy hatrany, tsy misy fampitandremana, miaraka amin’ny fahaverezan’ny vola azo: foanana ary tsy aloa ny kredy mbola tsy voasintona.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Ny fandrarana dia mety hanakana koa ny fitaovanao sy ny laharan-telefaonanao, mba tsy hamoronana kaonty vaovao.',
+              'Hitanao ny antony nahatonga ny sazy ary, raha fampiatoana, ny daty iafarany. Afaka manohitra izany ianao amin’ny fanoratana any amin’ny {{email}}.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '6. Fanekena ny sata',
+        blocks: [
+          {
+            type: 'list',
+            items: [
+              'Ekenao miaraka amin’ny Fepetra fampiasana ity sata ity, rehefa manamarika ny efajoro « Manaiky ny Fepetra fampiasana sy ny Satan’ny mpamorona aho » ianao am-pisoratana anarana.',
+              'Raha efa nisoratra anarana ianao, dia efa nanaiky ny Fepetra fampiasana: anisan’izany ity sata ity izao ary mihatra aminao, toy ny fanovana rehetra amin’ny fepetra (fizarana faharoa, andininy faha-19). Hampahafantatra anao indray mandeha ny rindranasa; tsy mila manao na inona na inona ianao ary mitohy ara-dalàna ny antsonao.',
+              'Tehirizin’i Karea ny daty sy ny dika amin’ny sata nekenao. Raha miova izy, dia hampahafantatra anao ny rindranasa.',
+            ],
           },
         ],
       },

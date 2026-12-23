@@ -1,14 +1,50 @@
 import Link from 'next/link'
-import { FileText, LifeBuoy, Shield, type LucideIcon } from 'lucide-react'
+import { FileText, HeartHandshake, LifeBuoy, Shield, type LucideIcon } from 'lucide-react'
 import { getDirection, type Locale } from '@/lib/i18n/config'
 import { LEGAL_CONTACT_EMAIL, LEGAL_DOC_KEYS, LEGAL_PATHS, LEGAL_PUBLISHER_NAME } from '@/content/legal/constants'
-import type { LegalBlock, LegalContent, LegalDocKey } from '@/content/legal/types'
+import type { LegalArticle, LegalBlock, LegalContent, LegalDocKey } from '@/content/legal/types'
 import { BackButton } from './BackButton'
 
 export const LEGAL_ICONS: Record<LegalDocKey, LucideIcon> = {
   terms: FileText,
   privacy: Shield,
   safety: LifeBuoy,
+  charter: HeartHandshake,
+}
+
+/** Réglages cités dans la Charte des créatrices, lus dans la base (null = illisible : formule de repli). */
+export interface CharterSettings {
+  /** Parts des femmes en % : appels choisis, Hasard, cadeaux */
+  callShare: number | null
+  hasardShare: number | null
+  giftShare: number | null
+  /** Minimum de retrait en crédits (0 = aucun minimum) */
+  withdrawalMinTokens: number | null
+}
+
+/** Part en pourcentage écrite dans la langue (« 40 % »), toujours en chiffres latins et d'un seul tenant. */
+function sharePercent(locale: Locale, content: LegalContent, value: number | null): string {
+  if (value === null) return content.ui.shareUnknown
+  return ltr(new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2, numberingSystem: 'latn' }).format(value / 100))
+}
+
+/** Minimum de retrait écrit dans la langue (« 5 000 crédits »), « aucun » ou la formule de repli. */
+function withdrawalMin(locale: Locale, content: LegalContent, tokens: number | null): string {
+  if (tokens === null) return content.ui.withdrawalMinUnknown
+  if (tokens <= 0) return content.ui.withdrawalMinNone
+  const rule = new Intl.PluralRules(locale).select(tokens)
+  const n = new Intl.NumberFormat(locale, { numberingSystem: 'latn' }).format(tokens)
+  return (content.ui.credits[rule] ?? content.ui.credits.other).replace(/{{n}}/g, ltr(n))
+}
+
+/** Valeurs à remplacer dans la Charte : {{callShare}}, {{hasardShare}}, {{giftShare}}, {{withdrawalMin}} */
+function charterValues(locale: Locale, content: LegalContent, settings: CharterSettings | undefined): Record<string, string> {
+  return {
+    callShare: sharePercent(locale, content, settings?.callShare ?? null),
+    hasardShare: sharePercent(locale, content, settings?.hasardShare ?? null),
+    giftShare: sharePercent(locale, content, settings?.giftShare ?? null),
+    withdrawalMin: withdrawalMin(locale, content, settings?.withdrawalMinTokens ?? null),
+  }
 }
 
 /** Durée de conservation des messages écrite dans la langue (« 7 jours »), ou la formule de repli. */
@@ -25,12 +61,18 @@ const ltr = (text: string) => `\u2066${text}\u2069`
 export const isolateBrands = (text: string) => text.replace(/Face\+\+/g, ltr('Face++'))
 
 /**
- * Remplace {{date}}, {{name}}, {{email}}, {{messageDays}} et {{supportWhatsapp}} dans les textes.
+ * Remplace {{date}}, {{name}}, {{email}}, {{messageDays}}, {{supportWhatsapp}} et les valeurs de `extra` dans les textes.
  * Le numéro est isolé et ses espaces sont insécables : il reste d'un seul tenant, de gauche à droite.
  * Espaces insécables à l'intérieur des guillemets « » : un guillemet ne se retrouve jamais seul en début de ligne.
  */
-export function fillLegal(text: string, content: LegalContent, days?: string, supportWhatsapp?: string | null): string {
-  return isolateBrands(text)
+export function fillLegal(
+  text: string,
+  content: LegalContent,
+  days?: string,
+  supportWhatsapp?: string | null,
+  extra: Record<string, string> = {}
+): string {
+  let filled = isolateBrands(text)
     .replace(/« /g, '«\u00a0')
     .replace(/ »/g, '\u00a0»')
     .replace(/\{\{date\}\}/g, content.ui.date)
@@ -38,6 +80,8 @@ export function fillLegal(text: string, content: LegalContent, days?: string, su
     .replace(/\{\{email\}\}/g, LEGAL_CONTACT_EMAIL)
     .replace(/\{\{messageDays\}\}/g, days ?? content.ui.messageDaysUnknown)
     .replace(/\{\{supportWhatsapp\}\}/g, supportWhatsapp ? ltr(supportWhatsapp.replace(/ /g, '\u00a0')) : content.ui.supportWhatsappUnknown)
+  for (const [key, value] of Object.entries(extra)) filled = filled.split(`{{${key}}}`).join(value)
+  return filled
 }
 
 function Block({ block, fill }: { block: LegalBlock; fill: (text: string) => string }) {
@@ -77,6 +121,22 @@ function Block({ block, fill }: { block: LegalBlock; fill: (text: string) => str
         </div>
       )
   }
+}
+
+/** Articles d'une page (ou d'une partie des Conditions d'utilisation). */
+function Articles({ articles, fill, heading: Heading }: { articles: LegalArticle[]; fill: (text: string) => string; heading: 'h2' | 'h3' }) {
+  return (
+    <div className="space-y-7">
+      {articles.map((article) => (
+        <section key={article.title} className="space-y-3">
+          <Heading className="text-base font-bold text-amber-200">{isolateBrands(article.title)}</Heading>
+          {article.blocks.map((block, i) => (
+            <Block key={i} block={block} fill={fill} />
+          ))}
+        </section>
+      ))}
+    </div>
+  )
 }
 
 /** Cadre commun des pages légales : retour, contact, éditeur, pied de page. */
@@ -119,13 +179,14 @@ export function LegalShell({
   )
 }
 
-/** Une des trois pages : conditions, confidentialité ou sécurité. */
+/** Une des pages : conditions, confidentialité, sécurité ou Charte des créatrices. */
 export function LegalDocumentView({
   locale,
   content,
   docKey,
   retentionDays,
   supportWhatsapp,
+  charterSettings,
 }: {
   locale: Locale
   content: LegalContent
@@ -134,11 +195,17 @@ export function LegalDocumentView({
   retentionDays: number | null
   /** Numéro WhatsApp du service client, déjà écrit lisiblement (app_config.support_whatsapp), null si absent */
   supportWhatsapp: string | null
+  /** Charte : parts des femmes et minimum de retrait (app_config) */
+  charterSettings?: CharterSettings
 }) {
   const doc = content[docKey]
   const others = LEGAL_DOC_KEYS.filter((key) => key !== docKey)
   const days = messageDays(locale, content, retentionDays)
-  const fill = (text: string) => fillLegal(text, content, days, supportWhatsapp)
+  // La Charte est aussi la première partie des Conditions d'utilisation : mêmes valeurs lues dans la base
+  const extra = docKey === 'charter' || docKey === 'terms' ? charterValues(locale, content, charterSettings) : {}
+  const fill = (text: string) => fillLegal(text, content, days, supportWhatsapp, extra)
+  // Page qui a sa propre version (Charte) : sa date à elle
+  const updated = doc.date ? content.ui.lastUpdated.replace(/\{\{date\}\}/g, doc.date) : content.ui.lastUpdated
 
   return (
     <LegalShell locale={locale} content={content} testId={`legal-${docKey}`}>
@@ -146,22 +213,39 @@ export function LegalDocumentView({
         {doc.title}
       </h1>
       <p className="mb-1 text-sm text-stone-400" data-testid="legal-updated">
-        {fillLegal(content.ui.lastUpdated, content)}
+        {fillLegal(updated, content)}
       </p>
       {content.ui.translationNote && <p className="mb-1 text-xs italic text-stone-500">{content.ui.translationNote}</p>}
 
       {doc.intro && <p className="mt-5 text-[15px] leading-relaxed text-stone-300">{fill(doc.intro)}</p>}
 
-      <div className="mt-6 space-y-7">
-        {doc.articles.map((article) => (
-          <section key={article.title} className="space-y-3">
-            <h2 className="text-base font-bold text-amber-200">{isolateBrands(article.title)}</h2>
-            {article.blocks.map((block, i) => (
-              <Block key={i} block={block} fill={fill} />
-            ))}
+      {docKey === 'terms' ? (
+        // Conditions d'utilisation : la Charte des créatrices en première partie (même texte que sa page à part),
+        // puis les conditions générales
+        <>
+          <section id="charte" aria-labelledby="legal-part-charter" className="mt-8 scroll-mt-6" data-testid="legal-terms-part-charter">
+            <h2 id="legal-part-charter" className="border-b border-stone-800 pb-2 text-lg font-extrabold text-stone-100">
+              {content.ui.termsCharterPart}
+            </h2>
+            {content.charter.intro && <p className="mt-4 text-[15px] leading-relaxed text-stone-300">{fill(content.charter.intro)}</p>}
+            <div className="mt-6">
+              <Articles articles={content.charter.articles} fill={fill} heading="h3" />
+            </div>
           </section>
-        ))}
-      </div>
+          <section id="conditions-generales" aria-labelledby="legal-part-general" className="mt-10 scroll-mt-6" data-testid="legal-terms-part-general">
+            <h2 id="legal-part-general" className="border-b border-stone-800 pb-2 text-lg font-extrabold text-stone-100">
+              {content.ui.termsGeneralPart}
+            </h2>
+            <div className="mt-6">
+              <Articles articles={doc.articles} fill={fill} heading="h3" />
+            </div>
+          </section>
+        </>
+      ) : (
+        <div className="mt-6">
+          <Articles articles={doc.articles} fill={fill} heading="h2" />
+        </div>
+      )}
 
       <nav aria-label={content.ui.otherPages} className="mt-10">
         <h2 className="mb-3 text-sm font-semibold text-stone-400">{content.ui.otherPages}</h2>

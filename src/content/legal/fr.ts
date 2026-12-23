@@ -2,7 +2,8 @@ import type { LegalContent } from './types'
 
 /**
  * Textes légaux en français : version de référence (les autres langues sont des traductions).
- * {{name}}, {{email}}, {{date}} et {{messageDays}} sont remplacés à l'affichage.
+ * {{name}}, {{email}}, {{date}}, {{messageDays}}, {{supportWhatsapp}}, {{callShare}}, {{hasardShare}}, {{giftShare}}
+ * et {{withdrawalMin}} sont remplacés à l'affichage.
  */
 const fr: LegalContent = {
   ui: {
@@ -15,13 +16,19 @@ const fr: LegalContent = {
     days: { one: '{{n}} jour', other: '{{n}} jours' },
     messageDaysUnknown: 'une courte durée fixée par Karea',
     supportWhatsappUnknown: 'numéro indiqué dans l’application',
+    credits: { one: '{{n}} crédit', other: '{{n}} crédits' },
+    withdrawalMinNone: 'aucun',
+    withdrawalMinUnknown: 'le montant indiqué dans la page Crédits',
+    shareUnknown: 'la part indiquée dans l’application',
+    termsCharterPart: 'Première partie : Charte des créatrices',
+    termsGeneralPart: 'Deuxième partie : Conditions générales',
   },
 
   terms: {
     title: 'Conditions d’utilisation',
-    summary: 'Les règles de Karea : âge minimum, conduite, tokens, crédits, niveaux, tâches, parrainage, remboursements et sanctions.',
+    summary: 'Les règles de Karea : Charte des créatrices, âge minimum, conduite, tokens, crédits, niveaux, tâches, parrainage, remboursements et sanctions.',
     intro:
-      'En créant un compte ou en utilisant Karea, vous acceptez ces conditions. Lisez-les attentivement. Si vous n’êtes pas d’accord, n’utilisez pas Karea.',
+      'En créant un compte ou en utilisant Karea, vous acceptez ces conditions. Lisez-les attentivement. Si vous n’êtes pas d’accord, n’utilisez pas Karea. Elles ont deux parties : la Charte des créatrices (première partie), pour les femmes qui reçoivent des appels, et les conditions générales (deuxième partie), pour tous les membres.',
     articles: [
       {
         title: '1. Le service',
@@ -37,7 +44,7 @@ const fr: LegalContent = {
         blocks: [
           {
             type: 'p',
-            text: 'Karea est strictement réservée aux personnes de 18 ans ou plus. À l’inscription, vous le confirmez en cochant la case prévue. Karea peut vous demander une preuve d’âge à tout moment. Le compte d’une personne mineure est fermé définitivement. Vérifiez aussi que l’utilisation de Karea est autorisée dans votre pays.',
+            text: 'Karea est strictement réservée aux personnes de 18 ans ou plus. À l’inscription, vous le confirmez en cochant la case « J’accepte les Conditions d’utilisation et la Charte des créatrices ». Karea peut vous demander une preuve d’âge à tout moment. Le compte d’une personne mineure est fermé définitivement. Vérifiez aussi que l’utilisation de Karea est autorisée dans votre pays.',
           },
         ],
       },
@@ -576,6 +583,127 @@ const fr: LegalContent = {
           {
             type: 'p',
             text: 'Pour toute question de sécurité, écrivez à {{email}}. Vous pouvez aussi joindre le support depuis votre Profil.',
+          },
+        ],
+      },
+    ],
+  },
+
+  charter: {
+    title: 'Charte des créatrices',
+    summary: 'Les règles des femmes qui reçoivent des appels : ce qu’elles gagnent, ce qui est interdit et les sanctions. C’est la première partie des Conditions d’utilisation.',
+    date: '23 décembre 2026',
+    intro: 'Cette charte s’adresse aux femmes qui reçoivent des appels sur Karea (les « créatrices »). C’est la première partie des Conditions d’utilisation : les conditions générales (deuxième partie) s’appliquent aussi.',
+    articles: [
+      {
+        title: '1. Ce que vous gagnez',
+        blocks: [
+          { type: 'p', text: 'Vous gagnez des crédits à chaque appel et à chaque cadeau reçu. Votre part des tokens payés par l’homme :' },
+          {
+            type: 'list',
+            items: [
+              'appel avec un homme qui vous a choisie : {{callShare}} des tokens de l’appel ;',
+              'appel au hasard (Hasard) : {{hasardShare}} des tokens de l’appel ;',
+              'cadeau : {{giftShare}} de la valeur du cadeau.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Ces parts peuvent changer : cette page affiche toujours celles en vigueur. Votre prix par minute, vous le choisissez parmi ceux que votre niveau débloque (page Paramètres du chat). Les tâches et le parrainage peuvent vous rapporter des crédits en plus.',
+          },
+        ],
+      },
+      {
+        title: '2. Retirer vos gains',
+        blocks: [
+          {
+            type: 'list',
+            items: [
+              'Vos crédits s’ajoutent à votre solde, visible dans la page Crédits, avec leur valeur au moment du retrait.',
+              'Minimum de retrait : {{withdrawalMin}}.',
+              'Les retraits se font vers les moyens proposés dans l’application (par exemple Mobile Money). L’équipe de Karea vérifie chaque demande avant de payer.',
+              'Les crédits obtenus en trichant (faux comptes, faux appels, appels arrangés) sont annulés.',
+              'Vous n’êtes pas salariée de Karea : vous êtes responsable de déclarer vos revenus si la loi de votre pays l’exige.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '3. Le bonus de bienvenue',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Après la vérification de votre visage, vous pouvez recevoir un bonus de bienvenue en crédits, tant qu’il reste des places. Son montant vous est indiqué quand il est versé.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Un seul bonus par personne : votre visage est comparé à ceux des femmes qui l’ont déjà reçu (Politique de confidentialité, article 7).',
+              'Il n’est pas versé, ou il peut être annulé, si le même appareil ou le même numéro de retrait a déjà servi à un autre compte qui l’a reçu.',
+              'Il se retire comme vos autres gains, à partir du minimum de retrait.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '4. Ce qui est interdit',
+        blocks: [
+          { type: 'p', text: 'Sur Karea, il est strictement interdit :' },
+          {
+            type: 'list',
+            items: [
+              'de montrer de la nudité ou du contenu sexuel pendant les appels (et aussi dans les photos et les messages) ;',
+              'de donner ou de demander un numéro de téléphone, un réseau social ou un autre moyen de contact, ou de proposer un rendez-vous en dehors de Karea ;',
+              'de créer un faux profil ou d’utiliser les photos d’une autre personne ;',
+              'de s’inscrire avant 18 ans, ou de faire apparaître une personne de moins de 18 ans dans un appel, même en arrière-plan ;',
+              'de demander de l’argent ou des cadeaux en dehors de Karea (Mobile Money, transfert, recharge, carte cadeau…) ;',
+              'd’enregistrer, de filmer ou de capturer un appel (capture d’écran, autre téléphone…), ou de le diffuser ;',
+              'd’insulter, de menacer ou de harceler une personne ;',
+              'de montrer, de proposer ou d’encourager la drogue, les armes ou la violence ;',
+              'd’avoir plusieurs comptes.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Ces règles s’appliquent aussi pendant les appels qui ne sont pas enregistrés. Les règles de conduite des conditions générales (deuxième partie des Conditions d’utilisation, article 5) s’appliquent aussi.',
+          },
+        ],
+      },
+      {
+        title: '5. Les sanctions',
+        blocks: [
+          { type: 'p', text: 'Si vous ne respectez pas cette charte, l’équipe de Karea peut, selon la gravité :' },
+          {
+            type: 'list',
+            items: [
+              'vous envoyer un avertissement, qui explique la règle non respectée ;',
+              'suspendre votre compte pour une durée limitée : pendant la suspension, vous ne pouvez ni recevoir d’appels ni retirer vos crédits ;',
+              'bannir votre compte définitivement.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Les fautes graves (personne de moins de 18 ans, nudité ou contenu sexuel, demande d’argent ou arnaque, menaces, drogue, armes ou violence) peuvent entraîner un bannissement immédiat, sans avertissement, avec perte des gains : les crédits non retirés sont annulés et ne sont pas payés.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Un bannissement peut aussi bloquer vos appareils et votre numéro de téléphone, pour empêcher la création d’un nouveau compte.',
+              'Vous voyez le motif de la sanction et, pour une suspension, sa date de fin. Vous pouvez la contester en écrivant à {{email}}.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '6. Accepter la charte',
+        blocks: [
+          {
+            type: 'list',
+            items: [
+              'Vous acceptez cette charte avec les Conditions d’utilisation, en cochant à l’inscription la case « J’accepte les Conditions d’utilisation et la Charte des créatrices ».',
+              'Si vous étiez déjà inscrite, vous aviez accepté les Conditions d’utilisation : cette charte en fait désormais partie et s’applique à vous, comme toute modification des conditions (deuxième partie, article 19). L’application vous en informe une fois ; vous n’avez rien à faire et vos appels continuent normalement.',
+              'Karea garde la date et la version de la charte que vous avez acceptée. Si elle change, l’application vous en informe.',
+            ],
           },
         ],
       },

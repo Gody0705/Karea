@@ -16,13 +16,19 @@ const en: LegalContent = {
     days: { one: '{{n}} day', other: '{{n}} days' },
     messageDaysUnknown: 'a short period set by Karea',
     supportWhatsappUnknown: 'the number shown in the app',
+    credits: { one: '{{n}} credit', other: '{{n}} credits' },
+    withdrawalMinNone: 'none',
+    withdrawalMinUnknown: 'the amount shown on the Credits page',
+    shareUnknown: 'the share shown in the app',
+    termsCharterPart: 'Part one: Creator Charter',
+    termsGeneralPart: 'Part two: General terms',
   },
 
   terms: {
     title: 'Terms of use',
-    summary: 'Karea’s rules: minimum age, conduct, tokens, credits, levels, tasks, referrals, refunds and sanctions.',
+    summary: 'Karea’s rules: Creator Charter, minimum age, conduct, tokens, credits, levels, tasks, referrals, refunds and sanctions.',
     intro:
-      'By creating an account or using Karea, you accept these terms. Read them carefully. If you do not agree, do not use Karea.',
+      'By creating an account or using Karea, you accept these terms. Read them carefully. If you do not agree, do not use Karea. They have two parts: the Creator Charter (part one), for women who receive calls, and the general terms (part two), for all members.',
     articles: [
       {
         title: '1. The service',
@@ -38,7 +44,7 @@ const en: LegalContent = {
         blocks: [
           {
             type: 'p',
-            text: 'Karea is strictly for people aged 18 or over. When you sign up, you confirm this by ticking the box provided. Karea may ask you for proof of age at any time. The account of a minor is closed permanently. Also check that using Karea is allowed in your country.',
+            text: 'Karea is strictly for people aged 18 or over. When you sign up, you confirm this by ticking the box “I accept the Terms of use and the Creator Charter”. Karea may ask you for proof of age at any time. The account of a minor is closed permanently. Also check that using Karea is allowed in your country.',
           },
         ],
       },
@@ -577,6 +583,136 @@ const en: LegalContent = {
           {
             type: 'p',
             text: 'For any safety question, write to {{email}}. You can also reach customer service from your Profile.',
+          },
+        ],
+      },
+    ],
+  },
+
+  charter: {
+    title: 'Creator Charter',
+    summary: 'The rules for women who receive calls: what they earn, what is forbidden and the sanctions. It is part one of the Terms of use.',
+    date: 'December 23, 2026',
+    intro: 'This charter is for the women who receive calls on Karea (the “creators”). It is part one of the Terms of use: the general terms (part two) also apply.',
+    articles: [
+      {
+        title: '1. What you earn',
+        blocks: [
+          {
+            type: 'p',
+            text: 'You earn credits for every call and every gift you receive. Your share of the tokens paid by the man:',
+          },
+          {
+            type: 'list',
+            items: [
+              'call with a man who chose you: {{callShare}} of the call’s tokens;',
+              'random call (Random mode): {{hasardShare}} of the call’s tokens;',
+              'gift: {{giftShare}} of the gift’s value.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'These shares may change: this page always shows the current ones. You choose your price per minute from those unlocked by your level (Chat settings page). Tasks and referrals can earn you extra credits.',
+          },
+        ],
+      },
+      {
+        title: '2. Withdrawing your earnings',
+        blocks: [
+          {
+            type: 'list',
+            items: [
+              'Your credits are added to your balance, shown on the Credits page with their value at the time of withdrawal.',
+              'Minimum withdrawal: {{withdrawalMin}}.',
+              'Withdrawals are made to the methods offered in the app (for example Mobile Money). The Karea team checks every request before paying.',
+              'Credits obtained by cheating (fake accounts, fake calls, arranged calls) are cancelled.',
+              'You are not an employee of Karea: you are responsible for declaring your income if the law of your country requires it.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '3. The welcome bonus',
+        blocks: [
+          {
+            type: 'p',
+            text: 'After your face has been verified, you may receive a welcome bonus in credits, while places remain. Its amount is shown to you when it is paid.',
+          },
+          {
+            type: 'list',
+            items: [
+              'One bonus per person: your face is compared with those of the women who have already received it (Privacy policy, article 7).',
+              'It is not paid, or it may be cancelled, if the same device or the same withdrawal number has already been used by another account that received it.',
+              'It is withdrawn like your other earnings, from the minimum withdrawal amount.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '4. What is forbidden',
+        blocks: [
+          {
+            type: 'p',
+            text: 'On Karea, it is strictly forbidden to:',
+          },
+          {
+            type: 'list',
+            items: [
+              'show nudity or sexual content during calls (and also in photos and messages);',
+              'give or ask for a phone number, a social network or any other contact details, or suggest meeting outside Karea;',
+              'create a fake profile or use another person’s photos;',
+              'sign up before the age of 18, or let a person under 18 appear in a call, even in the background;',
+              'ask for money or gifts outside Karea (Mobile Money, transfers, top-ups, gift cards…);',
+              'record, film or capture a call (screenshot, another phone…), or share it;',
+              'insult, threaten or harass anyone;',
+              'show, offer or promote drugs, weapons or violence;',
+              'have more than one account.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'These rules also apply during calls that are not recorded. The rules of conduct in the general terms (part two of the Terms of use, article 5) also apply.',
+          },
+        ],
+      },
+      {
+        title: '5. Sanctions',
+        blocks: [
+          {
+            type: 'p',
+            text: 'If you do not follow this charter, the Karea team may, depending on how serious it is:',
+          },
+          {
+            type: 'list',
+            items: [
+              'send you a warning explaining the rule you broke;',
+              'suspend your account for a limited time: during the suspension, you can neither receive calls nor withdraw your credits;',
+              'ban your account permanently.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'Serious offences (a person under 18, nudity or sexual content, asking for money or scams, threats, drugs, weapons or violence) may lead to an immediate ban, without warning, with loss of earnings: credits not yet withdrawn are cancelled and are not paid.',
+          },
+          {
+            type: 'list',
+            items: [
+              'A ban may also block your devices and your phone number, to prevent a new account from being created.',
+              'You can see the reason for the sanction and, for a suspension, its end date. You can contest it by writing to {{email}}.',
+            ],
+          },
+        ],
+      },
+      {
+        title: '6. Accepting the charter',
+        blocks: [
+          {
+            type: 'list',
+            items: [
+              'You accept this charter together with the Terms of use, by ticking the box “I accept the Terms of use and the Creator Charter” when you sign up.',
+              'If you had already signed up, you had accepted the Terms of use: this charter is now part of them and applies to you, like any change to the terms (part two, article 19). The app informs you once; you have nothing to do and your calls continue as usual.',
+              'Karea keeps the date and the version of the charter you accepted. If it changes, the app informs you.',
+            ],
           },
         ],
       },

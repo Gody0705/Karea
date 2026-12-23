@@ -1204,6 +1204,21 @@ export interface Database {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      get_my_creator_charter: {
+        /** Charte des créatrices de la personne connectée : acceptée ? fenêtre d'information à montrer ? (charte_createurs.sql) */
+        Args: Record<PropertyKey, never>
+        Returns: CreatorCharterStatus
+      }
+      mark_my_creator_charter_notice_seen: {
+        /** « J'ai compris » : la fenêtre « Nos règles évoluent » ne revient plus */
+        Args: Record<PropertyKey, never>
+        Returns: CreatorCharterStatus
+      }
+      admin_get_creator_charter: {
+        /** Fiche admin : Charte acceptée ou non, quand, versions acceptées */
+        Args: { p_user_id: string }
+        Returns: AdminCreatorCharter
+      }
       get_profile_top_badges: {
         /** Liste vide avant le nombre minimal de notes */
         Args: { p_user_id: string }
@@ -2052,6 +2067,38 @@ export type CallRatingForm =
 export type WelcomeBonus =
   | { status: 'pending' }
   | { status: 'granted'; tokens: number; granted_at: string; seen: boolean }
+
+/**
+ * Comment la Charte a été acceptée : 'signup' = case cochée à l'inscription ;
+ * 'existing' = déjà inscrite, elle avait accepté les conditions avant que la Charte en fasse partie.
+ */
+export type CreatorCharterSource = 'signup' | 'existing'
+
+/** Charte des créatrices vue par la personne connectée (get_my_creator_charter). Elle ne bloque aucun appel. */
+export interface CreatorCharterStatus {
+  /** C'est une femme */
+  applies: boolean
+  /** Version en vigueur (AAAA-MM-JJ) */
+  version: string
+  /** Version en vigueur acceptée */
+  accepted: boolean
+  accepted_at: string | null
+  source: CreatorCharterSource | null
+  /** Déjà inscrite et fenêtre « Nos règles évoluent » pas encore fermée */
+  notice: boolean
+}
+
+/** Admin › fiche d'une femme : Charte des créatrices (admin_get_creator_charter). */
+export interface AdminCreatorCharter {
+  applies: boolean
+  version: string
+  accepted: boolean
+  accepted_at: string | null
+  source: CreatorCharterSource | null
+  /** Fenêtre « Nos règles évoluent » fermée le… (femmes déjà inscrites) */
+  notice_seen_at: string | null
+  history: { version: string; accepted_at: string; source: CreatorCharterSource }[]
+}
 
 /** Page Notation de la femme (get_my_rating) : rien avant min_count notes. */
 export type MyRating = { enough: false; min_count: number } | ({ enough: true; min_count: number } & RatingSummary)
