@@ -7,7 +7,7 @@
  * de l'appli qui les affichent. Valeurs lues dans la base (côté serveur) : {{messageDays}} (conservation des messages),
  * {{supportWhatsapp}} (numéro WhatsApp du service client, app_config.support_whatsapp), et pour la Charte des créatrices
  * {{callShare}}, {{hasardShare}}, {{giftShare}} (parts des femmes : female_share_percentage, hasard_female_share_percentage,
- * gift_female_share_percent) et {{withdrawalMin}} (minimum de retrait : withdrawal_min_tokens).
+ * gift_female_share_percent) et {{withdrawalMin}} (minimum de retrait en crédits : get_withdrawal_minimum, calculé depuis withdrawal_min_usd).
  */
 
 export type LegalBlock =

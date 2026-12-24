@@ -471,7 +471,7 @@
     "withdrawHistoryPending": "Yanasubiri: {{count}}",
     "withdrawHistorySeeAll": "Tazama maombi yangu",
     "instructions": "Maelekezo",
-    "instructionMin": "Kiwango cha chini cha kutoa: krediti {{count}}.",
+    "instructionMin": "Kiwango cha chini cha kutoa: {{amount}} (krediti {{count}}).",
     "instructionNoMin": "Hakuna kiwango cha chini cha kutoa.",
     "instructionDelay": "Malipo ya utoaji wako hufanywa ndani ya saa 48.",
     "instructionSupport": "Una swali? Andikia huduma kwa wateja.",

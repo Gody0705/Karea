@@ -471,7 +471,7 @@
     "withdrawHistoryPending": "Miandry : {{count}}",
     "withdrawHistorySeeAll": "Hijery ny fangatahako",
     "instructions": "Torolalana",
-    "instructionMin": "Farafahakeliny hisintonana : kredy {{count}}.",
+    "instructionMin": "Farafahakeliny hisintonana : {{amount}} (kredy {{count}}).",
     "instructionNoMin": "Tsy misy farafahakeliny.",
     "instructionDelay": "Aloa ao anatin’ny 48 ora ny fisintonanao.",
     "instructionSupport": "Misy fanontaniana ? Soraty ny sampan-draharaha mpanjifa.",

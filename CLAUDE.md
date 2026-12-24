@@ -288,3 +288,22 @@ un compte admin, puis ouverture à tous les hommes : version à ré-exécuter, q
   d'information des femmes.
 - Messages d'erreur : appel (Galerie, connexion vidéo) et cadeau n'affichent jamais le message technique du serveur
   (`gallery.callFailed`, `gallery.joinFailed`, `call.connectFailed`, `chat.giftFailed`).
+
+## Minimum de retrait
+
+État (`supabase/sql/retrait_minimum_dollars.sql`, exécuté en production le 2026-12-24 ; l'ancienne demande de 5 $ se refuse dans Admin › Retraits).
+
+- Minimum en dollars : `app_config.withdrawal_min_usd` (20, Admin › Réglages « Minimum pour un retrait », contrôlé par
+  `trg_validate_withdrawal_min_config`). Tokens = arrondi au token supérieur de (dollars ÷ `withdrawal_rate_usd`), calculé par
+  la base (`_withdrawal_min_tokens`). L'ancienne clé `withdrawal_min_tokens` (1000 tokens, moins que le bonus de bienvenue) est
+  supprimée par le SQL, ancienne valeur gardée dans le journal admin.
+- Contrôle côté serveur : déclencheur `trg_withdrawal_minimum_guard` (BEFORE INSERT sur `withdrawals`) ; `request_withdrawal`
+  n'est pas modifiée. Refus : `KAREA_WITHDRAWAL_BELOW_MIN` (DETAIL = minimum en tokens) et, si la femme a reçu le bonus de
+  bienvenue, `KAREA_WITHDRAWAL_NEEDS_REAL_EARNINGS` : vrais gains depuis toujours (`_female_lifetime_real_credits`, mêmes
+  transactions que les niveaux : appels directs, Hasard, cadeaux reçus ; ni tâches ni parrainage) + bonus ≥ minimum, avec au
+  moins 1 token de vrais gains. Exemple : 5 $ de bonus + 15 $ d'appels.
+- Pages : `/retrait` affiche « Retrait possible à partir de 20 $ » et la barre de progression, tout venant de
+  `get_my_withdrawal_status` (progression, ce qui manque, règle du bonus) ; `/credits` et la Charte (`{{withdrawalMin}}`, en
+  crédits) lisent `get_withdrawal_minimum`. Aucun calcul dans le navigateur.
+- Une ancienne demande sous le minimum se refuse dans Admin › Retraits › « Refuser » (motif obligatoire) : les tokens sont rendus
+  par `admin_process_withdrawal`, la demande reste dans l'historique « Refusée ».

@@ -8,7 +8,7 @@ import { useI18n } from '@/components/i18n/I18nProvider'
 import { BRAND_GRADIENT } from '@/components/brand/styles'
 import { loadWithdrawalRateUsd } from '@/lib/currency'
 import { fetchSupportWhatsapp, whatsappHref } from '@/lib/support'
-import { WITHDRAWAL_METHOD_LABELS, formatPhone, loadWithdrawalMinTokens } from '@/lib/withdrawals'
+import { WITHDRAWAL_METHOD_LABELS, formatPhone, loadWithdrawalMinimum, type WithdrawalMinimumValue } from '@/lib/withdrawals'
 import type { Profile, Withdrawal } from '@/types/database'
 
 /** Nombre de crédits de la ligne d'exemple « 100 crédits = … $ » (le montant vient du taux d'app_config). */
@@ -37,7 +37,8 @@ export default function CreditsPage() {
 
   const [profile, setProfile] = useState<Profile | null>(null)
   const [rateUsd, setRateUsd] = useState<number | null>(null)
-  const [minTokens, setMinTokens] = useState(0)
+  // Minimum de retrait en dollars et en crédits, calculé par la base (null = illisible)
+  const [minimum, setMinimum] = useState<WithdrawalMinimumValue | null>(null)
   const [lastWithdrawal, setLastWithdrawal] = useState<Pick<Withdrawal, 'method' | 'details'> | null>(null)
   const [pendingCount, setPendingCount] = useState(0)
   const [supportNumber, setSupportNumber] = useState<string | null>(null)
@@ -70,7 +71,7 @@ export default function CreditsPage() {
 
         const [rate, min, last, pending, support] = await Promise.all([
           loadWithdrawalRateUsd(supabase),
-          loadWithdrawalMinTokens(supabase),
+          loadWithdrawalMinimum(supabase),
           supabase
             .from('withdrawals')
             .select('method, details')
@@ -85,7 +86,7 @@ export default function CreditsPage() {
         if (last.error) console.error('[crédits] Dernier retrait indisponible :', last.error)
         setProfile(p)
         setRateUsd(rate)
-        setMinTokens(min)
+        setMinimum(min)
         setLastWithdrawal(last.data ?? null)
         setPendingCount(pending.count ?? 0)
         setSupportNumber(support)
@@ -255,10 +256,18 @@ export default function CreditsPage() {
           {t('me.instructions')}
         </h2>
         <ul className="space-y-2 rounded-2xl bg-[var(--app-surface-subtle)] p-4 text-base text-[var(--app-text-secondary)]">
-          <li className="flex gap-2" data-testid="credits-instruction-min">
-            <span aria-hidden="true">•</span>
-            {minTokens > 0 ? t('me.instructionMin', { count: formatNumber(minTokens) }) : t('me.instructionNoMin')}
-          </li>
+          {/* Minimum illisible (panne) : la ligne n'est pas affichée plutôt que « aucun minimum » */}
+          {minimum && (
+            <li className="flex gap-2" data-testid="credits-instruction-min">
+              <span aria-hidden="true">•</span>
+              {minimum.minUsd > 0
+                ? t('me.instructionMin', {
+                    amount: formatUsd(minimum.minUsd, Number.isInteger(minimum.minUsd) ? 0 : 2),
+                    count: formatNumber(minimum.minTokens),
+                  })
+                : t('me.instructionNoMin')}
+            </li>
+          )}
           <li className="flex gap-2" data-testid="credits-instruction-delay">
             <span aria-hidden="true">•</span>
             {t('me.instructionDelay')}

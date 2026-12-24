@@ -471,7 +471,7 @@
     "withdrawHistoryPending": "Pendentes: {{count}}",
     "withdrawHistorySeeAll": "Ver meus pedidos",
     "instructions": "Instruções",
-    "instructionMin": "Saque mínimo: {{count}} créditos.",
+    "instructionMin": "Saque mínimo: {{amount}} ({{count}} créditos).",
     "instructionNoMin": "Sem saque mínimo.",
     "instructionDelay": "Seus saques são pagos em até 48 horas.",
     "instructionSupport": "Uma dúvida? Escreva ao atendimento.",

@@ -471,7 +471,7 @@
     "withdrawHistoryPending": "قيد الانتظار: {{count}}",
     "withdrawHistorySeeAll": "عرض طلباتي",
     "instructions": "تعليمات",
-    "instructionMin": "الحد الأدنى للسحب: {{count}} من الأرصدة.",
+    "instructionMin": "الحد الأدنى للسحب: {{amount}} ({{count}} من الأرصدة).",
     "instructionNoMin": "لا يوجد حد أدنى للسحب.",
     "instructionDelay": "تُدفع عمليات السحب خلال 48 ساعة.",
     "instructionSupport": "لديك سؤال؟ راسل خدمة العملاء.",

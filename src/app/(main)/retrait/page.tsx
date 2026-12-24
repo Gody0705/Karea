@@ -16,21 +16,23 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
-import type { Profile, Withdrawal, WithdrawalMethod, WithdrawalStatus } from '@/types/database'
+import type { Profile, Withdrawal, WithdrawalMethod, WithdrawalStatus, WithdrawalStatusInfo } from '@/types/database'
 import { formatUsdAsLocal, loadLocalCurrency, loadWithdrawalRateUsd, type LocalCurrency } from '@/lib/currency'
 import {
   MOBILE_MONEY_COUNTRIES,
   WITHDRAWAL_METHODS,
   WITHDRAWAL_METHOD_LABELS,
   WITHDRAWAL_STATUS_LABELS,
+  formatDollars,
   formatPhone,
   formatWithdrawalAmount,
   internationalPhone,
   isValidAccount,
   isValidPhone,
-  loadWithdrawalMinTokens,
+  loadMyWithdrawalStatus,
   mobileMoneyCountry,
   withdrawalErrorMessage,
+  withdrawalMinimumSentence,
 } from '@/lib/withdrawals'
 
 const HISTORY_LIMIT = 20
@@ -145,8 +147,8 @@ export default function RetraitPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   // Taux de retrait (app_config, en dollars par token) et monnaie locale de la membre
   const [payout, setPayout] = useState<{ rateUsd: number | null; currency: LocalCurrency | null }>({ rateUsd: null, currency: null })
-  // Minimum pour un retrait (app_config, Admin › Réglages), 0 = pas de minimum
-  const [minTokens, setMinTokens] = useState(0)
+  // Minimum de retrait en dollars, progression et ce qui manque : calculés par la base (get_my_withdrawal_status)
+  const [status, setStatus] = useState<WithdrawalStatusInfo | null>(null)
   const [history, setHistory] = useState<Withdrawal[]>([])
 
   const [method, setMethod] = useState<WithdrawalMethod>('mobile_money')
@@ -205,10 +207,11 @@ export default function RetraitPage() {
           return
         }
 
-        const [rateUsd, currency, min, rows] = await Promise.all([
+        const [rateUsd, currency, withdrawalStatus, rows] = await Promise.all([
           loadWithdrawalRateUsd(supabase),
           loadLocalCurrency(supabase, p.country),
-          loadWithdrawalMinTokens(supabase),
+          // Femmes seulement : la base refuse pour les autres comptes
+          p.gender === 'female' ? loadMyWithdrawalStatus(supabase) : Promise.resolve(null),
           supabase
             .from('withdrawals')
             .select('*')
@@ -226,7 +229,7 @@ export default function RetraitPage() {
         if (!isMounted) return
         setProfile(p)
         setPayout({ rateUsd, currency })
-        setMinTokens(min)
+        setStatus(withdrawalStatus)
         setHistory(rows)
         setAmountTokens(String(Math.floor(Number(p.earned_tokens || 0))))
         if (rows[0]) setMethod(rows[0].method)
@@ -307,9 +310,13 @@ export default function RetraitPage() {
   const requestCurrency = method === 'mobile_money' && selectedCountry ? (currencies[selectedCountry.code] ?? null) : payout.currency
   const requestEstimate =
     payout.rateUsd !== null && requestedTokens > 0 ? formatUsdAsLocal(requestedTokens * payout.rateUsd, requestCurrency) : null
-  const minimum = Math.max(1, minTokens)
-  const isUnavailable = payout.rateUsd === null
-  const isBelowMinimum = earnedTokens < minimum
+  const ready = status?.available ? status : null
+  const minimum = ready ? { minUsd: ready.min_usd, minTokens: ready.min_tokens } : null
+  // Plus petite demande acceptée par la base (au moins 1 token)
+  const requestMin = ready?.request_min_tokens ?? 1
+  const isUnavailable = payout.rateUsd === null || !ready
+  const cannotWithdraw = !ready || !ready.can_withdraw
+  const showMinimum = !!ready && (ready.min_usd > 0 || ready.needs_real_earnings)
 
   /** Vérifie le formulaire ; renvoie la demande à confirmer ou un message d'erreur. */
   const prepareRequest = (): PendingRequest | { error: string } => {
@@ -347,7 +354,9 @@ export default function RetraitPage() {
     }
 
     if (!(requestedTokens > 0)) return { error: 'Indiquez un nombre de tokens entier, supérieur à 0.' }
-    if (requestedTokens < minimum) return { error: `Le minimum pour un retrait est de ${minimum} tokens.` }
+    if (requestedTokens < requestMin) {
+      return { error: minimum && minimum.minUsd > 0 ? withdrawalMinimumSentence(minimum) : `Indiquez au moins ${requestMin} token${requestMin > 1 ? 's' : ''}.` }
+    }
     if (requestedTokens > earnedTokens) return { error: `Solde insuffisant : vous pouvez retirer au plus ${earnedTokens} tokens.` }
 
     return { method, details, tokens: requestedTokens, title, lines, estimate: requestEstimate }
@@ -373,14 +382,16 @@ export default function RetraitPage() {
     setIsSubmitting(false)
     setPending(null)
     if (error || !data) {
-      setFormError(withdrawalErrorMessage(error, request.method))
+      setFormError(withdrawalErrorMessage(error, request.method, minimum))
       return
     }
     const remaining = Math.floor(Number(data.earned_tokens))
     setProfile((prev) => (prev ? { ...prev, earned_tokens: Number(data.earned_tokens) } : prev))
     setAmountTokens(remaining > 0 ? String(remaining) : '')
     showToast('Demande envoyée. Vos retraits sont réglés sous 48 heures.')
-    setHistory(await loadHistory(profile.id))
+    const [rows, nextStatus] = await Promise.all([loadHistory(profile.id), loadMyWithdrawalStatus(supabase)])
+    setHistory(rows)
+    setStatus(nextStatus)
   }
 
   return (
@@ -446,6 +457,48 @@ export default function RetraitPage() {
             Équivalent estimé :{' '}
             <span className="font-bold text-[var(--app-text-primary)]">{estimatedAmount ?? '—'}</span>
           </p>
+
+          {/* Minimum de retrait et progression : valeurs calculées par la base */}
+          {showMinimum && ready && (
+            <div className="pt-3 mt-1 border-t border-[var(--app-border)] space-y-2" data-testid="withdrawal-minimum">
+              {ready.min_usd > 0 && (
+                <>
+                  <p className="text-sm font-extrabold text-[var(--app-text-primary)]" data-testid="withdrawal-minimum-title">
+                    Retrait possible à partir de {formatDollars(ready.min_usd)}
+                  </p>
+                  <div
+                    role="progressbar"
+                    aria-label="Progression vers le minimum de retrait"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={ready.progress_percent}
+                    aria-valuetext={`${formatDollars(ready.progress_usd)} sur ${formatDollars(ready.min_usd)}`}
+                    className="h-2.5 w-full rounded-full bg-[var(--app-surface-subtle)] overflow-hidden"
+                    data-testid="withdrawal-progress"
+                  >
+                    <div
+                      className="h-full rounded-full bg-emerald-500 transition-[width] duration-500"
+                      style={{ width: `${Math.min(100, Math.max(0, ready.progress_percent))}%` }}
+                    />
+                  </div>
+                  <p className="flex items-center justify-between gap-3 text-[11px] font-medium text-[var(--app-text-secondary)]">
+                    <span data-testid="withdrawal-progress-amount">
+                      {formatDollars(ready.progress_usd)} sur {formatDollars(ready.min_usd)}
+                    </span>
+                    <span className="font-bold text-[var(--app-text-primary)]" data-testid="withdrawal-progress-missing">
+                      {ready.can_withdraw ? 'Minimum atteint' : `Encore ${formatDollars(ready.missing_usd)}`}
+                    </span>
+                  </p>
+                </>
+              )}
+              {ready.needs_real_earnings && (
+                <p className="text-[11px] leading-relaxed text-[var(--app-text-secondary)]" data-testid="withdrawal-bonus-rule">
+                  Le bonus de bienvenue compte, mais pas seul : au moins {formatDollars(ready.real_required_usd)} doivent venir de vos appels et
+                  des cadeaux reçus (vous en avez {formatDollars(ready.real_usd)}).
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Formulaire de retrait */}
@@ -651,7 +704,7 @@ export default function RetraitPage() {
               id="withdrawal-tokens"
               type="number"
               inputMode="numeric"
-              min={minimum}
+              min={requestMin}
               max={earnedTokens}
               step={1}
               value={amountTokens}
@@ -666,10 +719,10 @@ export default function RetraitPage() {
               {requestEstimate && (
                 <>
                   Vous recevrez environ <span className="font-bold text-[var(--app-text-primary)]" data-testid="withdrawal-estimate">{requestEstimate}</span>
-                  {minTokens > 0 ? ' · ' : ''}
+                  {minimum && minimum.minUsd > 0 ? ' · ' : ''}
                 </>
               )}
-              {minTokens > 0 && `Minimum : ${minTokens} tokens`}
+              {minimum && minimum.minUsd > 0 && `Minimum : ${formatDollars(minimum.minUsd)} (${minimum.minTokens.toLocaleString('fr-FR')} tokens)`}
             </p>
           </div>
 
@@ -680,17 +733,19 @@ export default function RetraitPage() {
             </p>
           )}
 
-          {(isUnavailable || isBelowMinimum) && (
+          {cannotWithdraw && (
             <p className="text-[11px] text-[var(--app-text-secondary)] text-center" data-testid="withdrawal-blocked">
-              {isUnavailable
+              {isUnavailable || !ready
                 ? 'Les retraits sont momentanément indisponibles.'
-                : `Vous pourrez demander un retrait à partir de ${minimum} token${minimum > 1 ? 's' : ''} gagné${minimum > 1 ? 's' : ''}.`}
+                : ready.restricted
+                  ? 'Votre compte est suspendu : les retraits sont bloqués pour le moment.'
+                  : `Encore ${formatDollars(ready.missing_usd)} de gains avant de pouvoir demander un retrait.`}
             </p>
           )}
 
           <button
             type="submit"
-            disabled={isUnavailable || isBelowMinimum}
+            disabled={isUnavailable || cannotWithdraw}
             className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-xs shadow-xl shadow-emerald-950/40 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
             data-testid="withdrawal-submit"
           >

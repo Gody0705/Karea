@@ -1073,6 +1073,16 @@ export interface Database {
         Args: { p_method: WithdrawalMethod; p_details: Json; p_tokens: number }
         Returns: WithdrawalRequestResult
       }
+      get_withdrawal_minimum: {
+        /** Minimum de retrait en dollars (Admin › Réglages) et son équivalent en tokens, calculé par la base */
+        Args: Record<PropertyKey, never>
+        Returns: WithdrawalMinimum
+      }
+      get_my_withdrawal_status: {
+        /** Page Retrait : minimum, progression et ce qui manque, calculés par la base (femmes seulement) */
+        Args: Record<PropertyKey, never>
+        Returns: WithdrawalStatusInfo
+      }
       admin_list_withdrawals: {
         Args: { p_status?: WithdrawalStatus | 'all'; p_limit?: number }
         Returns: AdminWithdrawalList
@@ -2134,6 +2144,48 @@ export interface WithdrawalRequestResult {
   /** Solde de gains après la demande */
   earned_tokens: number
 }
+
+/** Minimum de retrait (get_withdrawal_minimum) : available = false si le taux de retrait n'est pas réglé. */
+export type WithdrawalMinimum =
+  | { available: false }
+  | {
+      available: true
+      /** Minimum en dollars (0 = pas de minimum) */
+      min_usd: number
+      /** Le même minimum en tokens, au taux de retrait */
+      min_tokens: number
+    }
+
+/**
+ * Retrait de la femme connectée (get_my_withdrawal_status), tout calculé par la base.
+ * Avec le bonus de bienvenue : il compte pour atteindre le minimum, mais pas seul (vrais gains = appels et cadeaux).
+ */
+export type WithdrawalStatusInfo =
+  | { available: false; can_withdraw: false }
+  | {
+      available: true
+      /** Compte suspendu ou banni */
+      restricted: boolean
+      can_withdraw: boolean
+      min_usd: number
+      min_tokens: number
+      /** Plus petite demande acceptée (au moins 1 token) */
+      request_min_tokens: number
+      balance_tokens: number
+      /** Progression vers le minimum, en dollars (au plus min_usd) et en pourcentage */
+      progress_usd: number
+      progress_percent: number
+      /** Ce qui manque encore pour pouvoir retirer (0 quand c'est possible) */
+      missing_tokens: number
+      missing_usd: number
+      below_minimum: boolean
+      has_welcome_bonus: boolean
+      /** Avec le bonus : vrais gains (appels, cadeaux) encore insuffisants */
+      needs_real_earnings: boolean
+      /** Vrais gains nécessaires et vrais gains déjà faits, en dollars */
+      real_required_usd: number
+      real_usd: number
+    }
 
 export interface AdminWithdrawalRow extends Omit<Withdrawal, 'processed_by'> {
   first_name: string | null

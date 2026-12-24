@@ -471,7 +471,7 @@
     "withdrawHistoryPending": "{{count}} pending",
     "withdrawHistorySeeAll": "See my requests",
     "instructions": "Instructions",
-    "instructionMin": "Minimum withdrawal: {{count}} credits.",
+    "instructionMin": "Minimum withdrawal: {{amount}} ({{count}} credits).",
     "instructionNoMin": "No minimum withdrawal.",
     "instructionDelay": "Your withdrawals are paid within 48 hours.",
     "instructionSupport": "A question? Write to customer service.",

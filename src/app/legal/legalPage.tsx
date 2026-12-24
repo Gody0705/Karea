@@ -7,7 +7,6 @@ import type { LegalDocKey } from '@/content/legal/types'
 import { publicPageMetadata, secondaryPageTitle } from '@/lib/seo'
 import { SUPPORT_WHATSAPP_KEY, formatWhatsappNumber, whatsappDigits } from '@/lib/support'
 import { configNumber } from '@/lib/currency'
-import { WITHDRAWAL_MIN_KEY } from '@/lib/withdrawals'
 import { LegalDocumentView, type CharterSettings } from './LegalDocumentView'
 
 /** Parts des femmes citées dans la Charte (les mêmes réglages que la facturation, Admin › Réglages) */
@@ -40,7 +39,8 @@ export async function legalMetadata(docKey: LegalDocKey): Promise<Metadata> {
  * n'est lisible que par les membres connectés) :
  * - durée de conservation des messages (app_config.message_retention_days) ;
  * - numéro WhatsApp du service client (app_config.support_whatsapp), écrit lisiblement ;
- * - Charte des créatrices : parts des femmes (appels, Hasard, cadeaux) et minimum de retrait (withdrawal_min_tokens).
+ * - Charte des créatrices : parts des femmes (appels, Hasard, cadeaux) et minimum de retrait en crédits
+ *   (get_withdrawal_minimum : minimum en dollars withdrawal_min_usd, converti en crédits par la base).
  * null si un réglage ne peut pas être lu : le texte prend alors sa formule de repli.
  */
 async function readLegalSettings(): Promise<LegalSettings> {
@@ -52,10 +52,13 @@ async function readLegalSettings(): Promise<LegalSettings> {
   try {
     const admin = createAdminClient()
     if (!admin) return none
-    const { data, error } = await admin
-      .from('app_config')
-      .select('key, value')
-      .in('key', ['message_retention_days', SUPPORT_WHATSAPP_KEY, WITHDRAWAL_MIN_KEY, ...Object.values(SHARE_KEYS)])
+    const [{ data, error }, minimum] = await Promise.all([
+      admin
+        .from('app_config')
+        .select('key, value')
+        .in('key', ['message_retention_days', SUPPORT_WHATSAPP_KEY, ...Object.values(SHARE_KEYS)]),
+      admin.rpc('get_withdrawal_minimum'),
+    ])
     if (error || !data) return none
     const value = (key: string) => data.find((row) => row.key === key)?.value
     const days = Number(value('message_retention_days'))
@@ -67,8 +70,8 @@ async function readLegalSettings(): Promise<LegalSettings> {
         callShare: configNumber(value(SHARE_KEYS.callShare)),
         hasardShare: configNumber(value(SHARE_KEYS.hasardShare)),
         giftShare: configNumber(value(SHARE_KEYS.giftShare)),
-        // Comme la page Crédits : pas de réglage = pas de minimum
-        withdrawalMinTokens: Math.ceil(configNumber(value(WITHDRAWAL_MIN_KEY)) ?? 0),
+        // Minimum illisible : formule de repli du texte (null) ; minimum à 0 : « aucun »
+        withdrawalMinTokens: minimum.error || !minimum.data?.available ? null : Number(minimum.data.min_tokens),
       },
     }
   } catch {

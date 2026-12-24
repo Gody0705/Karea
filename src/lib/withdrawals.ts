@@ -3,18 +3,37 @@
  * Les montants sont calculés par la base (request_withdrawal) avec le taux de retrait d'app_config.
  */
 import type { createClient } from '@/lib/supabase/client'
-import type { WithdrawalMethod, WithdrawalStatus } from '@/types/database'
-import { configNumber } from '@/lib/currency'
+import type { WithdrawalMethod, WithdrawalStatus, WithdrawalStatusInfo } from '@/types/database'
 
 type BrowserClient = ReturnType<typeof createClient>
 
-/** Clé app_config : minimum de tokens pour une demande de retrait (Admin › Réglages). */
-export const WITHDRAWAL_MIN_KEY = 'withdrawal_min_tokens'
+/** Minimum de retrait : en dollars (Admin › Réglages, withdrawal_min_usd) et en tokens, calculé par la base. */
+export interface WithdrawalMinimumValue {
+  minUsd: number
+  minTokens: number
+}
 
-/** Minimum de tokens pour un retrait, ou 0 s'il n'est pas défini. */
-export async function loadWithdrawalMinTokens(supabase: BrowserClient): Promise<number> {
-  const { data } = await supabase.from('app_config').select('value').eq('key', WITHDRAWAL_MIN_KEY).maybeSingle()
-  return Math.ceil(configNumber(data?.value) ?? 0)
+/** Minimum de retrait lu dans la base (get_withdrawal_minimum) ; null s'il ne peut pas être lu. */
+export async function loadWithdrawalMinimum(supabase: BrowserClient): Promise<WithdrawalMinimumValue | null> {
+  const { data, error } = await supabase.rpc('get_withdrawal_minimum')
+  if (error || !data || !data.available) return null
+  return { minUsd: Number(data.min_usd), minTokens: Number(data.min_tokens) }
+}
+
+/** Retrait de la femme connectée (minimum, progression, ce qui manque), calculé par la base ; null s'il ne peut pas être lu. */
+export async function loadMyWithdrawalStatus(supabase: BrowserClient): Promise<WithdrawalStatusInfo | null> {
+  const { data, error } = await supabase.rpc('get_my_withdrawal_status')
+  if (error || !data) {
+    if (error) console.error('[retrait] Statut indisponible :', error)
+    return null
+  }
+  return data
+}
+
+/** Montant en dollars déjà calculé par la base : « 20 $ » quand il est rond, sinon « 12,40 $ ». */
+export function formatDollars(value: number, locale = 'fr-FR'): string {
+  const digits = Number.isInteger(value) ? 0 : 2
+  return `${new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)} $`
 }
 
 export const WITHDRAWAL_METHODS: { key: WithdrawalMethod; label: string; logo: string | null }[] = [
@@ -107,11 +126,23 @@ export function formatWithdrawalAmount(amount: number | string | null, currencyC
   return `${value.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${currencyCode}`
 }
 
-/** Message d'erreur (en français) d'une demande de retrait refusée par la base. */
-export function withdrawalErrorMessage(error: unknown, method: WithdrawalMethod): string {
+/** Phrase du minimum : « Retrait possible à partir de 20 $ (5 264 tokens). » */
+export const withdrawalMinimumSentence = (minimum: WithdrawalMinimumValue) =>
+  `Retrait possible à partir de ${formatDollars(minimum.minUsd)} (${minimum.minTokens.toLocaleString('fr-FR')} tokens).`
+
+/**
+ * Message d'erreur (en français) d'une demande de retrait refusée par la base.
+ * minimum : celui affiché sur la page (sinon le nombre de tokens renvoyé par la base).
+ */
+export function withdrawalErrorMessage(error: unknown, method: WithdrawalMethod, minimum?: WithdrawalMinimumValue | null): string {
   const message = String((error as { message?: string })?.message ?? '')
   const detail = String((error as { details?: string | null })?.details ?? '')
-  if (message.includes('KAREA_WITHDRAWAL_BELOW_MIN')) return `Le minimum pour un retrait est de ${detail || '?'} tokens.`
+  if (message.includes('KAREA_WITHDRAWAL_BELOW_MIN')) {
+    return minimum && minimum.minUsd > 0 ? withdrawalMinimumSentence(minimum) : `Le minimum pour un retrait est de ${detail || '?'} tokens.`
+  }
+  if (message.includes('KAREA_WITHDRAWAL_NEEDS_REAL_EARNINGS')) {
+    return 'Le bonus de bienvenue ne suffit pas seul : il faut aussi des gains d’appels ou de cadeaux pour atteindre le minimum de retrait.'
+  }
   if (message.includes('KAREA_WITHDRAWAL_INSUFFICIENT')) return `Solde insuffisant : vous pouvez retirer au plus ${detail || '0'} tokens.`
   if (message.includes('KAREA_WITHDRAWAL_INVALID_DETAILS')) {
     if (detail === 'country') return 'Choisissez votre pays.'

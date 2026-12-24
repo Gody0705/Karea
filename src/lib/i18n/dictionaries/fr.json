@@ -471,7 +471,7 @@
     "withdrawHistoryPending": "{{count}} en attente",
     "withdrawHistorySeeAll": "Voir mes demandes",
     "instructions": "Instructions",
-    "instructionMin": "Minimum de retrait : {{count}} crédits.",
+    "instructionMin": "Minimum de retrait : {{amount}} ({{count}} crédits).",
     "instructionNoMin": "Aucun minimum de retrait.",
     "instructionDelay": "Vos retraits sont réglés sous 48 heures.",
     "instructionSupport": "Une question ? Écrivez au service client.",

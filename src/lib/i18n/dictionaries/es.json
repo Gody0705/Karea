@@ -471,7 +471,7 @@
     "withdrawHistoryPending": "Pendientes: {{count}}",
     "withdrawHistorySeeAll": "Ver mis solicitudes",
     "instructions": "Instrucciones",
-    "instructionMin": "Retiro mínimo: {{count}} créditos.",
+    "instructionMin": "Retiro mínimo: {{amount}} ({{count}} créditos).",
     "instructionNoMin": "Sin retiro mínimo.",
     "instructionDelay": "Tus retiros se pagan en un plazo de 48 horas.",
     "instructionSupport": "¿Una pregunta? Escribe a atención al cliente.",
