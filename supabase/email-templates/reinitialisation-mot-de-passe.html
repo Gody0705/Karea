@@ -1,0 +1,77 @@
+<!doctype html>
+<!--
+  KAREA - E-mail « Mot de passe oublié » (modèle Supabase « Reset password »)
+  À coller dans Supabase : Authentication › Emails › Templates › Reset password (onglet « Source »).
+  Objet : Karea : choisissez un nouveau mot de passe
+  Le lien mène à /nouveau-mot-de-passe avec token_hash : il marche sur n'importe quel appareil et n'est utilisé
+  qu'au moment où la personne enregistre son nouveau mot de passe (voir src/lib/auth/passwordReset.ts).
+  « une heure » = durée de validité du lien dans Supabase (Email OTP Expiration, 3600 s par défaut).
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="supported-color-schemes" content="dark light">
+<title>Nouveau mot de passe Karea</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0D0B0B;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0D0B0B;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background-color:#171212;border:1px solid #2A2222;border-radius:20px;">
+        <tr>
+          <td align="center" style="padding:36px 28px 8px;">
+            <img src="{{ .SiteURL }}/icons/karea-192.png" width="64" height="64" alt="Karea" style="display:block;border:0;border-radius:16px;">
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:16px 28px 0;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:28px;font-weight:bold;color:#FFFFFF;">
+            Choisissez un nouveau mot de passe
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:18px 28px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:23px;color:#D6D3D1;">
+            Bonjour,<br><br>
+            Vous avez demandé à changer le mot de passe de votre compte Karea ({{ .Email }}).
+            Appuyez sur le bouton ci-dessous pour en choisir un nouveau.
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:28px 28px 8px;">
+            <a href="{{ .SiteURL }}/nouveau-mot-de-passe?token_hash={{ .TokenHash }}&type=recovery"
+               style="display:inline-block;padding:15px 30px;border-radius:14px;background-color:#E05A47;background-image:linear-gradient(135deg,#E05A47,#F59E0B);color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;text-decoration:none;">
+              Choisir mon mot de passe
+            </a>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:18px 28px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#A8A29E;">
+            Ce lien ne sert qu’une seule fois et expire au bout d’une heure. S’il ne marche plus, demandez-en un nouveau
+            sur la page « Mot de passe oublié ? » de Karea.
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:12px 28px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#A8A29E;">
+            Vous n’avez rien demandé ? Ignorez cet e-mail : votre mot de passe ne change pas.
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:20px 28px 32px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#78716C;">
+            Le bouton ne marche pas ? Copiez ce lien dans votre navigateur :<br>
+            <a href="{{ .SiteURL }}/nouveau-mot-de-passe?token_hash={{ .TokenHash }}&type=recovery" style="color:#E05A47;text-decoration:underline;word-break:break-all;">{{ .SiteURL }}/nouveau-mot-de-passe?token_hash={{ .TokenHash }}&type=recovery</a>
+          </td>
+        </tr>
+      </table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
+        <tr>
+          <td align="center" style="padding:20px 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#78716C;">
+            Karea · <a href="{{ .SiteURL }}" style="color:#E05A47;text-decoration:none;">livekarea.app</a>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

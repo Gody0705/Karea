@@ -8,6 +8,7 @@ import {
   SESSION_COOKIE_STAMP_PATH,
   isSessionCookieName,
 } from '@/lib/auth/sessionCookies'
+import { FORGOT_PASSWORD_PATH, NEW_PASSWORD_PATH } from '@/lib/auth/passwordReset'
 
 const isPrefetchRequest = (request: NextRequest) =>
   request.headers.has('next-router-prefetch') || request.headers.get('purpose') === 'prefetch'
@@ -119,6 +120,8 @@ export async function updateSession(request: NextRequest) {
     pathname === '/' ||
     pathname.startsWith('/legal') || // Conditions d'utilisation et confidentialité : lisibles sans compte
     pathname === '/installer' || // Page « Installer Karea » des liens de pub : ouverte sans compte
+    pathname === FORGOT_PASSWORD_PATH || // « Mot de passe oublié » : ouverte sans compte
+    pathname === NEW_PASSWORD_PATH || // Arrivée par le lien de l'e-mail (sans session) et message « lien expiré »
     pathname === '/api/country' || // Pays de la connexion, proposé à l'inscription (renvoie seulement un code pays)
     pathname === '/api/push/dispatch' || // Appelée par la base pour envoyer les notifications (aucune donnée reçue)
     pathname === '/api/messages/media-cleanup' || // Appelée par la base pour effacer les fichiers des messages effacés (aucune donnée reçue)

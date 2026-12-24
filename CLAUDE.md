@@ -289,6 +289,27 @@ un compte admin, puis ouverture à tous les hommes : version à ré-exécuter, q
 - Messages d'erreur : appel (Galerie, connexion vidéo) et cadeau n'affichent jamais le message technique du serveur
   (`gallery.callFailed`, `gallery.joinFailed`, `call.connectFailed`, `chat.giftFailed`).
 
+## Mot de passe oublié
+
+État : poussé le 2026-12-24. **Aucun SQL.** Réglages Supabase faits par l'équipe le 2026-12-24 : Site URL, Redirect URL, SMTP Zoho.
+
+- Pages ouvertes sans compte (proxy) : `/mot-de-passe-oublie` (lien « Mot de passe oublié ? » sous le mot de passe de `/login` ;
+  l'e-mail déjà tapé est repris par `sessionStorage` `karea_reset_email`) et `/nouveau-mot-de-passe`. Code commun :
+  `src/lib/auth/passwordReset.ts`. Textes : espace `password` et `login.forgotPassword` des 7 dictionnaires.
+- Envoi : `resetPasswordForEmail` depuis le navigateur, retour vers `/nouveau-mot-de-passe`. Toujours le même message
+  (compte inconnu, envoi trop rapproché, quota ou panne d'envoi) ; seule une panne de réseau est montrée. Bouton grisé
+  60 s pour la même adresse (`PASSWORD_RESET_RESEND_SECONDS`) ; le vrai blocage est fait par Supabase, côté serveur
+  (« Minimum interval between emails being sent », 60 s, réglages SMTP).
+- E-mail : modèle `supabase/email-templates/reinitialisation-mot-de-passe.html`, à coller dans Supabase (Reset password).
+  Lien `{{ .SiteURL }}/nouveau-mot-de-passe?token_hash={{ .TokenHash }}&type=recovery` : marche sur n'importe quel appareil,
+  et n'est utilisé (`verifyOtp`) qu'au moment où la personne enregistre (une messagerie qui ouvre les liens toute seule ne
+  peut pas le consommer). Avec le modèle de Supabase par défaut (lien `?code=`), seulement dans le même navigateur.
+- Nouveau mot de passe : 8 caractères minimum (`NEW_PASSWORD_MIN_LENGTH` ; l'inscription et Supabase restent à 6), puis
+  connectée et renvoyée vers `/discover` (ou `/onboarding` si le profil n'est pas terminé). Lien expiré ou déjà servi :
+  message clair et bouton « Renvoyer un lien ». Jamais le texte technique de Supabase (`classifyNewPasswordError`).
+- Réglages Supabase (pas dans le code) : SMTP personnalisé obligatoire (sans lui, Supabase n'écrit qu'aux membres de
+  l'équipe, 2 e-mails par heure) ; Site URL `https://www.livekarea.app` ; Redirect URLs `/nouveau-mot-de-passe`.
+
 ## Minimum de retrait
 
 État (`supabase/sql/retrait_minimum_dollars.sql`, exécuté en production le 2026-12-24 ; l'ancienne demande de 5 $ se refuse dans Admin › Retraits).

@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <LocaleProvider namespaces={['common', 'auth', 'gender', 'register', 'countries', 'login']}>
+    <LocaleProvider namespaces={['common', 'auth', 'gender', 'register', 'countries', 'login', 'password']}>
       {children}
     </LocaleProvider>
   )

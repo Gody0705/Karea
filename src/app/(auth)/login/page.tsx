@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { Mail, Lock, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
+import { FORGOT_PASSWORD_PATH, RESET_EMAIL_HANDOFF_KEY } from '@/lib/auth/passwordReset'
 
 function LoginForm() {
   const router = useRouter()
@@ -34,6 +35,16 @@ function LoginForm() {
 
   const [canResendEmail, setCanResendEmail] = useState(false)
   const [isResending, setIsResending] = useState(false)
+
+  // « Mot de passe oublié ? » : l'e-mail déjà tapé est repris sur la page suivante (cet onglet seulement)
+  const rememberEmailForReset = () => {
+    try {
+      if (email.trim()) window.sessionStorage.setItem(RESET_EMAIL_HANDOFF_KEY, email.trim())
+      else window.sessionStorage.removeItem(RESET_EMAIL_HANDOFF_KEY)
+    } catch {
+      // Stockage indisponible (navigation privée) : la personne retape son e-mail
+    }
+  }
 
   const handleResendConfirmation = async () => {
     if (!email) {
@@ -174,6 +185,17 @@ function LoginForm() {
           required
           leftIcon={<Lock className="w-4 h-4" />}
         />
+
+        <div className="flex justify-end -mt-2">
+          <Link
+            href={FORGOT_PASSWORD_PATH}
+            onClick={rememberEmailForReset}
+            data-testid="login-forgot-password"
+            className="text-xs text-[#E05A47] hover:text-[#F59E0B] font-semibold transition-colors"
+          >
+            {t('login.forgotPassword')}
+          </Link>
+        </div>
 
         <Button type="submit" size="lg" className="w-full mt-2" isLoading={isLoading}>
           {t('common.signIn')}
