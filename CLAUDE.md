@@ -328,3 +328,23 @@ un compte admin, puis ouverture à tous les hommes : version à ré-exécuter, q
   crédits) lisent `get_withdrawal_minimum`. Aucun calcul dans le navigateur.
 - Une ancienne demande sous le minimum se refuse dans Admin › Retraits › « Refuser » (motif obligatoire) : les tokens sont rendus
   par `admin_process_withdrawal`, la demande reste dans l'historique « Refusée ».
+
+## Sécurité : soldes et écritures directes
+
+État (`supabase/sql/securite_soldes_et_ecritures_directes.sql`, exécuté en production le 2026-12-24 : contrôle tout à true).
+Audit de sécurité du 2026-12-24, failles G1 et G2 ; aucune fonction de facturation n'est modifiée.
+
+- G1 : déclencheur `trg_zz_profile_balances_zero_on_insert` (BEFORE INSERT sur `profiles`) : tout profil créé commence à
+  0 token et 0 crédit gagné, même si la demande en contient. Un compte de test se crédite ensuite par Admin › Utilisateurs
+  (ou une fonction du serveur), jamais à la création du profil.
+- G2 : `call_sessions` et `conversations` sont en lecture seule pour les membres (anon, authenticated) : plus de règle
+  d'écriture ni de droit INSERT, UPDATE, DELETE. Tout passe par les fonctions SECURITY DEFINER (`start_direct_call`,
+  `accept_direct_call`, `end_direct_call`, `process_call_billing_tick`, `find_random_match`, `get_or_create_conversation`,
+  `unlock_conversation`, `send_gift`, `log_call_in_conversation`). Une nouvelle fonction qui écrit dans ces tables doit être
+  SECURITY DEFINER : le script refuse de tourner si une fonction INVOKER y écrit.
+- Recherche en lecture seule : `supabase/sql/securite_recherche_abus_soldes_appels.sql` (soldes ou crédits plus grands que ce
+  qui a été reçu, appels pas créés par le serveur, prix hors grille, facturation plus longue que l'appel, appels jamais
+  facturés, conversations détournées). Un cas n'est pas une preuve : c'est un compte ou un appel à regarder.
+- Reste à traiter (audit) : G3, la durée facturée est envoyée par le navigateur (`process_call_billing_tick`), puis les
+  points moyens (colonnes de `profiles` lisibles par tous, routes `/api/push/dispatch` et `/api/messages/media-cleanup`
+  sans secret, CAPTCHA, limite des messages, en-têtes de sécurité, jeton Agora d'une heure, dépôt GitHub public).
