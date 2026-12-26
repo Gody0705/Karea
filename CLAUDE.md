@@ -138,7 +138,8 @@
 ## Messagerie
 
 État (`supabase/sql/messagerie_filtre_coordonnees.sql` puis `supabase/sql/messagerie_photos_videos.sql`, exécutés en
-production le 2026-12-21 ; si on ré-exécute le premier, ré-exécuter le second ensuite) :
+production le 2026-12-21 ; si on ré-exécute le premier, ré-exécuter le second ensuite, sinon l'ancienne règle « seulement
+du texte » revient et refuse les photos et vidéos : c'est arrivé, voir « Sécurité : messages, femmes non vérifiées ») :
 
 - Filtre des coordonnées côté serveur : déclencheur `trg_messages_contact_guard` sur `messages` (numéros, même écrits en
   lettres ou avec des espaces, e-mails, liens, pseudos, noms d'applis seuls). Erreur `KAREA_CONTACT_BLOCKED` : l'appli
@@ -348,3 +349,26 @@ Audit de sécurité du 2026-12-24, failles G1 et G2 ; aucune fonction de factura
 - Reste à traiter (audit) : G3, la durée facturée est envoyée par le navigateur (`process_call_billing_tick`), puis les
   points moyens (colonnes de `profiles` lisibles par tous, routes `/api/push/dispatch` et `/api/messages/media-cleanup`
   sans secret, CAPTCHA, limite des messages, en-têtes de sécurité, jeton Agora d'une heure, dépôt GitHub public).
+
+## Sécurité : messages, femmes non vérifiées et discussions
+
+État (`supabase/sql/securite_messages_femmes_conversations.sql`, exécuté en production le 2026-12-26 : contrôle tout à true,
+0 discussion entre personnes du même sexe). Fait suite aux contrôles de la production du 2026-12-26. Aucune facturation,
+aucun token, aucun cadeau touché.
+
+- Photos et vidéos : l'ancienne règle restrictive « Messages : les membres écrivent seulement du texte » était revenue
+  (premier SQL de la messagerie relancé) et refusait tout média. Le script la retire ; il s'arrête si la règle
+  « …du texte, une photo ou une vidéo » est absente.
+- Femmes non vérifiées : la règle restrictive « Profils : femmes non vérifiées masquées » et `can_view_unverified_profile`
+  avaient disparu de la production. Le script les remet (texte de `verification_femmes_obligatoire.sql`) ; il s'arrête si une
+  fonction sans SECURITY DEFINER lit `profiles` (elle ne verrait plus ces femmes). Le déclencheur des cadeaux n'est pas remis :
+  `trg_block_unverified_female_earnings` refuse déjà tout gain et annule le cadeau.
+- Verrou des appels : `enforce_call_verification` avait perdu SECURITY DEFINER en production (première exécution arrêtée par le
+  garde-fou). Le script le remet, avec `search_path = public` et sans droit EXECUTE pour les membres, par ALTER FUNCTION (contenu
+  inchangé), seulement si son texte est celui de la migration 20261126120000 (empreinte md5) ; sinon il s'arrête. Une redéfinition
+  de cette fonction doit garder SECURITY DEFINER.
+- `get_or_create_conversation` : texte de production + connexion obligatoire, pas avec soi-même, un homme et une femme seulement
+  (`KAREA_CONVERSATION_INVALID`), nouvelle discussion d'un homme seulement avec une femme vérifiée (`KAREA_PARTNER_NOT_VERIFIED`),
+  `search_path` fixé, plus appelable sans compte. Le script s'arrête si la fonction a changé depuis le 2026-12-26 (empreinte md5).
+- `unlock_conversation` : seulement `search_path = public`. En production, le déblocage est gratuit (bouton « Simulation »).
+- Le contrôle final compte les discussions déjà ouvertes entre deux personnes du même sexe (à regarder s'il y en a).
