@@ -52,7 +52,7 @@ import {
 import { getProfileInterests } from '@/lib/profile/interests'
 import { calculateAge } from '@/lib/utils/age'
 import fr from '@/lib/i18n/dictionaries/fr.json'
-import type { AdminCreatorCharter, AdminFemaleLevel, AdminReportAction, AdminUserDetail as Detail } from '@/types/database'
+import type { AdminCreatorCharter, AdminFemaleLevel, AdminReportAction, AdminUserDetail as Detail, AdminVerificationState } from '@/types/database'
 import {
   AccountStatusBadge,
   Badge,
@@ -75,6 +75,7 @@ import {
 } from './ui'
 import { AdminUserRatings } from './AdminUserRatings'
 import { AdminUserLevel } from './AdminUserLevel'
+import { AdminUserVerification } from './AdminUserVerification'
 
 type Photo = Detail['photos'][number]
 type Dialog =
@@ -184,6 +185,9 @@ export function AdminUserDetail({ userId }: { userId: string }) {
   // Femmes : Charte des créatrices acceptée ou non, et quand (charte_createurs.sql)
   const [charter, setCharter] = useState<AdminCreatorCharter | null>(null)
   const [charterError, setCharterError] = useState<string | null>(null)
+  // Femmes : vérification (Face++ ou manuelle), selfie, bonus de bienvenue (verification_manuelle_admin.sql)
+  const [verificationInfo, setVerificationInfo] = useState<AdminVerificationState | null>(null)
+  const [verificationError, setVerificationError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -223,6 +227,16 @@ export function AdminUserDetail({ userId }: { userId: string }) {
     setCharterError(null)
   }, [supabase, userId])
 
+  const loadVerification = useCallback(async () => {
+    const { data, error: rpcError } = await supabase.rpc('admin_get_verification_state', { p_user_id: userId })
+    if (rpcError || !data) {
+      setVerificationError(adminErrorMessage(rpcError))
+      return
+    }
+    setVerificationInfo(data)
+    setVerificationError(null)
+  }, [supabase, userId])
+
   const load = useCallback(
     () =>
       supabase.rpc('admin_get_user', { p_user_id: userId }).then(async ({ data, error: rpcError }) => {
@@ -240,9 +254,9 @@ export function AdminUserDetail({ userId }: { userId: string }) {
         if (data.verification?.selfie_path) {
           getSelfieSignedUrl(supabase, data.verification.selfie_path).then(setSelfieUrl).catch(() => setSelfieUrl(null))
         }
-        if (data.profile?.gender === 'female') await Promise.all([loadLevel(), loadCharter()])
+        if (data.profile?.gender === 'female') await Promise.all([loadLevel(), loadCharter(), loadVerification()])
       }),
-    [supabase, userId, loadLevel, loadCharter]
+    [supabase, userId, loadLevel, loadCharter, loadVerification]
   )
 
   useEffect(() => {
@@ -449,8 +463,21 @@ export function AdminUserDetail({ userId }: { userId: string }) {
         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" data-testid="admin-user-facts">
           {isFemale ? (
             <>
-              <Fact label="Vérification selfie">
-                <VerificationBadge status={verificationStatus} />
+              <Fact
+                label="Vérification"
+                hint={
+                  verificationInfo?.method === 'manual'
+                    ? 'manuelle (pas Face++)'
+                    : verificationInfo?.method === 'face'
+                      ? 'par Face++'
+                      : verificationInfo?.method === 'admin_selfie'
+                        ? 'selfie validé par un admin'
+                        : undefined
+                }
+              >
+                <span data-testid="admin-fact-verification" data-method={verificationInfo?.method ?? ''}>
+                  <VerificationBadge status={verificationStatus} />
+                </span>
               </Fact>
               <Fact
                 label="Charte"
@@ -644,7 +671,7 @@ export function AdminUserDetail({ userId }: { userId: string }) {
                   <p className="font-bold">Vérification</p>
                   <VerificationBadge status={verificationStatus} />
                   {detail.verification?.submitted_at && <p className="text-white/50">Envoyé le {formatDateTime(detail.verification.submitted_at)}</p>}
-                  {detail.verification?.rejection_reason && <p className="text-red-300">Motif du refus : {detail.verification.rejection_reason}</p>}
+                  {!p.is_verified && detail.verification?.rejection_reason && <p className="text-red-300">Motif du refus : {detail.verification.rejection_reason}</p>}
                   <Link href="/admin/verifications" className="inline-block pt-1 font-semibold text-[#FD9A86] hover:underline">
                     Voir les vérifications
                   </Link>
@@ -653,6 +680,20 @@ export function AdminUserDetail({ userId }: { userId: string }) {
             )}
           </div>
         </Section>
+
+        {/* Vérification (femmes) : Face++ ou manuelle, « Vérifier manuellement » / « Annuler la vérification » */}
+        {isFemale && (
+          <AdminUserVerification
+            userId={userId}
+            name={name}
+            info={verificationInfo}
+            error={verificationError}
+            onChanged={async (message) => {
+              flash(message)
+              await load()
+            }}
+          />
+        )}
 
         {/* Signalements reçus */}
         <Section title="Signalements reçus" icon={Flag} count={detail.reports_received.length}>

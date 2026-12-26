@@ -11,6 +11,8 @@ import {
   LOG_ACTION_LABELS,
   REPORT_DECISION_LABELS,
   REPORT_REASON_LABELS,
+  SELFIE_STATE_LABELS,
+  WELCOME_BONUS_STATUS_LABELS,
   adminErrorMessage,
   countryName,
   formatDateTime,
@@ -28,6 +30,7 @@ const WARNING = new Set([
   'suspend_user',
   'reject_verification',
   'verification_reset',
+  'manual_verification_cancel',
   'adjust_credits',
   'auto_warning',
   'update_setting',
@@ -176,6 +179,20 @@ function summary(log: AdminLogRow): string | null {
       if (d.provider !== undefined) parts.push(`service : ${d.provider === 'facepp' ? 'Face++' : d.provider === 'rekognition' ? 'Amazon Rekognition' : String(d.provider)}`)
       if (d.attempts_24h !== undefined) parts.push(`${d.attempts_24h} tentative(s) sur 24 h`)
       if (d.error) parts.push(`erreur : ${String(d.error)}`)
+      return parts.filter(Boolean).join(' · ')
+    }
+    case 'manual_verification':
+    case 'manual_verification_cancel': {
+      const parts = [
+        log.action === 'manual_verification' ? 'décision manuelle (pas Face++)' : null,
+        d.selfie ? SELFIE_STATE_LABELS[String(d.selfie)] ?? String(d.selfie) : null,
+        d.face_list === 'not_checkable' ? 'liste privée Face++ non vérifiable' : d.face_list === 'selfie_kept' ? 'selfie gardé pour le contrôle Face++' : null,
+        d.welcome_bonus
+          ? `bonus de bienvenue ${WELCOME_BONUS_STATUS_LABELS[String(d.welcome_bonus)] ?? String(d.welcome_bonus)}${d.welcome_bonus_reason === 'same_device' ? ' (même appareil qu’un autre compte)' : ''}${log.action === 'manual_verification_cancel' && d.welcome_bonus === 'granted' ? ' (pas repris)' : ''}`
+          : log.action === 'manual_verification'
+            ? 'aucun bonus de bienvenue réservé'
+            : null,
+      ]
       return parts.filter(Boolean).join(' · ')
     }
     case 'delete_user':

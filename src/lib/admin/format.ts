@@ -128,6 +128,27 @@ export const LOG_ACTION_LABELS: Record<string, string> = {
   remove_female_manual_level: 'Niveau manuel retiré',
   add_karea_pick: 'Badge « Choisie par Karea » activé',
   remove_karea_pick: 'Badge « Choisie par Karea » retiré',
+  welcome_bonus_grant: 'Bonus de bienvenue versé',
+  welcome_bonus_refuse: 'Bonus de bienvenue refusé',
+  manual_verification: 'Vérification manuelle',
+  manual_verification_cancel: 'Vérification annulée',
+}
+
+/** Selfie de vérification d'une femme, tel qu'affiché à l'admin */
+export const SELFIE_STATE_LABELS: Record<string, string> = {
+  none: 'aucun selfie',
+  pending: 'selfie en attente',
+  verified: 'selfie validé',
+  rejected: 'selfie refusé',
+}
+
+/** Statut d'un bonus de bienvenue, tel qu'affiché à l'admin */
+export const WELCOME_BONUS_STATUS_LABELS: Record<string, string> = {
+  pending: 'en attente',
+  granted: 'versé',
+  blocked: 'bloqué',
+  refused: 'refusé',
+  not_eligible: 'pas concernée',
 }
 
 /** Noms des tâches des femmes (table female_tasks), tels qu'affichés à l'admin */
@@ -223,6 +244,9 @@ export function adminErrorMessage(error: unknown): string {
     ['KAREA_REPORT_ALREADY_HANDLED', 'Ce signalement a déjà été traité.'],
     ['KAREA_REPORT_NOT_FOUND', 'Signalement introuvable.'],
     ['KAREA_NOT_PENDING', 'Cette vérification n’est plus en attente.'],
+    ['KAREA_ALREADY_VERIFIED', 'Ce compte est déjà vérifié.'],
+    ['KAREA_NOT_VERIFIED', 'Ce compte n’est pas vérifié : rien à annuler.'],
+    ['KAREA_IN_CALL', 'Elle est en appel en ce moment : réessayez après la fin de l’appel.'],
     ['KAREA_UNSAFE_PRICING', 'Refusé : avec cette valeur, la plateforme perdrait de l’argent sur chaque token (la femme recevrait plus que ce que paie l’homme).'],
     ['KAREA_SETTING_DERIVED', 'La part de la plateforme se calcule toute seule : modifiez la part des femmes.'],
     ['KAREA_SETTING_NOT_FOUND', 'Ce réglage n’existe plus.'],

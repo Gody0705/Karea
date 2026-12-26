@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Info, Loader2, RefreshCw } from 'lucide-react'
+import { AlertTriangle, Info, Loader2, RefreshCw } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { adminErrorMessage, formatDateTime, formatNumber, formatUsd } from '@/lib/admin/format'
 import type { AdminWelcomeBonus, AdminWelcomeBonusStatus, AdminWelcomeBonuses as AdminWelcomeBonusesData } from '@/types/database'
@@ -27,14 +27,18 @@ const STATUS_ORDER: AdminWelcomeBonusStatus[] = ['pending', 'granted', 'blocked'
 
 const KNOWN_ERRORS: Record<string, string> = {
   face_not_indexed: 'Visage pas encore ajouté à la liste privée',
-  selfie_missing: 'Selfie validé introuvable',
+  selfie_missing: 'Pas de selfie : la liste privée Face++ ne peut pas être vérifiée',
   not_verified_or_restricted: 'Compte plus vérifié, suspendu ou banni',
 }
 
 const percentFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
 
+/** Bonus en attente d'une femme sans selfie validé (vérifiée à la main) : jamais versé tout seul */
+const isMissingSelfie = (b: Pick<AdminWelcomeBonus, 'status' | 'last_error'>) => b.status === 'pending' && b.last_error === 'selfie_missing'
+
 /** Contrôle du visage, en clair */
 function faceCheckLabel(b: AdminWelcomeBonus): string {
+  if (isMissingSelfie(b)) return 'Contrôle du visage impossible : décision à prendre par un admin'
   if (b.status === 'pending' && b.check_attempts === 0) return 'Contrôle pas encore fait (à sa prochaine ouverture de l’appli)'
   const parts: string[] = []
   if (b.face_confidence !== null && b.face_threshold !== null) {
@@ -210,7 +214,8 @@ export function AdminWelcomeBonuses() {
             </thead>
             <tbody className="divide-y divide-white/[0.05]">
               {items.map((b) => {
-                const lastError = b.last_error ? (KNOWN_ERRORS[b.last_error] ?? b.last_error) : null
+                const missingSelfie = isMissingSelfie(b)
+                const lastError = b.last_error && !missingSelfie ? (KNOWN_ERRORS[b.last_error] ?? b.last_error) : null
                 return (
                   <tr key={b.user_id} data-testid="welcome-row" data-status={b.status} data-user={b.user_id}>
                     <td className="whitespace-nowrap py-2 pe-3 align-top text-white/60">
@@ -232,6 +237,15 @@ export function AdminWelcomeBonuses() {
                       {b.usd_value !== null && <span className="block text-[10px] text-white/40">{formatUsd(b.usd_value)}</span>}
                     </td>
                     <td className="max-w-[260px] py-2 pe-3 align-top text-white/60">
+                      {missingSelfie && (
+                        <span className="mb-1 block space-y-1" data-testid="welcome-no-selfie">
+                          <Badge tone="amber">
+                            <AlertTriangle className="h-3 w-3" />
+                            Pas de selfie
+                          </Badge>
+                          <span className="block text-[10px] leading-snug text-amber-200/90">La liste privée Face++ ne peut pas être vérifiée.</span>
+                        </span>
+                      )}
                       <span className="block leading-snug">{faceCheckLabel(b)}</span>
                       {b.last_check_at && <span className="block text-[10px] text-white/35">Dernier contrôle {formatDateTime(b.last_check_at)}</span>}
                       {lastError && b.status === 'pending' && (
@@ -291,6 +305,11 @@ export function AdminWelcomeBonuses() {
                 {formatNumber(decision.bonus.tokens ?? tokensNow ?? 0)} crédits ajoutés à ses gains (retirables à partir du minimum de retrait).
                 {decision.bonus.status !== 'pending' && ' Une place de bonus est utilisée.'} Son visage n’est pas ajouté à la liste privée de Face++. Elle verra la
                 fenêtre de bienvenue à sa prochaine ouverture de l’appli.
+                {isMissingSelfie(decision.bonus) && (
+                  <span className="mt-2 block rounded-xl border border-amber-500/30 bg-amber-500/10 p-2 text-amber-200" data-testid="welcome-grant-no-selfie">
+                    Pas de selfie : la liste privée Face++ n’a pas pu être vérifiée. Seul l’appareil a été contrôlé ; le numéro Mobile Money le sera au moment du retrait.
+                  </span>
+                )}
               </>
             ) : (
               <>Elle ne recevra pas le bonus de bienvenue.{decision.bonus.status === 'pending' && ' Sa place est rendue.'} Un admin pourra encore le verser plus tard.</>

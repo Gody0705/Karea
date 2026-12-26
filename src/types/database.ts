@@ -1288,6 +1288,19 @@ export interface Database {
         Args: { p_user_id: string; p_enabled: boolean; p_reason?: string | null }
         Returns: { karea_pick: boolean }
       }
+      // --- Vérification manuelle d'une femme (verification_manuelle_admin.sql) : rôle « admin », motif obligatoire ---
+      admin_get_verification_state: {
+        Args: { p_user_id: string }
+        Returns: AdminVerificationState
+      }
+      admin_verify_female_manually: {
+        Args: { p_user_id: string; p_reason: string }
+        Returns: AdminVerificationResult
+      }
+      admin_cancel_female_verification: {
+        Args: { p_user_id: string; p_reason: string }
+        Returns: AdminVerificationResult
+      }
       // --- Paiements SasPay (paiements_saspay.sql) : les fonctions saspay_* sont réservées au serveur (clé service) ---
       saspay_create_payment: {
         Args: { p_user_id: string; p_pack_id: string; p_country_code: string | null; p_environment: SaspayEnvironment }
@@ -2269,6 +2282,59 @@ export interface AdminFemaleLevel {
   /** Aujourd'hui (AAAA-MM-JJ, heure de Kinshasa) : date de fin minimale */
   today: string
   can_edit: boolean
+}
+
+/** Selfie de vérification d'une femme : 'none' = jamais envoyé */
+export type AdminSelfieState = 'none' | 'pending' | 'verified' | 'rejected'
+
+/**
+ * Comment une femme vérifiée l'a été : 'manual' = bouton « Vérifier manuellement », 'face' = Face++,
+ * 'admin_selfie' = selfie validé dans Admin › Vérifications, 'other' = avant ces outils.
+ */
+export type AdminVerificationMethod = 'manual' | 'face' | 'admin_selfie' | 'other'
+
+/** Admin › fiche d'une femme : section « Vérification » (admin_get_verification_state, verification_manuelle_admin.sql). */
+export interface AdminVerificationState {
+  user_id: string
+  is_verified: boolean
+  has_profile_photo: boolean
+  can_edit: boolean
+  /** null si elle n'est pas vérifiée */
+  method: AdminVerificationMethod | null
+  selfie: AdminSelfieState
+  selfie_auto_result: string | null
+  submitted_at: string | null
+  reviewed_at: string | null
+  /** Un selfie validé existe : le contrôle Face++ du bonus de bienvenue peut se faire */
+  face_list_checkable: boolean
+  /** En appel en ce moment (l'annulation attend la fin de l'appel) */
+  in_call: boolean
+  /** Dernière vérification manuelle ou annulation */
+  last_manual: {
+    action: 'manual_verification' | 'manual_verification_cancel'
+    at: string
+    admin_label: string | null
+    reason: string | null
+    selfie: AdminSelfieState | null
+  } | null
+  welcome_bonus: {
+    status: AdminWelcomeBonusStatus | 'not_eligible'
+    reason: 'same_device' | 'same_face' | 'verified_before_launch' | null
+    last_error: string | null
+    face_indexed: boolean
+    tokens: number | null
+    granted_at: string | null
+    decided_at: string | null
+  } | null
+  welcome_bonus_remaining: number | null
+}
+
+/** Résultat de admin_verify_female_manually et admin_cancel_female_verification */
+export interface AdminVerificationResult {
+  user_id: string
+  is_verified: boolean
+  selfie: AdminSelfieState
+  welcome_bonus: AdminWelcomeBonusStatus | 'not_eligible' | null
 }
 
 // ---------------------------------------------------------------------------------------------

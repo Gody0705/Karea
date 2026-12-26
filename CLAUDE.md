@@ -406,3 +406,25 @@ ensuite l'interrupteur des jetons courts.
   marge 10 à 300 s, sonnerie 30 à 600 s, interrupteur oui/non). N'allumer les jetons courts qu'avec la nouvelle appli et
   `agora-token` en ligne depuis quelques jours : un téléphone resté sur l'ancienne appli ne renouvelle pas son jeton.
 - `agora-token` : se déploie par la CLI Supabase, seulement après accord, après avoir téléchargé la version en ligne et montré le diff.
+
+## Vérification manuelle par l'admin
+
+État (`supabase/sql/verification_manuelle_admin.sql`, exécuté en production le 2026-12-26 : contrôle tout à true). Le script
+ajoute 3 fonctions sans réécrire de fonction existante ni changer de table. Admin en français seulement (comme tout l'admin).
+
+- Fiche d'une femme, section « Vérification » (`AdminUserVerification`, lit `admin_get_verification_state`) : statut, façon dont
+  elle a été vérifiée (Face++, selfie validé par un admin, manuellement), selfie, bonus de bienvenue. Boutons « Vérifier
+  manuellement » (`admin_verify_female_manually`) et « Annuler la vérification » (`admin_cancel_female_verification`) : rôle
+  'admin' seulement (`_is_full_admin`), motif obligatoire (3 caractères), journal `manual_verification` / `manual_verification_cancel`.
+- Vérifier : `profiles.is_verified` passe à vrai avec le verrou `karea.internal_verification` (badge, galerie, appels, gains comme
+  Face++). Selfie en attente ou refusé : sa demande passe à « verified », `decision_mode` 'manual', et ce selfie sert au contrôle
+  Face++ du bonus. Sans selfie : aucune ligne dans `profile_verifications` (la base exige un selfie par demande).
+- Bonus de bienvenue : même déclencheur que d'habitude (`trg_welcome_bonus_on_verified` : place sur les places restantes, doublon
+  d'appareil ; numéro contrôlé au retrait). Sans selfie, la liste privée Face++ ne peut pas être vérifiée : le bonus reste en attente
+  (`last_error` = 'selfie_missing'), jamais versé tout seul ; alerte « Pas de selfie » sur la fiche et dans Finances › Bonus de
+  bienvenue, l'admin décide avec « Verser » ou « Refuser ».
+- Annuler : refusé si elle est en appel (`KAREA_IN_CALL`, mêmes règles que `_call_cleanup_stale`), sinon le blocage des gains
+  casserait l'appel. Sa demande passe à « rejected » sans motif visible (elle voit « Ta vérification a été refusée. ») ; sans selfie,
+  elle voit « Vérifie ton profil ». Le bonus n'est pas touché (un bonus versé n'est jamais repris). Un homme qui a déjà une discussion
+  avec elle peut encore lire son profil (règle existante, pour les messages) ; elle n'est plus dans la galerie.
+- Règle habituelle gardée : si elle change sa photo de profil après, elle perd la vérification (`reverify_on_avatar_change`).
