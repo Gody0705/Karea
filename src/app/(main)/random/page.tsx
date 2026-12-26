@@ -26,6 +26,7 @@ interface ActiveCallState {
   partner: Profile
   isCaller: boolean
   token: string
+  tokenExpiresAt: string
   appId: string
   channelName: string
 }
@@ -178,6 +179,7 @@ export default function RandomCallPage() {
             session,
             partner: partnerProfile,
             token: agora.token,
+            tokenExpiresAt: agora.expiresAt,
             appId: agora.appId,
             channelName,
             isCaller: session.caller_id === currentUser.id,
@@ -255,6 +257,7 @@ export default function RandomCallPage() {
           partner: result.partner,
           isCaller: true,
           token: agora.token,
+          tokenExpiresAt: agora.expiresAt,
           appId: agora.appId,
           channelName,
         })
@@ -343,6 +346,7 @@ export default function RandomCallPage() {
         currentProfile={myProfile}
         isCaller={activeCall.isCaller}
         token={activeCall.token}
+        tokenExpiresAt={activeCall.tokenExpiresAt}
         appId={activeCall.appId}
         channelName={activeCall.channelName}
         currentUserId={currentUser.id}

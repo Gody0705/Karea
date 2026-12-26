@@ -736,7 +736,9 @@
     "logMissed": "Missed call",
     "durationMinSec": "{{m}} min {{s}}",
     "durationSec": "{{s}} s",
-    "connectFailed": "Connecting to the video call failed. Please try again."
+    "connectFailed": "Connecting to the video call failed. Please try again.",
+    "endedBalance": "Not enough tokens: the call has ended.",
+    "endedPartnerLost": "{{name}} is no longer responding (connection lost): the call has ended."
   },
   "push": {
     "callTitle": "Incoming video call",

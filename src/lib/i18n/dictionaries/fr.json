@@ -736,7 +736,9 @@
     "logMissed": "Appel manqué",
     "durationMinSec": "{{m}} min {{s}}",
     "durationSec": "{{s}} s",
-    "connectFailed": "La connexion à l’appel vidéo a échoué. Réessayez."
+    "connectFailed": "La connexion à l’appel vidéo a échoué. Réessayez.",
+    "endedBalance": "Solde insuffisant : l’appel est terminé.",
+    "endedPartnerLost": "{{name}} ne répond plus (connexion perdue) : l’appel est terminé."
   },
   "push": {
     "callTitle": "Appel vidéo entrant",

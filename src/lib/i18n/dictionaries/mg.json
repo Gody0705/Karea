@@ -736,7 +736,9 @@
     "logMissed": "Antso tsy voaray",
     "durationMinSec": "{{m}} min {{s}}",
     "durationSec": "{{s}} s",
-    "connectFailed": "Tsy tafiditra tamin’ny antso video. Andramo indray."
+    "connectFailed": "Tsy tafiditra tamin’ny antso video. Andramo indray.",
+    "endedBalance": "Tsy ampy ny tokens: vita ny antso.",
+    "endedPartnerLost": "Tsy mamaly intsony i {{name}} (tapaka ny fifandraisana): vita ny antso."
   },
   "push": {
     "callTitle": "Antso video miditra",

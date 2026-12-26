@@ -752,16 +752,25 @@ export interface Database {
           p_session_id: string
           p_elapsed_seconds: number
         }
+        /** G3 (g3_facturation_serveur.sql) : durée comptée par le serveur ; p_elapsed_seconds n'est plus lu */
         Returns: {
           success: boolean
-          billed_seconds?: number
-          total_cost_chunk?: number
-          female_earnings_chunk?: number
+          /** Seulement pour l'homme */
           man_balance?: number
+          /** Seulement pour la femme */
           woman_earnings?: number
           /** Tarif de la minute réellement appliqué (renvoyé par la fonction de facturation) */
           rate_per_minute?: number
+          /** Secondes écoulées depuis le décrochage (horloge du serveur) */
+          elapsed_seconds?: number
+          /** Secondes déjà payées depuis le décrochage */
+          paid_seconds?: number
+          /** Fin de la dernière minute payée (date du serveur) */
+          paid_until?: string
+          /** Minute que l'homme ne peut pas payer (fin pour solde insuffisant) */
+          current_minute?: number
           should_hangup?: boolean
+          /** not_started, partner_absent, insufficient_balance, call_ended */
           reason?: string
         }
       }

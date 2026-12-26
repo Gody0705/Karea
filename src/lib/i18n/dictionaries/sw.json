@@ -736,7 +736,9 @@
     "logMissed": "Simu ambayo haikupokelewa",
     "durationMinSec": "dak {{m}} sek {{s}}",
     "durationSec": "sek {{s}}",
-    "connectFailed": "Kuunganisha kwenye simu ya video kumeshindikana. Jaribu tena."
+    "connectFailed": "Kuunganisha kwenye simu ya video kumeshindikana. Jaribu tena.",
+    "endedBalance": "Salio halitoshi: simu imekwisha.",
+    "endedPartnerLost": "{{name}} hajibu tena (muunganisho umekatika): simu imekwisha."
   },
   "push": {
     "callTitle": "Simu ya video inaingia",

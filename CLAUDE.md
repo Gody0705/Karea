@@ -346,9 +346,9 @@ Audit de sécurité du 2026-12-24, failles G1 et G2 ; aucune fonction de factura
 - Recherche en lecture seule : `supabase/sql/securite_recherche_abus_soldes_appels.sql` (soldes ou crédits plus grands que ce
   qui a été reçu, appels pas créés par le serveur, prix hors grille, facturation plus longue que l'appel, appels jamais
   facturés, conversations détournées). Un cas n'est pas une preuve : c'est un compte ou un appel à regarder.
-- Reste à traiter (audit) : G3, la durée facturée est envoyée par le navigateur (`process_call_billing_tick`), puis les
+- Reste à traiter (audit) : G3 en cours (voir « Sécurité : durée des appels comptée par le serveur (G3) »), puis les
   points moyens (colonnes de `profiles` lisibles par tous, routes `/api/push/dispatch` et `/api/messages/media-cleanup`
-  sans secret, CAPTCHA, limite des messages, en-têtes de sécurité, jeton Agora d'une heure, dépôt GitHub public).
+  sans secret, CAPTCHA, limite des messages, en-têtes de sécurité, dépôt GitHub public).
 
 ## Sécurité : messages, femmes non vérifiées et discussions
 
@@ -372,3 +372,37 @@ aucun token, aucun cadeau touché.
   `search_path` fixé, plus appelable sans compte. Le script s'arrête si la fonction a changé depuis le 2026-12-26 (empreinte md5).
 - `unlock_conversation` : seulement `search_path = public`. En production, le déblocage est gratuit (bouton « Simulation »).
 - Le contrôle final compte les discussions déjà ouvertes entre deux personnes du même sexe (à regarder s'il y en a).
+
+## Sécurité : durée des appels comptée par le serveur (G3)
+
+État (`supabase/sql/g3_facturation_serveur.sql`, exécuté en production le 2026-12-26 : contrôle tout à true, réglages 45 / 30 / 90).
+Construit sur les textes de production des 4 fonctions (empreintes md5). Prix et parts inchangés.
+Étapes : SQL (fait), appli (battements, messages de fin, jeton), puis `agora-token`, test sur deux téléphones, et seulement
+ensuite l'interrupteur des jetons courts.
+
+- Durée : `process_call_billing_tick` ne lit plus `p_elapsed_seconds` ; le serveur compte depuis `started_at` (décrochage).
+  Chaque minute commencée est payée une seule fois, à son début (`_call_bill_due`) : la minute 1 (ou le forfait du Hasard) au
+  décrochage par `accept_direct_call`. Plus de « call_pickup » ni de « call_final_reconcile » (`end_direct_call` ne facture plus).
+  Index unique `transactions_call_unit_once`. Le Hasard lit ses tarifs dans `app_config` (plus de 3 ni de 15 écrits en dur).
+- Battements : l'appli des DEUX personnes appelle `process_call_billing_tick` toutes les 3 s (`VideoCallRoom`). Celui de l'homme
+  paie ; celui de la femme est un signe de vie (table privée `call_presence`, jamais diffusée). Exception D3, à retirer par un petit
+  SQL quand plus personne n'a l'ancienne appli : tant que l'homme n'a envoyé aucun battement dans l'appel, celui de l'autre facture.
+- Fin par le serveur : minute impayable (`insufficient_balance`) ; l'autre sans signe de vie depuis `call_absence_seconds`
+  (`partner_absent`, durée arrêtée à son dernier signe de vie, minute suivante non facturée). La recherche Hasard
+  (`_call_cleanup_stale`) ne ferme que les appels abandonnés : Hasard qui sonne depuis 15 s, appel direct qui sonne depuis
+  `call_token_ringing_seconds`, appel en cours que plus personne ne paie.
+- Messages de fin : `CallEndNotice` (dans `MainAppShell`), un seul par appel (`announceCallEnd` ; la raison la plus précise
+  l'emporte) : homme « Solde insuffisant : l'appel est terminé. » (`call.endedBalance`), « {prénom} ne répond plus (connexion
+  perdue) : l'appel est terminé. » (`call.endedPartnerLost`), sinon « L'appel est terminé. » (`gallery.callEnded`). La femme ne voit
+  jamais le solde de l'homme. Rien quand on raccroche soi-même.
+- Jeton vidéo : `get_call_token_window(channel)` dit jusqu'à quand il peut durer (refusé si l'appel est terminé). Interrupteur
+  `call_short_tokens_enabled` coupé : 1 heure comme avant. Allumé : `call_token_ringing_seconds` pendant la sonnerie, puis fin de la
+  dernière minute payée + `call_token_margin_seconds`. L'appli renouvelle le jeton (`renewToken`) quand une minute payée
+  (`paid_until` du battement) dépasse la fin de son jeton, et sur `token-privilege-will-expire` ; un jeton qui ne dure pas plus
+  longtemps n'est pas appliqué (jamais de boucle) ; jeton expiré : fin propre. Les pages passent `tokenExpiresAt` à `VideoCallRoom`.
+- Compte à rebours de l'homme : fin de la minute payée donnée par le serveur (`paid_seconds`), Hasard compris (minutes à 0:30,
+  1:30…) ; chronomètre recalé sur `elapsed_seconds`. Plus de tarif de secours écrit en dur dans l'écran d'appel.
+- Réglages : Admin › Réglages « Appels : durée et jeton vidéo », contrôlés par `trg_validate_call_timing_config` (absence 15 à 600 s,
+  marge 10 à 300 s, sonnerie 30 à 600 s, interrupteur oui/non). N'allumer les jetons courts qu'avec la nouvelle appli et
+  `agora-token` en ligne depuis quelques jours : un téléphone resté sur l'ancienne appli ne renouvelle pas son jeton.
+- `agora-token` : se déploie par la CLI Supabase, seulement après accord, après avoir téléchargé la version en ligne et montré le diff.

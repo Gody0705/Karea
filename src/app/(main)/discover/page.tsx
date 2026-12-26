@@ -24,6 +24,7 @@ import { subscribeAvatarChanges, withAvatar } from '@/lib/photos/avatarSync'
 import { profileHref, rememberOpenedFromDiscover } from '@/lib/profile/navigation'
 import { isAccountRestricted, isAccountRestrictedError } from '@/lib/account'
 import { isCallsDisabledError } from '@/lib/femaleLevels'
+import { announceCallEnd } from '@/components/video/CallEndNotice'
 import { countryName, toCountryCode } from '@/lib/utils/country'
 
 interface ActiveCallState {
@@ -31,6 +32,7 @@ interface ActiveCallState {
   partner: Profile
   isCaller: boolean
   token: string
+  tokenExpiresAt: string
   appId: string
   channelName: string
 }
@@ -416,7 +418,9 @@ export default function DiscoverGalleryPage() {
             ['ended', 'rejected', 'missed', 'busy'].includes(session.status)
           ) {
             console.log(`FIN APPEL (discover): session d'appel terminée côté serveur via Realtime avec statut '${session.status}'`)
-            showToast(t('gallery.callEnded'))
+            // « L'appel est terminé. » : affiché par la bannière de fin (un seul message par appel,
+            // remplacé par « Solde insuffisant » ou « connexion perdue » si l'écran d'appel en sait plus)
+            announceCallEnd({ sessionId: session.id, reason: 'ended' })
             setActiveCall(null)
           }
 
@@ -516,6 +520,7 @@ export default function DiscoverGalleryPage() {
         partner: callee,
         isCaller: true,
         token: agoraData.token,
+        tokenExpiresAt: agoraData.expiresAt,
         appId: agoraData.appId,
         channelName,
       })
@@ -569,6 +574,7 @@ export default function DiscoverGalleryPage() {
         partner: caller,
         isCaller: false,
         token: agoraData.token,
+        tokenExpiresAt: agoraData.expiresAt,
         appId: agoraData.appId,
         channelName,
       })
@@ -710,6 +716,7 @@ export default function DiscoverGalleryPage() {
           currentProfile={myProfile}
           isCaller={activeCall.isCaller}
           token={activeCall.token}
+          tokenExpiresAt={activeCall.tokenExpiresAt}
           appId={activeCall.appId}
           channelName={activeCall.channelName}
           currentUserId={currentUser.id}

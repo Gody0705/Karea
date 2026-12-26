@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { IncomingCallModal } from '@/components/video/IncomingCallModal'
 import { VideoCallRoom } from '@/components/video/VideoCallRoom'
+import { CallEndNotice, announceCallEnd } from '@/components/video/CallEndNotice'
 import { fetchAgoraToken } from '@/lib/agora/token'
 import { PresenceProvider } from '@/contexts/PresenceContext'
 import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
@@ -32,6 +33,7 @@ interface GlobalActiveCall {
   session: CallSession
   partner: Profile
   token: string
+  tokenExpiresAt: string
   appId: string
   channelName: string
   isCaller: boolean
@@ -218,6 +220,8 @@ export function MainAppShell({
             activeCallRef.current.session.id === session.id &&
             ['ended', 'rejected', 'missed', 'busy'].includes(session.status)
           ) {
+            // Terminé par l'autre ou par le serveur : « L'appel est terminé. » (un seul message par appel)
+            announceCallEnd({ sessionId: session.id, reason: 'ended' })
             setActiveCall(null)
           }
         }
@@ -301,6 +305,7 @@ export function MainAppShell({
         session: activeSession,
         partner: caller,
         token: agoraData.token,
+        tokenExpiresAt: agoraData.expiresAt,
         appId: agoraData.appId,
         channelName,
         isCaller: false,
@@ -356,6 +361,9 @@ export function MainAppShell({
       {/* Femmes : message dès que l'équipe valide le selfie de vérification */}
       <VerificationApprovedNotice userId={currentUser?.id ?? null} />
 
+      {/* Fin d'appel décidée par l'autre ou par le serveur : message clair quelques secondes */}
+      <CallEndNotice />
+
       {/* Après un appel : proposition de signaler la personne */}
       <PostCallReportPrompt userId={currentUser?.id ?? null} />
 
@@ -379,6 +387,7 @@ export function MainAppShell({
           currentProfile={currentProfile}
           isCaller={activeCall.isCaller}
           token={activeCall.token}
+          tokenExpiresAt={activeCall.tokenExpiresAt}
           appId={activeCall.appId}
           channelName={activeCall.channelName}
           currentUserId={currentUser.id}

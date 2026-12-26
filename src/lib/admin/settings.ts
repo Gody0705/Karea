@@ -1,6 +1,6 @@
 /** Réglages de l'admin : libellés lisibles des clés de app_config et tarifs encore écrits dans le code. */
 
-export type ConfigGroup = 'share' | 'hasard' | 'rates' | 'verification' | 'moderation' | 'rating' | 'referral' | 'payment' | 'welcome' | 'bonus' | 'other'
+export type ConfigGroup = 'share' | 'hasard' | 'calls' | 'rates' | 'verification' | 'moderation' | 'rating' | 'referral' | 'payment' | 'welcome' | 'bonus' | 'other'
 
 export interface ConfigMeta {
   label: string
@@ -20,6 +20,11 @@ export interface ConfigMeta {
 export const CONFIG_GROUPS: { key: ConfigGroup; title: string; description?: string }[] = [
   { key: 'share', title: 'Partage des gains et retrait', description: 'Lus par les appels, les cadeaux et la page Retrait des femmes.' },
   { key: 'hasard', title: 'Appels Hasard', description: 'Lus par la facturation des appels Hasard (process_call_billing_tick) : une modification s’applique aux appels suivants.' },
+  {
+    key: 'calls',
+    title: 'Appels : durée et jeton vidéo',
+    description: 'Lus par le serveur pendant chaque appel (direct et Hasard) : la durée est comptée par le serveur depuis le décrochage, chaque minute commencée est payée une seule fois. Les prix ne changent pas ici.',
+  },
   { key: 'rates', title: 'Anciens tarifs par minute', description: 'Aucun code ne lit ces valeurs : les prix des appels directs viennent du tableau « Niveaux des femmes ».' },
   {
     key: 'verification',
@@ -64,6 +69,38 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
   hasard_price_per_minute: { label: 'Tarif du Hasard', group: 'hasard', unit: 'tokens/min', hint: 'Débité à chaque minute après les 30 premières secondes.' },
   hasard_intro_price: { label: 'Forfait de départ du Hasard (30 premières secondes)', group: 'hasard', unit: 'tokens', hint: 'C’est aussi le solde minimum pour lancer le Hasard.' },
   hasard_female_share_percentage: { label: 'Part des femmes sur le Hasard', group: 'hasard', unit: '%', hint: 'Comptée dans le contrôle anti-perte.' },
+  call_absence_seconds: {
+    label: 'Absence avant la fin de l’appel',
+    group: 'calls',
+    unit: 'secondes',
+    min: 15,
+    max: 600,
+    integer: true,
+    hint: 'Si l’une des deux personnes ne donne plus signe de vie pendant ce temps, le serveur termine l’appel sans facturer la minute suivante. Réseaux instables : ne pas descendre trop bas.',
+  },
+  call_token_margin_seconds: {
+    label: 'Marge du jeton vidéo',
+    group: 'calls',
+    unit: 'secondes',
+    min: 10,
+    max: 300,
+    integer: true,
+    hint: 'Avec les jetons courts : le jeton vidéo dure jusqu’à la fin de la dernière minute payée, plus cette marge.',
+  },
+  call_token_ringing_seconds: {
+    label: 'Durée du jeton vidéo pendant la sonnerie',
+    group: 'calls',
+    unit: 'secondes',
+    min: 30,
+    max: 600,
+    integer: true,
+    hint: 'Avec les jetons courts : durée du jeton tant que l’appel sonne. Un appel direct qui sonne plus longtemps est marqué manqué.',
+  },
+  call_short_tokens_enabled: {
+    label: 'Jetons vidéo courts',
+    group: 'calls',
+    hint: 'Oui : le jeton vidéo s’arrête à la fin de la minute payée (plus la marge), puis il est renouvelé à chaque minute payée. Non : jetons d’une heure, comme avant. Ne mettre Oui qu’une fois la nouvelle appli et la fonction agora-token en ligne depuis quelques jours : un téléphone resté sur l’ancienne appli ne renouvelle pas son jeton, son appel serait coupé.',
+  },
   default_call_price_per_minute: { label: 'Tarif de départ', group: 'rates', unit: 'tokens/min', unused: true, hint: 'Remplacé par les niveaux des femmes.' },
   min_call_price_per_minute: { label: 'Tarif minimum', group: 'rates', unit: 'tokens/min', unused: true, hint: 'Remplacé par le prix du niveau 0.' },
   max_call_price_per_minute: { label: 'Tarif maximum', group: 'rates', unit: 'tokens/min', unused: true, hint: 'Remplacé par le prix du niveau le plus haut.' },

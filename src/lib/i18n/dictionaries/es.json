@@ -736,7 +736,9 @@
     "logMissed": "Llamada perdida",
     "durationMinSec": "{{m}} min {{s}}",
     "durationSec": "{{s}} s",
-    "connectFailed": "No se pudo conectar a la videollamada. Inténtalo de nuevo."
+    "connectFailed": "No se pudo conectar a la videollamada. Inténtalo de nuevo.",
+    "endedBalance": "Saldo insuficiente: la llamada ha terminado.",
+    "endedPartnerLost": "{{name}} ya no responde (conexión perdida): la llamada ha terminado."
   },
   "push": {
     "callTitle": "Videollamada entrante",

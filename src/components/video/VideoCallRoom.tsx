@@ -31,6 +31,8 @@ import { RechargeView } from '@/components/recharge/RechargeView'
 import { useMarkCallOnScreen } from '@/lib/hooks/useCallOnScreen'
 import { getVerificationErrorCode } from '@/lib/verification'
 import { isAccountRestrictedError } from '@/lib/account'
+import { fetchAgoraToken } from '@/lib/agora/token'
+import { announceCallEnd, type CallEndReason } from '@/components/video/CallEndNotice'
 
 interface VideoCallRoomProps {
   session: CallSession
@@ -38,6 +40,8 @@ interface VideoCallRoomProps {
   currentProfile: Profile
   isCaller: boolean
   token: string
+  /** Fin de validité du jeton vidéo (renvoyée par agora-token) : sert à le renouveler à temps */
+  tokenExpiresAt?: string | null
   appId: string
   channelName: string
   currentUserId: string
@@ -104,6 +108,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   currentProfile,
   isCaller,
   token,
+  tokenExpiresAt,
   appId,
   channelName,
   currentUserId,
@@ -147,7 +152,10 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   // --- Gestion de la facturation & soldes en temps réel ---
   const isMan = currentProfile.gender === 'male'
   const womanProfile = currentProfile.gender === 'female' ? currentProfile : partner
-  const ratePerMinute = Math.floor(Number(session.price_per_minute || womanProfile?.price_per_minute || 25))
+  // Tarif de l'appel (fixé par le serveur au début de l'appel) ; aucun tarif de secours écrit en dur
+  const ratePerMinute = Math.floor(
+    Number(session.price_per_minute || (session.call_type !== 'random' ? womanProfile?.price_per_minute : 0) || 0)
+  )
 
   // Solde de l'homme (compte à rebours et cadeaux) : il n'est plus affiché pendant l'appel
   const [myTokenBalance, setMyTokenBalance] = useState<number | null>(
@@ -155,7 +163,10 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   )
   // Tarif réellement appliqué par la facturation (renvoyé par le serveur) ; à défaut, ratePerMinute
   const [serverRatePerMinute, setServerRatePerMinute] = useState<number | null>(null)
-  const [isCallTerminatedByBalance, setIsCallTerminatedByBalance] = useState(false)
+  // Secondes déjà payées depuis le décrochage (serveur) : fin de la minute payée, pour le compte à rebours
+  const [paidSeconds, setPaidSeconds] = useState<number | null>(null)
+  // Le serveur a terminé l'appel (solde, absence, appel déjà terminé) : plus de compte à rebours
+  const [isEndingByServer, setIsEndingByServer] = useState(false)
   // Boutique ouverte par-dessus l'appel : l'appel continue derrière
   const [isShopOpen, setIsShopOpen] = useState(false)
 
@@ -286,6 +297,57 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     onEndCallRef.current?.()
   }, [cleanupAgora])
 
+  // Fin décidée hors de cet écran (serveur, autre personne, jeton expiré) : message clair, puis on raccroche.
+  // La femme ne voit jamais « solde insuffisant » : pour elle, l'appel est simplement terminé.
+  const endCallWithNotice = useCallback(
+    (reason: CallEndReason, detail: string) => {
+      if (isLeavingRef.current) return
+      setIsEndingByServer(true)
+      announceCallEnd({ sessionId: session.id, reason, partnerName: partnerDisplayName })
+      void handleHangup(detail)
+    },
+    [session.id, partnerDisplayName, handleHangup]
+  )
+
+  // Jeton vidéo : renouvelé quand une nouvelle minute est payée (et avant son expiration).
+  // Sans jetons courts (interrupteur coupé), le jeton dure une heure : renouvelé seulement vers la fin de l'heure.
+  const tokenExpiresAtRef = useRef<number>(tokenExpiresAt ? Date.parse(tokenExpiresAt) || 0 : 0)
+  const isRenewingTokenRef = useRef(false)
+  const lastTokenRenewalRef = useRef(0)
+  const renewAgoraToken = useCallback(
+    async (why: string) => {
+      if (!clientRef.current || !isJoinedRef.current || isLeavingRef.current || isRenewingTokenRef.current) return
+      // Jamais en boucle : une demande toutes les 5 secondes au plus
+      if (Date.now() - lastTokenRenewalRef.current < 5_000) return
+      isRenewingTokenRef.current = true
+      lastTokenRenewalRef.current = Date.now()
+      try {
+        const next = await fetchAgoraToken(supabase, channelName)
+        const nextExpiresAt = Date.parse(next.expiresAt)
+        // Un jeton qui ne dure pas plus longtemps que l'actuel ne sert à rien
+        if (!Number.isFinite(nextExpiresAt) || nextExpiresAt <= tokenExpiresAtRef.current + 1_000) return
+        const client = clientRef.current
+        if (!client || !isJoinedRef.current || isLeavingRef.current) return
+        await client.renewToken(next.token)
+        tokenExpiresAtRef.current = nextExpiresAt
+        console.log(`[appel] Jeton vidéo renouvelé (${why})`)
+      } catch (err) {
+        // Appel terminé ou minute non payée : le serveur refuse. Le battement suivant termine l'appel.
+        console.warn('[appel] Renouvellement du jeton vidéo impossible :', err)
+      } finally {
+        isRenewingTokenRef.current = false
+      }
+    },
+    [supabase, channelName]
+  )
+  // Références stables pour les écouteurs Agora (créés une seule fois)
+  const renewAgoraTokenRef = useRef(renewAgoraToken)
+  const endCallWithNoticeRef = useRef(endCallWithNotice)
+  useEffect(() => {
+    renewAgoraTokenRef.current = renewAgoraToken
+    endCallWithNoticeRef.current = endCallWithNotice
+  }, [renewAgoraToken, endCallWithNotice])
+
   // 1. Initialisation unique du client Agora RTC
   useEffect(() => {
     let isCancelled = false
@@ -304,6 +366,16 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
 
         agoraClient.on('connection-state-change', (curState, revState, reason) => {
           console.log(`[Agora RTC] État: ${revState} -> ${curState}${reason ? ` (raison: ${reason})` : ''}`)
+        })
+
+        // Jeton vidéo bientôt expiré (Agora prévient 30 s avant) : on en demande un nouveau
+        agoraClient.on('token-privilege-will-expire', () => {
+          void renewAgoraTokenRef.current('expiration proche')
+        })
+
+        // Jeton vidéo expiré : Agora coupe la vidéo, l'appel se termine proprement
+        agoraClient.on('token-privilege-did-expire', () => {
+          endCallWithNoticeRef.current('ended', 'jeton vidéo expiré')
         })
 
         agoraClient.on('user-published', async (user, mediaType) => {
@@ -342,6 +414,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
           setRemoteUser(null)
           setRemoteHasVideo(false)
           setCallStatusText('Votre correspondant a raccroché.')
+          announceCallEnd({ sessionId: session.id, reason: 'ended' })
           setTimeout(() => {
             handleHangup("l'autre a raccroché (événement Agora user-left)")
           }, 1200)
@@ -607,14 +680,18 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     }
   }, [session.id, isMan, currentUserId, partner.id, partnerDisplayName, supabase, addSavedMessage, showSavedMessage])
 
-  // 4.c Facturation périodique (toutes les 3 secondes) déclenchée par l'appelant
+  // 4.c Battement toutes les 3 secondes, envoyé par les DEUX personnes (G3).
+  //     Le serveur compte la durée lui-même depuis le décrochage : le nombre envoyé n'est plus lu.
+  //     Le battement de l'homme paie la minute due ; celui de la femme est un signe de vie.
+  //     Si l'une des deux ne donne plus signe de vie, le serveur termine l'appel.
   const callDurationRef = useRef(0)
   useEffect(() => {
     callDurationRef.current = callDuration
   }, [callDuration])
 
+  const hasRemoteUser = !!remoteUser
   useEffect(() => {
-    const isCallLive = isCaller && isJoined && (session.status === 'in_progress' || !!remoteUser)
+    const isCallLive = isJoined && (session.status === 'in_progress' || hasRemoteUser)
     if (!isCallLive) return
 
     const tickBilling = async () => {
@@ -622,33 +699,49 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
       isBillingTickRunningRef.current = true
 
       try {
-        const currentElapsed = callDurationRef.current
         const { data, error } = await supabase.rpc('process_call_billing_tick', {
           p_session_id: session.id,
-          p_elapsed_seconds: currentElapsed,
+          p_elapsed_seconds: callDurationRef.current,
         })
 
         if (error) {
           console.warn('Erreur process_call_billing_tick:', error)
           return
         }
+        if (!data || isLeavingRef.current) return
 
-        if (data) {
-          if (data.should_hangup || (data.success === false && data.reason === 'call_ended')) {
-            console.log(`FIN APPEL : facturation serveur - ${data.reason || 'solde épuisé'}`)
-            setIsCallTerminatedByBalance(true)
-            setTimeout(() => {
-              handleHangup(`facturation serveur - ${data.reason || 'solde épuisé'}`)
-            }, 1000)
-            return
-          }
+        // Fin décidée par le serveur : solde insuffisant (homme), l'autre absente, appel déjà terminé
+        if (data.should_hangup || (data.success === false && data.reason === 'call_ended')) {
+          const reason: CallEndReason =
+            data.reason === 'insufficient_balance' && isMan
+              ? 'balance'
+              : data.reason === 'partner_absent'
+                ? 'partner_absent'
+                : 'ended'
+          endCallWithNotice(reason, `serveur - ${data.reason || 'fin'}`)
+          return
+        }
 
-          // Solde et tarif réels (serveur) : servent au compte à rebours de l'homme, rien n'est affiché
-          if (isMan && data.man_balance !== undefined && data.man_balance !== null) {
-            setMyTokenBalance(Math.floor(Number(data.man_balance)))
-          }
-          if (data.rate_per_minute !== undefined && data.rate_per_minute !== null && Number(data.rate_per_minute) > 0) {
-            setServerRatePerMinute(Math.floor(Number(data.rate_per_minute)))
+        // Solde et tarif réels (serveur) : servent au compte à rebours de l'homme, rien n'est affiché
+        if (isMan && data.man_balance !== undefined && data.man_balance !== null) {
+          setMyTokenBalance(Math.floor(Number(data.man_balance)))
+        }
+        if (data.rate_per_minute !== undefined && data.rate_per_minute !== null && Number(data.rate_per_minute) > 0) {
+          setServerRatePerMinute(Math.floor(Number(data.rate_per_minute)))
+        }
+        if (typeof data.paid_seconds === 'number' && Number.isFinite(data.paid_seconds)) {
+          setPaidSeconds(Math.max(0, Math.floor(data.paid_seconds)))
+        }
+        // Chronomètre recalé sur la durée du serveur
+        if (typeof data.elapsed_seconds === 'number' && Number.isFinite(data.elapsed_seconds)) {
+          const serverElapsed = Math.max(0, Math.floor(data.elapsed_seconds))
+          if (Math.abs(serverElapsed - callDurationRef.current) >= 2) setCallDuration(serverElapsed)
+        }
+        // Nouvelle minute payée au-delà du jeton vidéo actuel : jeton renouvelé
+        if (typeof data.paid_until === 'string') {
+          const paidUntil = Date.parse(data.paid_until)
+          if (Number.isFinite(paidUntil) && paidUntil >= tokenExpiresAtRef.current - 5_000) {
+            void renewAgoraToken('minute payée')
           }
         }
       } catch (err) {
@@ -658,6 +751,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
       }
     }
 
+    void tickBilling()
     billingTimerRef.current = setInterval(tickBilling, 3000)
 
     return () => {
@@ -666,29 +760,23 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         billingTimerRef.current = null
       }
     }
-  }, [isCaller, isJoined, !!remoteUser, session.status, session.id, supabase, ratePerMinute, handleHangup, isMan])
+  }, [isJoined, hasRemoteUser, session.status, session.id, supabase, endCallWithNotice, renewAgoraToken, isMan])
 
   // 4.d Compte à rebours de l'homme : son solde ne couvre plus la minute suivante.
+  //     Fin de la minute payée donnée par le serveur (Hasard compris : minutes à 0:30, 1:30…).
   //     La facturation (serveur) coupe l'appel au début de la minute qu'il ne peut pas payer.
   const effectiveRatePerMinute = serverRatePerMinute ?? ratePerMinute
   const isLowBalance =
     isMan &&
     callDuration > 0 &&
-    !isCallTerminatedByBalance &&
+    !isEndingByServer &&
     myTokenBalance !== null &&
     effectiveRatePerMinute > 0 &&
     myTokenBalance < effectiveRatePerMinute
-  // Durée de l'appel quand le solde est devenu insuffisant (ajustée pendant le rendu, sans effet)
-  const [lowBalanceSince, setLowBalanceSince] = useState<number | null>(null)
-  const lowBalanceDeadline = lowBalanceSince === null ? null : (Math.floor(lowBalanceSince / 60) + 1) * 60
-  if (isLowBalance && (lowBalanceDeadline === null || callDuration >= lowBalanceDeadline + 10)) {
-    // Début du compte à rebours (ou appel toujours en cours bien après l'échéance : minute suivante)
-    setLowBalanceSince(callDuration)
-  } else if (!isLowBalance && lowBalanceSince !== null) {
-    setLowBalanceSince(null)
-  }
   const secondsLeft =
-    lowBalanceDeadline === null ? 59 : Math.min(59, Math.max(0, lowBalanceDeadline - 1 - callDuration))
+    paidSeconds === null
+      ? 59 - (callDuration % 60)
+      : Math.min(59, Math.max(0, paidSeconds - 1 - callDuration))
 
   // 4.e Clavier virtuel (Android comme iPhone) : la vidéo garde toute la hauteur de l'écran, derrière ;
   //     seule la zone d'écriture (avec les messages) se place juste au-dessus du clavier.
@@ -1082,9 +1170,9 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
 
           <div className="flex items-center gap-2">
             {/* Tarif de la femme affiché discrètement */}
-            {ratePerMinute > 0 && (
+            {effectiveRatePerMinute > 0 && (
               <div className="px-2.5 py-1 rounded-xl bg-black/50 backdrop-blur-md border border-white/10 text-[10px] text-stone-300 font-semibold">
-                {ratePerMinute} t/min
+                {effectiveRatePerMinute} t/min
               </div>
             )}
 
@@ -1101,14 +1189,6 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
             </button>
           </div>
         </div>
-
-        {/* Bannière de fin pour solde insuffisant */}
-        {isCallTerminatedByBalance && (
-          <div className="self-center px-4 py-2 rounded-2xl bg-rose-600/95 border border-rose-300 text-white text-xs font-black flex items-center gap-2 shadow-2xl animate-pulse">
-            <AlertTriangle className="w-4 h-4 text-white shrink-0" />
-            <span>Solde insuffisant : Fin de l'appel...</span>
-          </div>
-        )}
 
         {errorMessage && (
           <div className="self-start px-3 py-1.5 rounded-xl bg-red-950/90 border border-red-500/50 text-red-200 text-xs flex items-center gap-2">
