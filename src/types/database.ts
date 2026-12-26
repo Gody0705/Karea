@@ -1114,6 +1114,11 @@ export interface Database {
         Args: { p_endpoint: string }
         Returns: boolean
       }
+      /** « Se déconnecter de tous les appareils » : retire tous mes appareils (deconnexion_tous_appareils.sql) */
+      delete_all_my_push_subscriptions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_my_notification_settings: {
         Args: Record<PropertyKey, never>
         Returns: NotificationSettings

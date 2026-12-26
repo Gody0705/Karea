@@ -134,7 +134,10 @@
     "noAccount": "Ainda não tem conta?",
     "createAccount": "Criar uma conta",
     "loadingPage": "Carregando a página...",
-    "forgotPassword": "Esqueceu a senha?"
+    "forgotPassword": "Esqueceu a senha?",
+    "signedOut": "Você saiu da conta. Até logo no Karea!",
+    "signedOutPartial": "Este celular saiu da conta, mas seus outros aparelhos não (sem conexão). Entre de novo e tente outra vez.",
+    "signedOutElsewhere": "Esta conta foi desconectada deste aparelho. Entre de novo para continuar."
   },
   "password": {
     "forgotTitle": "Esqueceu a senha?",
@@ -437,6 +440,18 @@
     "restrictedError": "Esta conta não está disponível no momento.",
     "deviceBlockedTitle": "Dispositivo bloqueado",
     "deviceBlockedText": "Este dispositivo foi bloqueado pela equipe Karea após um banimento. Não é possível usar o aplicativo neste dispositivo."
+  },
+  "logout": {
+    "button": "Sair",
+    "title": "Sair da conta?",
+    "text": "Você não vai mais receber chamadas nem mensagens neste celular.",
+    "allDevices": "Sair de todos os aparelhos",
+    "allDevicesHint": "Seus outros celulares e computadores também vão sair da conta.",
+    "confirm": "Sair",
+    "cancel": "Cancelar",
+    "inProgress": "Saindo…",
+    "inCall": "Você está em uma chamada: desligue antes de sair.",
+    "failed": "Não foi possível sair. Verifique sua conexão e tente de novo."
   },
   "nav": {
     "label": "Navegação principal",

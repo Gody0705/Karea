@@ -134,7 +134,10 @@
     "noAccount": "¿Aún no tienes cuenta?",
     "createAccount": "Crear una cuenta",
     "loadingPage": "Cargando la página...",
-    "forgotPassword": "¿Olvidaste tu contraseña?"
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "signedOut": "Sesión cerrada. ¡Hasta pronto en Karea!",
+    "signedOutPartial": "La sesión se cerró en este teléfono, pero no en tus otros dispositivos (sin conexión). Vuelve a iniciar sesión e inténtalo de nuevo.",
+    "signedOutElsewhere": "La sesión de esta cuenta se cerró en este dispositivo. Vuelve a iniciar sesión para continuar."
   },
   "password": {
     "forgotTitle": "¿Olvidaste tu contraseña?",
@@ -437,6 +440,18 @@
     "restrictedError": "Esta cuenta no está disponible en este momento.",
     "deviceBlockedTitle": "Dispositivo bloqueado",
     "deviceBlockedText": "El equipo de Karea ha bloqueado este dispositivo tras una expulsión. No puedes usar la aplicación desde este dispositivo."
+  },
+  "logout": {
+    "button": "Cerrar sesión",
+    "title": "¿Cerrar sesión?",
+    "text": "Ya no recibirás llamadas ni mensajes en este teléfono.",
+    "allDevices": "Cerrar sesión en todos los dispositivos",
+    "allDevicesHint": "También se cerrará la sesión en tus otros teléfonos y computadoras.",
+    "confirm": "Cerrar sesión",
+    "cancel": "Cancelar",
+    "inProgress": "Cerrando sesión…",
+    "inCall": "Estás en una llamada: cuelga antes de cerrar sesión.",
+    "failed": "No se pudo cerrar la sesión. Revisa tu conexión y vuelve a intentarlo."
   },
   "nav": {
     "label": "Navegación principal",

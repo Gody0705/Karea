@@ -25,8 +25,20 @@ function LoginForm() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null)
 
   useEffect(() => {
-    if (searchParams.get('message') === 'check_email') {
+    const message = searchParams.get('message')
+    if (message === 'check_email') {
       setInfoMessage(t('login.checkEmail'))
+    }
+    // Après « Se déconnecter » (src/lib/auth/signOut.ts)
+    if (message === 'signed_out') {
+      setInfoMessage(t('login.signedOut'))
+    }
+    if (message === 'signed_out_partial') {
+      setErrorMessage(t('login.signedOutPartial'))
+    }
+    // Session fermée depuis un autre appareil (« Se déconnecter de tous les appareils »)
+    if (message === 'signed_out_elsewhere') {
+      setInfoMessage(t('login.signedOutElsewhere'))
     }
     if (searchParams.get('error') === 'auth_failed') {
       setErrorMessage(t('login.authFailed'))

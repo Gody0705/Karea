@@ -428,3 +428,27 @@ ajoute 3 fonctions sans réécrire de fonction existante ni changer de table. Ad
   elle voit « Vérifie ton profil ». Le bonus n'est pas touché (un bonus versé n'est jamais repris). Un homme qui a déjà une discussion
   avec elle peut encore lire son profil (règle existante, pour les messages) ; elle n'est plus dans la galerie.
 - Règle habituelle gardée : si elle change sa photo de profil après, elle perd la vérification (`reverify_on_avatar_change`).
+
+## Déconnexion
+
+État (`supabase/sql/deconnexion_tous_appareils.sql`, exécuté en production le 2026-12-26 : contrôle tout à true). Le SQL
+ajoute seulement `delete_all_my_push_subscriptions()` (retire tous les appareils de la personne connectée).
+
+- Bouton « Se déconnecter » (`SignOutButton`, `src/components/auth/SignOutButton.tsx`) : texte rouge discret tout en bas de la
+  page Profil (hommes et femmes, sous les liens légaux) et dans Réglages (à la place de l'ancien gros bouton rose). Il ouvre une
+  fenêtre de confirmation avec la case « Se déconnecter de tous les appareils ». Textes : espace `logout` des 7 dictionnaires
+  (ajouté à la liste des espaces de `src/app/(main)/layout.tsx`), messages `login.signedOut*` sur `/login?message=…`.
+- Ordre (`signOutAndGoOffline`, `src/lib/auth/signOut.ts`) : hors ligne, puis notifications (`forgetPushSubscription` : ligne de
+  ce téléphone retirée par `delete_push_subscription`, ou tous les appareils par `delete_all_my_push_subscriptions`, puis vrai
+  désabonnement du téléphone), puis fermeture de la session. Pendant la déconnexion, le battement de présence est en pause
+  (`isSigningOut`). Une étape qui échoue n'empêche jamais les suivantes : ce téléphone est toujours déconnecté.
+- `supabase.auth.signOut()` sans option ferme la session sur TOUS les appareils : toujours passer `scope` ('local' par défaut,
+  'global' seulement pour « tous les appareils »). Inscription guidée et compte bloqué : ce téléphone seulement.
+- « Tous les appareils » sans réseau : seul ce téléphone est déconnecté, message `login.signedOutPartial`.
+- Autres appareils : déconnectés à la prochaine page ouverte (le proxy vérifie la session avec `getUser`) ou au retour sur
+  l'appli (`MainAppShell` redemande la session, une fois par minute au plus ; événement SIGNED_OUT → `/login?message=signed_out_elsewhere`),
+  au plus tard quand leur clé de session expire (1 heure). Limite : un autre téléphone resté ouvert peut remettre « en ligne »
+  jusque-là.
+- Bloqué pendant un appel (`useCallOnScreen()` : appel qui sonne ou en cours) : bouton grisé et « Tu es en appel : raccroche avant
+  de te déconnecter. », aussi dans la fenêtre si un appel arrive pendant qu'elle est ouverte. Un appel sur un autre téléphone
+  n'est pas bloqué par « tous les appareils » : le serveur le termine proprement (G3).

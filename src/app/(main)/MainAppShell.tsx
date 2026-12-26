@@ -17,6 +17,7 @@ import { CallRatingPrompt } from '@/components/rating/CallRatingPrompt'
 import { PushBridge } from '@/components/push/PushBridge'
 import { WelcomeBonusPrompt } from '@/components/welcome/WelcomeBonusPrompt'
 import { CreatorCharterNotice } from '@/components/legal/CreatorCharterNotice'
+import { LOGIN_PATH_SIGNED_OUT_ELSEWHERE, isSigningOut } from '@/lib/auth/signOut'
 import {
   fetchOnboardingVerification,
   isOnboardingPostponed,
@@ -122,6 +123,8 @@ export function MainAppShell({
 
       // Battement de présence immédiat
       const pingPresence = async () => {
+        // Déconnexion en cours sur ce téléphone : ne pas se remettre « en ligne »
+        if (isSigningOut()) return
         try {
           await supabase
             .from('profiles')
@@ -162,7 +165,35 @@ export function MainAppShell({
     }
   }, [supabase, router])
 
-  // 1 bis. Ma photo de profil change : profil global à jour (écran d'appel…)
+  // 1 bis. Session fermée depuis un autre appareil (« Se déconnecter de tous les appareils ») ou expirée :
+  // retour à la connexion. Au retour sur l'appli (une fois par minute au plus), on demande au serveur si la
+  // session existe encore : si elle a été fermée, Supabase l'efface de ce téléphone (événement SIGNED_OUT).
+  // Une déconnexion lancée sur ce téléphone (isSigningOut) suit son propre chemin.
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== 'SIGNED_OUT' || isSigningOut()) return
+      void supabase.removeAllChannels()
+      router.replace(LOGIN_PATH_SIGNED_OUT_ELSEWHERE)
+    })
+
+    let lastCheckAt = Date.now()
+    const checkSessionOnReturn = () => {
+      if (document.visibilityState !== 'visible' || isSigningOut()) return
+      if (Date.now() - lastCheckAt < 60_000) return
+      lastCheckAt = Date.now()
+      void supabase.auth.getUser().catch(() => null)
+    }
+    document.addEventListener('visibilitychange', checkSessionOnReturn)
+
+    return () => {
+      subscription.unsubscribe()
+      document.removeEventListener('visibilitychange', checkSessionOnReturn)
+    }
+  }, [supabase, router])
+
+  // 1 ter. Ma photo de profil change : profil global à jour (écran d'appel…)
   useEffect(
     () =>
       subscribeAvatarChanges((userId, avatarUrl) => {

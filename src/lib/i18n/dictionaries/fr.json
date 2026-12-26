@@ -134,7 +134,10 @@
     "noAccount": "Pas encore de compte ?",
     "createAccount": "Créer un compte",
     "loadingPage": "Chargement de la page...",
-    "forgotPassword": "Mot de passe oublié ?"
+    "forgotPassword": "Mot de passe oublié ?",
+    "signedOut": "Déconnexion réussie. À bientôt sur Karea !",
+    "signedOutPartial": "Ce téléphone est déconnecté, mais vos autres appareils n’ont pas pu l’être (pas de réseau). Reconnectez-vous puis réessayez.",
+    "signedOutElsewhere": "Ce compte a été déconnecté de cet appareil. Reconnectez-vous pour continuer."
   },
   "password": {
     "forgotTitle": "Mot de passe oublié ?",
@@ -437,6 +440,18 @@
     "restrictedError": "Ce compte n’est pas disponible pour le moment.",
     "deviceBlockedTitle": "Appareil bloqué",
     "deviceBlockedText": "Cet appareil a été bloqué par l’équipe Karea suite à un bannissement. Tu ne peux pas utiliser l’application depuis cet appareil."
+  },
+  "logout": {
+    "button": "Se déconnecter",
+    "title": "Se déconnecter ?",
+    "text": "Tu ne recevras plus les appels ni les messages sur ce téléphone.",
+    "allDevices": "Se déconnecter de tous les appareils",
+    "allDevicesHint": "Tes autres téléphones et ordinateurs seront aussi déconnectés.",
+    "confirm": "Se déconnecter",
+    "cancel": "Annuler",
+    "inProgress": "Déconnexion…",
+    "inCall": "Tu es en appel : raccroche avant de te déconnecter.",
+    "failed": "La déconnexion n’a pas marché. Vérifie ta connexion et réessaie."
   },
   "nav": {
     "label": "Navigation principale",

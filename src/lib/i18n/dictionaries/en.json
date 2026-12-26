@@ -134,7 +134,10 @@
     "noAccount": "Don't have an account yet?",
     "createAccount": "Create an account",
     "loadingPage": "Loading page...",
-    "forgotPassword": "Forgot password?"
+    "forgotPassword": "Forgot password?",
+    "signedOut": "You’re logged out. See you soon on Karea!",
+    "signedOutPartial": "This phone is logged out, but your other devices couldn’t be (no network). Log in again, then try once more.",
+    "signedOutElsewhere": "This account was logged out on this device. Log in again to continue."
   },
   "password": {
     "forgotTitle": "Forgot your password?",
@@ -437,6 +440,18 @@
     "restrictedError": "This account is not available right now.",
     "deviceBlockedTitle": "Device blocked",
     "deviceBlockedText": "This device has been blocked by the Karea team following a ban. You can’t use the app from this device."
+  },
+  "logout": {
+    "button": "Log out",
+    "title": "Log out?",
+    "text": "You will no longer get calls or messages on this phone.",
+    "allDevices": "Log out of all devices",
+    "allDevicesHint": "Your other phones and computers will be logged out too.",
+    "confirm": "Log out",
+    "cancel": "Cancel",
+    "inProgress": "Logging out…",
+    "inCall": "You’re in a call: hang up before logging out.",
+    "failed": "Logging out didn’t work. Check your connection and try again."
   },
   "nav": {
     "label": "Main navigation",

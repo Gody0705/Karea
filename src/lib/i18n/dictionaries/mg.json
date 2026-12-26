@@ -134,7 +134,10 @@
     "noAccount": "Mbola tsy manana kaonty?",
     "createAccount": "Hamorona kaonty",
     "loadingPage": "Mampiditra ny pejy...",
-    "forgotPassword": "Adinonao ny tenimiafina?"
+    "forgotPassword": "Adinonao ny tenimiafina?",
+    "signedOut": "Nivoaka ianao. Mandra-pihaona eto amin’ny Karea!",
+    "signedOutPartial": "Nivoaka ity finday ity, saingy tsy nahavoaka ireo fitaovanao hafa (tsy misy tambajotra). Midira indray dia andramo indray.",
+    "signedOutElsewhere": "Navoaka tamin’ity fitaovana ity ity kaonty ity. Midira indray raha hanohy."
   },
   "password": {
     "forgotTitle": "Adinonao ny tenimiafinao?",
@@ -437,6 +440,18 @@
     "restrictedError": "Tsy azo ampiasaina amin’izao fotoana izao ity kaonty ity.",
     "deviceBlockedTitle": "Fitaovana voasakana",
     "deviceBlockedText": "Nosakanan’ny ekipan’i Karea ity fitaovana ity taorian’ny fandroahana. Tsy afaka mampiasa ny fampiharana amin’ity fitaovana ity ianao."
+  },
+  "logout": {
+    "button": "Hivoaka",
+    "title": "Hivoaka ve?",
+    "text": "Tsy handray antso na hafatra intsony ianao amin’ity finday ity.",
+    "allDevices": "Hivoaka amin’ny fitaovana rehetra",
+    "allDevicesHint": "Hivoaka koa ny kaontinao amin’ireo finday sy solosaina hafa.",
+    "confirm": "Hivoaka",
+    "cancel": "Aoka ihany",
+    "inProgress": "Mivoaka…",
+    "inCall": "Eo am-piantsoana ianao: tapaho aloha ny antso vao mivoaka.",
+    "failed": "Tsy nety ny fivoahana. Jereo ny fifandraisanao dia andramo indray."
   },
   "nav": {
     "label": "Menio fototra",

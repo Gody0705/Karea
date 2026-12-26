@@ -117,18 +117,61 @@ export async function enablePush(supabase: BrowserSupabase, lang: string): Promi
   return 'granted'
 }
 
-/** Déconnexion : cet appareil ne reçoit plus les notifications de ce compte (jamais bloquant). */
-export async function forgetPushSubscription(supabase: BrowserSupabase): Promise<void> {
+/** Attente limitée : la déconnexion ne reste jamais bloquée par le réseau. */
+function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T | 'timeout'> {
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), ms)),
+  ])
+}
+
+/**
+ * Déconnexion : plus aucune notification de ce compte sur cet appareil (jamais bloquant).
+ * 1. Le serveur oublie cet appareil, ou tous les appareils du compte avec `allDevices`
+ *    (delete_all_my_push_subscriptions, deconnexion_tous_appareils.sql).
+ * 2. Cet appareil se désabonne vraiment : même si le serveur n'a pas pu être joint, plus rien n'y arrive
+ *    (le service de notifications refuse l'ancienne adresse, que l'envoi retire ensuite de la base).
+ *    À la prochaine connexion, PushBridge réabonne l'appareil si les notifications sont autorisées.
+ * Renvoie false seulement si le serveur n'a pas pu retirer les appareils.
+ */
+export async function forgetPushSubscription(
+  supabase: BrowserSupabase,
+  { allDevices = false }: { allDevices?: boolean } = {}
+): Promise<boolean> {
+  let subscription: PushSubscription | null = null
   try {
-    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return
-    const registration = await navigator.serviceWorker.getRegistration('/')
-    const subscription = await registration?.pushManager?.getSubscription()
-    if (!subscription) return
-    await Promise.race([
-      supabase.rpc('delete_push_subscription', { p_endpoint: subscription.endpoint }),
-      new Promise((resolve) => setTimeout(resolve, 3000)),
-    ])
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      const registration = await withTimeout(navigator.serviceWorker.getRegistration('/'), 2000)
+      if (registration && registration !== 'timeout') {
+        subscription = (await registration.pushManager?.getSubscription()) ?? null
+      }
+    }
   } catch {
-    // Ne jamais bloquer la déconnexion
+    // Navigateur sans notifications : rien à désabonner ici
   }
+
+  let serverDone = true
+  try {
+    if (allDevices) {
+      const result = await withTimeout(supabase.rpc('delete_all_my_push_subscriptions'), 3000)
+      serverDone = result !== 'timeout' && !result.error
+    } else if (subscription) {
+      const result = await withTimeout(
+        supabase.rpc('delete_push_subscription', { p_endpoint: subscription.endpoint }),
+        3000
+      )
+      serverDone = result !== 'timeout' && !result.error
+    }
+  } catch {
+    serverDone = false
+  }
+
+  if (subscription) {
+    try {
+      await withTimeout(subscription.unsubscribe(), 3000)
+    } catch {
+      // Ne jamais bloquer la déconnexion
+    }
+  }
+  return serverDone
 }

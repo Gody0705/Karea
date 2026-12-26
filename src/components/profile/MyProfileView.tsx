@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { BottomNav } from '@/components/navigation/BottomNav'
+import { SignOutButton } from '@/components/auth/SignOutButton'
 import { CountryFlag } from '@/components/gallery/CountryFlag'
 import { WomanProfileHome } from '@/components/profile/WomanProfileHome'
 import { useI18n } from '@/components/i18n/I18nProvider'
@@ -474,6 +475,9 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
           ))}
         </ul>
       </nav>
+
+      {/* Se déconnecter : texte rouge discret, tout en bas (fenêtre de confirmation) */}
+      <SignOutButton className="mt-2 px-4 pb-4" />
 
       {/* Message passager : en bas, au-dessus de la barre */}
       {toastMessage && (

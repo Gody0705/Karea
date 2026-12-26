@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { signOutAndGoOffline } from '@/lib/auth/signOut'
+import { SignOutButton } from '@/components/auth/SignOutButton'
 import { BottomNav } from '@/components/navigation/BottomNav'
 import { useTheme } from '@/contexts/ThemeContext'
 import {
@@ -21,11 +21,9 @@ import {
   AlertTriangle,
   FileCode,
   Shield,
-  LogOut,
   ChevronRight,
   Sparkles,
   Check,
-  Loader2,
   Info,
   X,
 } from 'lucide-react'
@@ -44,7 +42,6 @@ export default function SettingsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const { verification } = useMyVerification(profile?.gender === 'female')
   const verificationStatus = verification?.status ?? 'not_submitted'
-  const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
 
@@ -90,18 +87,6 @@ export default function SettingsPage() {
     setTimeout(() => {
       setToastMessage((current) => (current === message ? null : current))
     }, 3500)
-  }
-
-  const handleSignOut = async () => {
-    try {
-      setIsLoggingOut(true)
-      await signOutAndGoOffline(supabase)
-      router.push('/login')
-      router.refresh()
-    } catch {
-      setIsLoggingOut(false)
-      showToast('Erreur lors de la déconnexion')
-    }
   }
 
   if (isLoading) {
@@ -543,28 +528,9 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        {/* SECTION D — SESSION */}
+        {/* SECTION D — SESSION : même « Se déconnecter » que la page Profil (fenêtre de confirmation) */}
         <section className="space-y-2 pt-2">
-          <div className="bg-[var(--app-surface)] rounded-3xl border border-rose-500/20 shadow-sm overflow-hidden p-2 transition-colors duration-200">
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={isLoggingOut}
-              className="w-full py-3.5 px-4 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 active:scale-[0.99] text-rose-500 text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
-            >
-              {isLoggingOut ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin text-rose-500" />
-                  <span>Déconnexion en cours...</span>
-                </>
-              ) : (
-                <>
-                  <LogOut className="w-4 h-4 text-rose-500" />
-                  <span>Se déconnecter</span>
-                </>
-              )}
-            </button>
-          </div>
+          <SignOutButton />
 
           <p className="text-center text-[10px] text-[var(--app-text-muted)] pt-1 font-medium">
             Karea App • Version 1.0.4

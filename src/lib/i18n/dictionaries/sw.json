@@ -134,7 +134,10 @@
     "noAccount": "Bado huna akaunti?",
     "createAccount": "Fungua akaunti",
     "loadingPage": "Inapakia ukurasa...",
-    "forgotPassword": "Umesahau nenosiri?"
+    "forgotPassword": "Umesahau nenosiri?",
+    "signedOut": "Umetoka. Tuonane hivi karibuni kwenye Karea!",
+    "signedOutPartial": "Kifaa hiki kimetoka, lakini vifaa vyako vingine havikuweza kutoka (hakuna mtandao). Ingia tena kisha ujaribu tena.",
+    "signedOutElsewhere": "Akaunti hii imetolewa kwenye kifaa hiki. Ingia tena ili kuendelea."
   },
   "password": {
     "forgotTitle": "Umesahau nenosiri?",
@@ -437,6 +440,18 @@
     "restrictedError": "Akaunti hii haipatikani kwa sasa.",
     "deviceBlockedTitle": "Kifaa kimezuiwa",
     "deviceBlockedText": "Kifaa hiki kimezuiwa na timu ya Karea baada ya akaunti kufungiwa. Huwezi kutumia programu kwenye kifaa hiki."
+  },
+  "logout": {
+    "button": "Toka",
+    "title": "Ungependa kutoka?",
+    "text": "Hutapokea tena simu wala ujumbe kwenye kifaa hiki.",
+    "allDevices": "Toka kwenye vifaa vyote",
+    "allDevicesHint": "Simu na kompyuta zako nyingine pia zitatoka kwenye akaunti.",
+    "confirm": "Toka",
+    "cancel": "Ghairi",
+    "inProgress": "Inatoka…",
+    "inCall": "Uko kwenye simu: kata simu kabla ya kutoka.",
+    "failed": "Imeshindikana kutoka. Angalia muunganisho wako kisha ujaribu tena."
   },
   "nav": {
     "label": "Menyu kuu",
