@@ -663,6 +663,37 @@ export interface Database {
         }
         Relationships: []
       }
+      // ---- Bonus de bienvenue : lu seulement par le serveur (clé service_role) ; écrit uniquement par les fonctions SQL ----
+      welcome_bonuses: {
+        Row: {
+          user_id: string
+          status: 'pending' | 'granted' | 'blocked' | 'refused' | 'not_eligible'
+          reason: 'same_device' | 'same_face' | 'verified_before_launch' | null
+          tokens: number | null
+          usd_value: number | null
+          rate_usd: number | null
+          duplicate_of: string | null
+          face_confidence: number | null
+          face_threshold: number | null
+          face_indexed: boolean
+          check_attempts: number
+          last_check_at: string | null
+          last_error: string | null
+          created_at: string
+          updated_at: string
+          granted_at: string | null
+          decided_at: string | null
+          decided_by: string | null
+          seen_at: string | null
+        }
+        Insert: {
+          [_ in never]: never
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { AlertTriangle, Info, Loader2, RefreshCw } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { adminErrorMessage, formatDateTime, formatNumber, formatUsd } from '@/lib/admin/format'
+import { parseWelcomeBonusReview, type WelcomeBonusReview } from '@/lib/welcomeBonusReview'
 import type { AdminWelcomeBonus, AdminWelcomeBonusStatus, AdminWelcomeBonuses as AdminWelcomeBonusesData } from '@/types/database'
 import { BTN_DANGER, BTN_GHOST, BTN_PRIMARY, Badge, CARD, ConfirmDialog, ErrorBox, Toast, UserAvatar } from './ui'
 
@@ -36,13 +37,24 @@ const percentFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 
 /** Bonus en attente d'une femme sans selfie validé (vérifiée à la main) : jamais versé tout seul */
 const isMissingSelfie = (b: Pick<AdminWelcomeBonus, 'status' | 'last_error'>) => b.status === 'pending' && b.last_error === 'selfie_missing'
 
+/** Face++ a trouvé des visages d'autres comptes sans donner de seuil : jamais versé tout seul, l'admin décide */
+const pendingReview = (b: Pick<AdminWelcomeBonus, 'status' | 'last_error'>): WelcomeBonusReview | null =>
+  b.status === 'pending' ? parseWelcomeBonusReview(b.last_error) : null
+
+const resemblance = (review: WelcomeBonusReview) =>
+  review.confidence === null ? 'inconnue' : `${percentFormat.format(review.confidence)} %`
+
 /** Contrôle du visage, en clair */
 function faceCheckLabel(b: AdminWelcomeBonus): string {
   if (isMissingSelfie(b)) return 'Contrôle du visage impossible : décision à prendre par un admin'
   if (b.status === 'pending' && b.check_attempts === 0) return 'Contrôle pas encore fait (à sa prochaine ouverture de l’appli)'
   const parts: string[] = []
-  if (b.face_confidence !== null && b.face_threshold !== null) {
-    parts.push(`Plus forte ressemblance ${percentFormat.format(Number(b.face_confidence))} (seuil ${percentFormat.format(Number(b.face_threshold))})`)
+  // Aussi après la décision de l'admin (le code reste dans last_error)
+  const review = parseWelcomeBonusReview(b.last_error)
+  if (review) {
+    parts.push(`Plus forte ressemblance ${resemblance(review)}, sans seuil de Face++`)
+  } else if (b.face_confidence !== null && b.face_threshold !== null) {
+    parts.push(`Plus forte ressemblance ${percentFormat.format(Number(b.face_confidence))} % (seuil ${percentFormat.format(Number(b.face_threshold))} %)`)
   } else if (b.face_indexed) {
     parts.push('Aucun visage semblable')
   }
@@ -106,6 +118,8 @@ export function AdminWelcomeBonuses() {
   const items = data?.items ?? []
   const tokensNow = data?.tokens_now ?? null
   const remaining = data?.remaining ?? null
+  const reviewCount = items.filter((b) => pendingReview(b) !== null).length
+  const decisionReview = decision ? pendingReview(decision.bonus) : null
 
   const filterButton = (value: StatusFilter, label: React.ReactNode, testId: string) => (
     <button
@@ -131,8 +145,8 @@ export function AdminWelcomeBonuses() {
           <h2 className="text-sm font-bold">Bonus de bienvenue</h2>
           <p className="text-[11px] text-white/45">
             Une place est réservée à la validation du visage d’une nouvelle femme. Le serveur cherche ensuite son visage dans la liste privée de Face++ : même visage
-            ou même appareil qu’un compte qui a déjà le bonus = bloqué. Sinon les crédits sont ajoutés à ses gains (retirables à partir du minimum de retrait). Les
-            femmes ne voient jamais de dollars.
+            ou même appareil qu’un compte qui a déjà le bonus = bloqué. Visage proche sans seuil de Face++ = « à revoir par l’admin », rien n’est versé tout seul.
+            Sinon les crédits sont ajoutés à ses gains (retirables à partir du minimum de retrait). Les femmes ne voient jamais de dollars.
           </p>
         </div>
         <button type="button" className={BTN_GHOST} onClick={refresh} disabled={isLoading} aria-label="Actualiser les bonus de bienvenue">
@@ -191,6 +205,14 @@ export function AdminWelcomeBonuses() {
         </p>
       )}
 
+      {reviewCount > 0 && (
+        <p className="mt-3 flex items-start gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/[0.08] px-3 py-2 text-xs font-semibold text-amber-100" data-testid="welcome-review-notice">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          {formatNumber(reviewCount)} bonus à revoir par l’admin : Face++ a trouvé un visage proche sans donner de seuil. Rien n’est versé tout seul ; comparez les
+          comptes, puis « Verser » ou « Refuser ».
+        </p>
+      )}
+
       {!data && isLoading ? (
         <div className="flex justify-center py-10">
           <Loader2 className="h-6 w-6 animate-spin text-white/40" />
@@ -215,7 +237,8 @@ export function AdminWelcomeBonuses() {
             <tbody className="divide-y divide-white/[0.05]">
               {items.map((b) => {
                 const missingSelfie = isMissingSelfie(b)
-                const lastError = b.last_error && !missingSelfie ? (KNOWN_ERRORS[b.last_error] ?? b.last_error) : null
+                const review = pendingReview(b)
+                const lastError = b.last_error && !missingSelfie && !parseWelcomeBonusReview(b.last_error) ? (KNOWN_ERRORS[b.last_error] ?? b.last_error) : null
                 return (
                   <tr key={b.user_id} data-testid="welcome-row" data-status={b.status} data-user={b.user_id}>
                     <td className="whitespace-nowrap py-2 pe-3 align-top text-white/60">
@@ -244,6 +267,26 @@ export function AdminWelcomeBonuses() {
                             Pas de selfie
                           </Badge>
                           <span className="block text-[10px] leading-snug text-amber-200/90">La liste privée Face++ ne peut pas être vérifiée.</span>
+                        </span>
+                      )}
+                      {review && (
+                        <span className="mb-1 block space-y-1" data-testid="welcome-review">
+                          <Badge tone="amber">
+                            <AlertTriangle className="h-3 w-3" />
+                            À revoir par l’admin
+                          </Badge>
+                          <span className="block text-[10px] leading-snug text-amber-200/90">
+                            Face++ a trouvé {review.faces === null ? 'un visage proche' : `${formatNumber(review.faces)} visage(s) d’autres comptes`} sans donner de seuil : rien
+                            n’est versé tout seul.
+                            {review.matchUserId && (
+                              <>
+                                {' '}
+                                <Link href={`/admin/users/${review.matchUserId}`} className="font-semibold text-amber-100 underline" data-testid="welcome-review-match">
+                                  Voir le compte le plus ressemblant
+                                </Link>
+                              </>
+                            )}
+                          </span>
                         </span>
                       )}
                       <span className="block leading-snug">{faceCheckLabel(b)}</span>
@@ -308,6 +351,12 @@ export function AdminWelcomeBonuses() {
                 {isMissingSelfie(decision.bonus) && (
                   <span className="mt-2 block rounded-xl border border-amber-500/30 bg-amber-500/10 p-2 text-amber-200" data-testid="welcome-grant-no-selfie">
                     Pas de selfie : la liste privée Face++ n’a pas pu être vérifiée. Seul l’appareil a été contrôlé ; le numéro Mobile Money le sera au moment du retrait.
+                  </span>
+                )}
+                {decisionReview && (
+                  <span className="mt-2 block rounded-xl border border-amber-500/30 bg-amber-500/10 p-2 text-amber-200" data-testid="welcome-grant-review">
+                    À revoir : Face++ a trouvé un visage proche ({resemblance(decisionReview)}) sans donner de seuil. Vérifiez que ce sont bien deux personnes
+                    différentes avant de verser.
                   </span>
                 )}
               </>

@@ -247,6 +247,12 @@ un compte admin, puis ouverture à tous les hommes : version à ré-exécuter, q
   « 1e-5 », plus strict que la vérification car comparé à toute la liste). Visage d'un AUTRE compte au-dessus du seuil :
   bloqué, visage non ajouté. Sinon face/setuserid (compte Karea) puis faceset/create (force_merge=1, crée la liste au
   premier visage), et seulement ensuite `welcome_bonus_finish_check` verse. Panne : reste en attente (`last_error`).
+  Réponse de Search sans seuil (2026-12-28, l'ancienne erreur « search : seuil absent » bloquait tout) : pas une panne.
+  Seuil « 1e-5 » absent : le plus strict des autres seuils de la même réponse. Liste vide ou aucun visage d'un autre
+  compte : aucun doublon, on verse. Visages d'autres comptes et AUCUN seuil : « à revoir par l'admin », rien n'est versé
+  ni ajouté, plus de contrôle automatique ; gardé sans SQL dans `last_error` (`admin_review:no_threshold;confidence=…;
+  match=…;faces=…`, `src/lib/welcomeBonusReview.ts`) ; Admin › Finances montre la plus forte ressemblance en %, l'admin
+  décide avec « Verser » ou « Refuser ».
   Un bonus versé à la main par un admin n'ajoute pas le visage à la liste. Le `face_token` n'est pas gardé chez Karea :
   le visage reste chez Face++ après la suppression du compte (écrit dans la politique de confidentialité).
 - Fenêtre `WelcomeBonusPrompt` (dans `MainAppShell`) : lit `get_my_welcome_bonus` ; en attente, appelle la route, à

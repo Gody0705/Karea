@@ -163,7 +163,10 @@ export interface FaceListMatch {
 
 export interface FaceListSearch {
   matches: FaceListMatch[]
-  /** Seuil de Face++ pour CETTE recherche (FACEPP_SEARCH_THRESHOLD_LEVEL) ; null si la liste est vide */
+  /**
+   * Seuil de Face++ pour CETTE recherche : FACEPP_SEARCH_THRESHOLD_LEVEL, sinon le plus strict des autres seuils de la
+   * même réponse. null si la liste est vide ou si Face++ n'en donne aucun (welcomeBonus.ts décide alors).
+   */
   threshold: number | null
 }
 
@@ -178,6 +181,17 @@ export interface FaceList {
 }
 
 const EMPTY_LIST_CODES = new Set(['INVALID_OUTER_ID', 'EMPTY_FACESET'])
+
+/** Seuil 1e-5 si Face++ le donne ; sinon le plus strict (le plus haut) des autres seuils donnés ; sinon null. */
+function searchThreshold(thresholds: unknown): number | null {
+  if (!isRecord(thresholds)) return null
+  const preferred = percent(thresholds[FACEPP_SEARCH_THRESHOLD_LEVEL])
+  if (preferred) return preferred
+  const others = Object.values(thresholds)
+    .map(percent)
+    .filter((value): value is number => value !== null && value > 0)
+  return others.length > 0 ? Math.max(...others) : null
+}
 
 /** Liste privée Face++ pour UNE analyse (même temps maximal et mêmes nouveaux essais que la vérification). */
 export function createFaceppFaceList(options: FaceppOptions & { outerId: string }): FaceList {
@@ -202,17 +216,16 @@ export function createFaceppFaceList(options: FaceppOptions & { outerId: string 
         if (err instanceof FaceppError && err.code && EMPTY_LIST_CODES.has(err.code)) return { matches: [], threshold: null }
         throw err
       }
-      if (!Array.isArray(body.results)) throw new FaceppError('search : réponse inattendue')
+      // Pas de résultats (liste vide ou aucun visage proche) : aucun visage semblable
+      const results: unknown[] = Array.isArray(body.results) ? body.results : []
       const matches: FaceListMatch[] = []
-      for (const result of body.results) {
+      for (const result of results) {
         const confidence = isRecord(result) ? percent(result.confidence) : null
         if (!isRecord(result) || confidence === null) continue
         matches.push({ userId: typeof result.user_id === 'string' && result.user_id ? result.user_id : null, confidence })
       }
-      const threshold = isRecord(body.thresholds) ? percent(body.thresholds[FACEPP_SEARCH_THRESHOLD_LEVEL]) : null
-      // Seuil absent ou nul : impossible de décider, rien n'est versé (nouvel essai plus tard)
-      if (!threshold) throw new FaceppError('search : seuil absent')
-      return { matches, threshold }
+      // Seuil absent : null, pas une erreur. Des visages trouvés sans seuil ne sont jamais versés tout seuls (welcomeBonus.ts).
+      return { matches, threshold: searchThreshold(body.thresholds) }
     },
 
     async add(faceToken: string, userId: string) {
