@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { GalleryProfileCard } from '@/components/gallery/GalleryProfileCard'
 import { InfiniteGalleryGrid } from '@/components/gallery/InfiniteGalleryGrid'
+import { PinnedGalleryHeader } from '@/components/gallery/PinnedGalleryHeader'
 import { CountryFilterSheet } from '@/components/gallery/CountryFilterSheet'
 import { CountryFlag } from '@/components/gallery/CountryFlag'
 import { VideoCallRoom } from '@/components/video/VideoCallRoom'
@@ -752,8 +753,9 @@ export default function DiscoverGalleryPage() {
         </div>
       )}
 
-      {/* En-tête : « Populaire » et « Suivis » en gros (actif en noir, l'autre en gris clair), globe fin à droite */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[var(--app-surface)] px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      {/* En-tête : « Populaire » et « Suivis » en gros (actif en noir, l'autre en gris clair), globe fin à droite ;
+          toujours visible pendant qu'on défile (fixé en haut, voir PinnedGalleryHeader) */}
+      <PinnedGalleryHeader>
         <div role="tablist" aria-label={t('nav.gallery')} className="flex items-center gap-6">
           {tabs.map(({ id, label }) => {
             const selected = activeSubTab === id
@@ -792,7 +794,7 @@ export default function DiscoverGalleryPage() {
             </span>
           )}
         </button>
-      </header>
+      </PinnedGalleryHeader>
 
       {/* Rappel de vérification (femmes non vérifiées uniquement) */}
       {needsVerification(myProfile) && <VerificationBanner className="mx-3 mb-2" />}

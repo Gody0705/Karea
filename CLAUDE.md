@@ -504,3 +504,8 @@ et deux fonctions, sans réécrire de fonction existante.
   demande (texte) ; limite connue : Supabase en renvoie 1 000 au plus.
 - Tout en haut de la page (moins de 80 px), l'ordre suit la présence en direct ; dès qu'on défile, les tours sont figés (les
   pastilles « En ligne » / « Occupé » restent à jour) et un nouveau profil apparaît au tour suivant.
+- Bandeau « Populaire / Suivis » et globe des pays toujours visibles pendant qu'on défile (`PinnedGalleryHeader`) : fixé en
+  haut de l'écran, `max-w-md` centré, fond plein (sans flou), avec un espace vide de même hauteur (mesurée) dans la page.
+  `sticky` ne marche pas dans l'appli : `html` et `body` ont tous les deux `overflow-x: hidden` (`globals.css`), donc `body`
+  devient une zone de défilement qui ne défile jamais. Les en-têtes `sticky` des autres pages (Messages, Réglages, Retrait,
+  Recharge…) ne collent donc pas non plus ; les corriger tous (`overflow-x: clip` sur `body`) serait une tâche à part.
