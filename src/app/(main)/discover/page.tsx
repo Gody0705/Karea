@@ -209,17 +209,16 @@ export default function DiscoverGalleryPage() {
           })
           .eq('id', user.id)
 
-        // Charger les profils suivis (onglet « Suivis » : seuls les hommes peuvent suivre)
-        if (profile.gender === 'male') {
-          const { data: followsData } = await supabase
-            .from('follows')
-            .select('following_id')
-            .eq('follower_id', user.id)
+        // Charger les profils suivis (onglet « Suivis ») : un homme suit des femmes vérifiées, une femme suit des
+        // hommes (règle de la base : suivre_hommes_femmes_verifiees.sql puis suivre_femmes_hommes.sql)
+        const { data: followsData } = await supabase
+          .from('follows')
+          .select('following_id')
+          .eq('follower_id', user.id)
 
-          if (isMounted && followsData) {
-            const ids = new Set<string>(followsData.map((f: { following_id: string }) => f.following_id))
-            setFollowedUserIds(ids)
-          }
+        if (isMounted && followsData) {
+          const ids = new Set<string>(followsData.map((f: { following_id: string }) => f.following_id))
+          setFollowedUserIds(ids)
         }
 
         // Déterminer le genre opposé
@@ -675,8 +674,8 @@ export default function DiscoverGalleryPage() {
   const closeCountrySheet = useCallback(() => setIsCountrySheetOpen(false), [])
 
   const isMan = myProfile?.gender === 'male' // Les hommes peuvent appeler, les femmes écrivent
-  // Seul un homme peut suivre (règle de la base) : les femmes n'ont que l'onglet « Populaire »
-  const activeSubTab: GallerySubTab = isMan ? chosenSubTab : 'popular'
+  // « Populaire » et « Suivis » pour tout le monde : un homme voit les femmes qu'il suit, une femme les hommes qu'elle suit
+  const activeSubTab: GallerySubTab = chosenSubTab
 
   const inSelectedCountry = (p: Profile) => !countryFilter || toCountryCode(p.country) === countryFilter
   const tabProfiles = activeSubTab === 'following' ? sortedProfiles.filter((p) => followedUserIds.has(p.id)) : sortedProfiles
@@ -697,12 +696,10 @@ export default function DiscoverGalleryPage() {
     )
   }
 
-  const tabs: { id: GallerySubTab; label: MessageKey }[] = isMan
-    ? [
-        { id: 'popular', label: 'gallery.popular' },
-        { id: 'following', label: 'gallery.following' },
-      ]
-    : [{ id: 'popular', label: 'gallery.popular' }]
+  const tabs: { id: GallerySubTab; label: MessageKey }[] = [
+    { id: 'popular', label: 'gallery.popular' },
+    { id: 'following', label: 'gallery.following' },
+  ]
 
   return (
     <main
@@ -833,11 +830,13 @@ export default function DiscoverGalleryPage() {
               {countryFilter && tabProfiles.length > 0
                 ? t('gallery.emptyCountry')
                 : activeSubTab === 'following'
-                  ? t('gallery.emptyFollowing')
+                  ? t(isMan ? 'gallery.emptyFollowing' : 'gallery.emptyFollowingWoman')
                   : t('gallery.emptyPopular')}
             </p>
             {activeSubTab === 'following' && tabProfiles.length === 0 && (
-              <p className="mt-2 max-w-xs text-base text-[var(--app-text-muted)]">{t('gallery.emptyFollowingHint')}</p>
+              <p className="mt-2 max-w-xs text-base text-[var(--app-text-muted)]" data-testid="gallery-empty-following-hint">
+                {t(isMan ? 'gallery.emptyFollowingHint' : 'gallery.emptyFollowingHintWoman')}
+              </p>
             )}
             {countryFilter && (
               <button

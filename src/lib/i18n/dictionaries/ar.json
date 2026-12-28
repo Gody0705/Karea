@@ -337,6 +337,8 @@
     "emptyPopular": "لا يوجد أحد بعد",
     "emptyFollowing": "أنت لا تتابع أحدًا",
     "emptyFollowingHint": "افتح ملفها الشخصي والمس «متابعة».",
+    "emptyFollowingWoman": "أنتِ لا تتابعين أحدًا",
+    "emptyFollowingHintWoman": "افتحي ملفه الشخصي والمسي «متابعة».",
     "emptyCountry": "لا يوجد أحد من هذا البلد بعد",
     "partnerCallsOff": "{{name}} لا تقبل مكالمات الفيديو حاليًا.",
     "kareaPick": "اختيار Karea"
@@ -353,7 +355,9 @@
     "nextPhoto": "الصورة التالية",
     "follow": "متابعة",
     "following": "تتابعها",
+    "followingHim": "تتابعينه",
     "followFailed": "غير ممكن الآن. حاول مرة أخرى.",
+    "followFailedWoman": "غير ممكن الآن. حاولي مرة أخرى.",
     "selfPreview": "هكذا يرى الأعضاء الآخرون ملفك الشخصي.",
     "videoCall": "مكالمة فيديو",
     "pricePerMinute": "{{price}} توكن / دقيقة",

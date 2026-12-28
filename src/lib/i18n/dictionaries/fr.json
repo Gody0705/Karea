@@ -337,6 +337,8 @@
     "emptyPopular": "Personne pour l’instant",
     "emptyFollowing": "Vous ne suivez personne",
     "emptyFollowingHint": "Ouvrez son profil et touchez « Suivre ».",
+    "emptyFollowingWoman": "Vous ne suivez personne",
+    "emptyFollowingHintWoman": "Ouvrez son profil et touchez « Suivre ».",
     "emptyCountry": "Personne dans ce pays pour l’instant",
     "partnerCallsOff": "{{name}} n’accepte pas les appels vidéo pour l’instant.",
     "kareaPick": "Choisie par Karea"
@@ -353,7 +355,9 @@
     "nextPhoto": "Photo suivante",
     "follow": "Suivre",
     "following": "Suivie",
+    "followingHim": "Suivi",
     "followFailed": "Impossible pour le moment. Réessayez.",
+    "followFailedWoman": "Impossible pour le moment. Réessayez.",
     "selfPreview": "Voici ton profil tel que les autres membres le voient.",
     "videoCall": "Appel vidéo",
     "pricePerMinute": "{{price}} tokens / min",

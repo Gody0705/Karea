@@ -337,6 +337,8 @@
     "emptyPopular": "Todavía no hay nadie",
     "emptyFollowing": "No sigues a nadie",
     "emptyFollowingHint": "Abre su perfil y toca «Seguir».",
+    "emptyFollowingWoman": "No sigues a nadie",
+    "emptyFollowingHintWoman": "Abre su perfil y toca «Seguir».",
     "emptyCountry": "Todavía no hay nadie de este país",
     "partnerCallsOff": "{{name}} no acepta videollamadas por ahora.",
     "kareaPick": "Elegida por Karea"
@@ -353,7 +355,9 @@
     "nextPhoto": "Foto siguiente",
     "follow": "Seguir",
     "following": "Siguiendo",
+    "followingHim": "Siguiendo",
     "followFailed": "No es posible ahora. Inténtalo de nuevo.",
+    "followFailedWoman": "No es posible ahora. Inténtalo de nuevo.",
     "selfPreview": "Así ven tu perfil los demás miembros.",
     "videoCall": "Videollamada",
     "pricePerMinute": "{{price}} tokens / min",

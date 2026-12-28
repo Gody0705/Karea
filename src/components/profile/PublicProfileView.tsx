@@ -204,7 +204,7 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
     []
   )
 
-  // Suivre / ne plus suivre. La base n'accepte que : un homme qui suit une femme vérifiée.
+  // Suivre / ne plus suivre. La base n'accepte que : un homme qui suit une femme vérifiée, ou une femme qui suit un homme.
   const toggleFollow = async () => {
     if (!me || !profile || isFollowBusy) return
     const next = !isFollowed
@@ -267,8 +267,9 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
   const isPending = needsVerification(profile)
   const canInteract = !isSelf && !!me && me.gender !== profile.gender
   const canCall = canInteract && me?.gender === 'male' && isFemale
-  // Suivre : seulement un homme, seulement une femme vérifiée (même règle que la base)
-  const canFollow = canCall && isVerified
+  // Suivre (même règle que la base, suivre_femmes_hommes.sql) : un homme suit une femme vérifiée, une femme suit un homme
+  const viewerIsWoman = me?.gender === 'female'
+  const canFollow = (canCall && isVerified) || (canInteract && viewerIsWoman && profile.gender === 'male')
   const interests = getProfileInterests(profile)
   const status = isProfileOccupied(profile, onlineIds)
     ? STATUS.busy
@@ -322,7 +323,8 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
               data-testid="profile-follow"
             >
               <Heart aria-hidden="true" className="h-5 w-5" fill={isFollowed ? 'currentColor' : 'none'} strokeWidth={2} />
-              {isFollowed ? t('profileView.following') : t('profileView.follow')}
+              {/* « Suivie » (une femme) ou « Suivi » (un homme) */}
+              {isFollowed ? t(isFemale ? 'profileView.following' : 'profileView.followingHim') : t('profileView.follow')}
             </button>
             {followFailed && (
               <p
@@ -330,7 +332,7 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
                 className="absolute top-[4.75rem] right-4 z-20 max-w-[16rem] rounded-xl bg-black/75 px-3 py-2 text-sm text-white"
                 data-testid="profile-follow-error"
               >
-                {t('profileView.followFailed')}
+                {t(viewerIsWoman ? 'profileView.followFailedWoman' : 'profileView.followFailed')}
               </p>
             )}
           </>

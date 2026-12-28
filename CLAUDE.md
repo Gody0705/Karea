@@ -557,3 +557,15 @@ et deux fonctions, sans réécrire de fonction existante.
   `sticky` ne marche pas dans l'appli : `html` et `body` ont tous les deux `overflow-x: hidden` (`globals.css`), donc `body`
   devient une zone de défilement qui ne défile jamais. Les en-têtes `sticky` des autres pages (Messages, Réglages, Retrait,
   Recharge…) ne collent donc pas non plus ; les corriger tous (`overflow-x: clip` sur `body`) serait une tâche à part.
+
+## Suivre (onglet « Suivis »)
+
+État (`supabase/sql/suivre_hommes_femmes_verifiees.sql` le 2026-12-19, puis `supabase/sql/suivre_femmes_hommes.sql`, exécuté en
+production le 2026-12-28 : contrôle tout à true). Table `follows` ; règle RLS restrictive « Suivre : un homme suit une femme
+vérifiée » (nom gardé), qui appelle `can_follow_profile` (KAREA-SUIVRE-V2) : un homme suit une femme vérifiée, une femme suit un
+homme ; jamais deux personnes du même sexe. Le second SQL ne remplace la fonction que si elle est celle du 2026-12-19 (md5).
+
+- Galerie : onglets « Populaire » et « Suivis » pour les hommes ET les femmes (une femme y voit les hommes qu'elle suit), avec le
+  bandeau collé, le globe des pays et la galerie sans fin. Onglet vide : `gallery.emptyFollowing*` (textes `…Woman` pour une femme).
+- Profil public (`PublicProfileView`) : bouton « Suivre » pour un homme sur une femme vérifiée (« Suivie ») et pour une femme sur un
+  homme (« Suivi », `profileView.followingHim`). Toujours sur le profil, jamais sur les cartes de la Galerie.

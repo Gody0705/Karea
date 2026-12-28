@@ -337,6 +337,8 @@
     "emptyPopular": "Bado hakuna mtu",
     "emptyFollowing": "Humfuati mtu yeyote",
     "emptyFollowingHint": "Fungua wasifu wake kisha gusa “Fuata”.",
+    "emptyFollowingWoman": "Humfuati mtu yeyote",
+    "emptyFollowingHintWoman": "Fungua wasifu wake kisha gusa “Fuata”.",
     "emptyCountry": "Bado hakuna mtu kutoka nchi hii",
     "partnerCallsOff": "{{name}} hapokei simu za video kwa sasa.",
     "kareaPick": "Chaguo la Karea"
@@ -353,7 +355,9 @@
     "nextPhoto": "Picha inayofuata",
     "follow": "Fuata",
     "following": "Unafuata",
+    "followingHim": "Unafuata",
     "followFailed": "Haiwezekani kwa sasa. Jaribu tena.",
+    "followFailedWoman": "Haiwezekani kwa sasa. Jaribu tena.",
     "selfPreview": "Hivi ndivyo wanachama wengine wanavyoona wasifu wako.",
     "videoCall": "Simu ya video",
     "pricePerMinute": "Tokeni {{price}} / dakika",

@@ -337,6 +337,8 @@
     "emptyPopular": "No one here yet",
     "emptyFollowing": "You’re not following anyone",
     "emptyFollowingHint": "Open her profile and tap “Follow”.",
+    "emptyFollowingWoman": "You’re not following anyone",
+    "emptyFollowingHintWoman": "Open his profile and tap “Follow”.",
     "emptyCountry": "No one from this country yet",
     "partnerCallsOff": "{{name}} is not accepting video calls right now.",
     "kareaPick": "Karea’s pick"
@@ -353,7 +355,9 @@
     "nextPhoto": "Next photo",
     "follow": "Follow",
     "following": "Following",
+    "followingHim": "Following",
     "followFailed": "Not possible right now. Please try again.",
+    "followFailedWoman": "Not possible right now. Please try again.",
     "selfPreview": "This is your profile as other members see it.",
     "videoCall": "Video call",
     "pricePerMinute": "{{price}} tokens / min",
