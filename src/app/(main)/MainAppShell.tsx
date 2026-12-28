@@ -17,6 +17,7 @@ import { CallRatingPrompt } from '@/components/rating/CallRatingPrompt'
 import { PushBridge } from '@/components/push/PushBridge'
 import { WelcomeBonusPrompt } from '@/components/welcome/WelcomeBonusPrompt'
 import { CreatorCharterNotice } from '@/components/legal/CreatorCharterNotice'
+import { InstallTracker } from '@/components/install/InstallTracker'
 import { LOGIN_PATH_SIGNED_OUT_ELSEWHERE, isSigningOut } from '@/lib/auth/signOut'
 import {
   fetchOnboardingVerification,
@@ -409,6 +410,9 @@ export function MainAppShell({
 
       {/* Notifications : appareil enregistré, notification touchée, fenêtre « Active les notifications » */}
       <PushBridge userId={currentUser?.id ?? null} ready={onboardingGate === 'ok' && !!currentUser} suspended={!!activeCall || !!incomingCall} />
+
+      {/* Admin › Vue d'ensemble : Karea installé sur cet appareil (une fois par compte et par appareil, rien d'affiché) */}
+      <InstallTracker userId={currentUser?.id ?? null} ready={onboardingGate === 'ok' && !!currentUser} />
 
       {/* Visioconférence globale si acceptée depuis n'importe quelle page */}
       {activeCall && currentProfile && currentUser && (

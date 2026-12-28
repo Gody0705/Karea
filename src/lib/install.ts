@@ -16,6 +16,13 @@
 /** Événement interne envoyé quand l'installation devient possible ou vient d'avoir lieu */
 export const INSTALL_CHANGE_EVENT = 'karea-install-change'
 
+/**
+ * Installation annoncée par le navigateur (« appinstalled ») et pas encore comptée : notée dans le
+ * téléphone, même sans compte (page d'accueil, /installer), puis envoyée par InstallTracker dès qu'un
+ * compte est connecté sur cet appareil. Sur Android, Karea installé et Chrome partagent ce stockage.
+ */
+export const INSTALL_PENDING_KEY = 'karea_install_pending'
+
 /** Script du <head> : garde l'événement d'installation sans rien bloquer (le navigateur garde son comportement). */
 export const INSTALL_CAPTURE_SCRIPT = `(function () {
   try {
@@ -26,6 +33,7 @@ export const INSTALL_CAPTURE_SCRIPT = `(function () {
     window.addEventListener('appinstalled', function () {
       window.__kareaInstallPrompt = null;
       window.__kareaInstalled = true;
+      try { localStorage.setItem('${INSTALL_PENDING_KEY}', new Date().toISOString()); } catch (e) {}
       window.dispatchEvent(new Event('${INSTALL_CHANGE_EVENT}'));
     });
   } catch (e) {}

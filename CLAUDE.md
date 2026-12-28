@@ -452,3 +452,29 @@ ajoute seulement `delete_all_my_push_subscriptions()` (retire tous les appareils
 - Bloqué pendant un appel (`useCallOnScreen()` : appel qui sonne ou en cours) : bouton grisé et « Tu es en appel : raccroche avant
   de te déconnecter. », aussi dans la fenêtre si un appel arrive pendant qu'elle est ouverte. Un appel sur un autre téléphone
   n'est pas bloqué par « tous les appareils » : le serveur le termine proprement (G3).
+
+## Installation de l'appli : bandeau et comptage
+
+État (`supabase/sql/installations_app.sql`, exécuté en production le 2026-12-28 : contrôle tout à true). Le SQL ajoute une table
+et deux fonctions, sans réécrire de fonction existante.
+
+- Bandeau de la Galerie (`InstallBanner`) : ✕ le cache `INSTALL_BANNER_SNOOZE_DAYS` (3) jours sur cet appareil (date dans
+  `karea_install_banner_closed`, `isBannerSnoozed`), puis il revient. Jamais affiché si Karea est installé. Valeur illisible :
+  visible ; date dans le futur : 3 jours au plus. La ligne « Installer Karea » du Profil reste toujours là.
+- Comptage (`InstallTracker` dans `MainAppShell`, logique dans `src/lib/installTracking.ts`) : une fois par compte et par appareil
+  (souvenir `karea_install_counted:<compte>` dans le téléphone + clé unique du serveur), avec l'identifiant `karea_device`.
+  - `appinstalled` (Android, ordinateur) : le script du `<head>` (`INSTALL_CAPTURE_SCRIPT`) note `karea_install_pending`, même
+    sans compte (accueil, `/installer`) ; envoyé dès qu'un compte est connecté sur cet appareil (Android : Karea installé et
+    Chrome partagent ce stockage).
+  - `standalone` : Karea ouvert en mode installé (iPhone, et Android installé avant ce comptage).
+  - Envoyé seulement quand l'inscription est terminée (`onboardingGate === 'ok'`). Réseau ou profil absent : nouvel essai à la
+    prochaine ouverture.
+- Base : table `app_installs` (compte, appareil, plateforme `android` / `ios` / `desktop`, source), fermée aux membres, effacée avec
+  le compte ; `record_app_install` (membres connectés, 10 appareils au plus par compte, renvoie `recorded`, `already_counted`,
+  `device_limit`, `invalid` ou `no_profile`) ; `admin_app_install_stats` (admin seulement, sexe lu dans le profil par le serveur).
+- Admin › Vue d'ensemble, section « Installations de Karea » (`AdminInstallStats`, mise à jour avec la vue d'ensemble) : personnes,
+  Android / iPhone / Ordinateur avec hommes · femmes, 7 derniers jours, appareils par source.
+- Limites : installation sans compte jamais comptée ; désinstallations invisibles ; plateforme indiquée par l'appli ; données du
+  téléphone effacées = nouvel identifiant d'appareil.
+- À décider : la politique de confidentialité (article 13) présente l'identifiant d'appareil comme servant à la sécurité et aux
+  bannissements ; il sert maintenant aussi à cette statistique interne.

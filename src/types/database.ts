@@ -1119,6 +1119,16 @@ export interface Database {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      /** Karea installé sur cet appareil : compté une fois par compte et par appareil (installations_app.sql) */
+      record_app_install: {
+        Args: { p_device_id: string; p_platform: 'android' | 'ios' | 'desktop'; p_source: 'appinstalled' | 'standalone' }
+        Returns: 'recorded' | 'already_counted' | 'device_limit' | 'invalid' | 'no_profile'
+      }
+      /** Admin › Vue d'ensemble : installations de Karea (installations_app.sql) */
+      admin_app_install_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: AdminAppInstallStats
+      }
       get_my_notification_settings: {
         Args: Record<PropertyKey, never>
         Returns: NotificationSettings
@@ -1500,6 +1510,20 @@ export interface MyAccountStatus {
   } | null
   /** Accès refusé parce que cet appareil a été bloqué lors d'un bannissement */
   device_blocked?: boolean
+}
+
+/** Admin › Vue d'ensemble : installations de Karea. « Personnes » = comptes différents (admin_app_install_stats) */
+export interface AdminAppInstallStats {
+  people: number
+  devices: number
+  /** Date du premier comptage (null tant qu'aucune installation n'est comptée) */
+  since: string | null
+  people_by_platform: { android: number; ios: number; desktop: number }
+  people_by_gender: { male: number; female: number }
+  people_by_platform_gender: Record<'android' | 'ios' | 'desktop', { male: number; female: number }>
+  devices_by_source: { appinstalled: number; standalone: number }
+  new_people_7_days: number
+  new_devices_7_days: number
 }
 
 export interface AdminDashboardStats {

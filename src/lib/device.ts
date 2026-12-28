@@ -1,7 +1,8 @@
 /**
  * Identifiant de l'appareil (navigateur) : nombre aléatoire, sans aucune donnée personnelle,
  * gardé dans un cookie (lu par le serveur) et dans le stockage local (pour le retrouver si
- * le cookie est effacé). Sert uniquement à appliquer les bannissements décidés par un admin.
+ * le cookie est effacé). Sert à appliquer les bannissements décidés par un admin, et à compter
+ * une seule fois par appareil les installations de Karea (installTracking.ts, statistique de l'admin).
  * Limite : vider les données du navigateur ou en changer suffit à obtenir un nouvel identifiant.
  */
 import type { createClient } from '@/lib/supabase/client'

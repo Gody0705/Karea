@@ -9,6 +9,7 @@ import type { AdminDashboardStats } from '@/types/database'
 import { BTN_GHOST, CARD, ComingSoonTile, ErrorBox, PageHeader, StatTile, Toast } from './ui'
 import { CashAlert, CashTile } from './cash'
 import { CountryBars, DailyColumnChart } from './charts'
+import { AdminInstallStats } from './AdminInstallStats'
 
 /** Actualisation automatique de la vue d'ensemble (onglet visible uniquement). */
 const REFRESH_MS = 10_000
@@ -198,6 +199,10 @@ export function AdminOverview() {
                 testId="tile-minutes"
               />
             </div>
+          </Section>
+
+          <Section title="Installations de Karea">
+            <AdminInstallStats refreshKey={stats.generated_at} />
           </Section>
 
           <Section title="Tokens">

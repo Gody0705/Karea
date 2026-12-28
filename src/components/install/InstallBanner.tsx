@@ -7,12 +7,27 @@ import { FOCUS_RING } from '@/components/brand/styles'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { useInstall } from './InstallButton'
 
-/** Bandeau fermé sur cet appareil (l'installation se fait par appareil, pas par compte) */
+/** Date de fermeture du bandeau sur cet appareil (l'installation se fait par appareil, pas par compte) */
 const CLOSED_KEY = 'karea_install_banner_closed'
+
+/** ✕ cache le bandeau pendant ce nombre de jours, puis il revient tant que Karea n'est pas installé */
+export const INSTALL_BANNER_SNOOZE_DAYS = 3
+const SNOOZE_MS = INSTALL_BANNER_SNOOZE_DAYS * 24 * 60 * 60 * 1000
+
+/**
+ * Le bandeau est-il encore caché ? Seulement si ✕ a été touchée il y a moins de 3 jours.
+ * Valeur illisible : plus caché. Date dans le futur (horloge du téléphone reculée) : 3 jours au plus.
+ */
+export function isBannerSnoozed(closedAt: string | null, now = Date.now()): boolean {
+  if (!closedAt) return false
+  const time = Date.parse(closedAt)
+  if (!Number.isFinite(time)) return false
+  return Math.abs(now - time) < SNOOZE_MS
+}
 
 function wasClosed(): boolean {
   try {
-    return localStorage.getItem(CLOSED_KEY) !== null
+    return isBannerSnoozed(localStorage.getItem(CLOSED_KEY))
   } catch {
     return false
   }
@@ -21,8 +36,8 @@ function wasClosed(): boolean {
 /**
  * Bandeau « Installe Karea sur ton téléphone » en haut de la Galerie, la page où l'on arrive juste après
  * l'inscription. Android : le bouton ouvre la vraie fenêtre d'installation du navigateur ; iPhone : le geste
- * (ou « ouvre ce lien dans Safari »). Jamais affiché si Karea est déjà installé ; ✕ le cache sur cet appareil
- * (la ligne « Installer Karea » reste dans le Profil).
+ * (ou « ouvre ce lien dans Safari »). Jamais affiché si Karea est déjà installé ; ✕ le cache 3 jours sur cet
+ * appareil, puis il revient (la ligne « Installer Karea » reste toujours dans le Profil).
  */
 export function InstallBanner({ className = '' }: { className?: string }) {
   const { t, locale, dir } = useI18n()
