@@ -5,6 +5,7 @@ import { Info, Loader2, RefreshCw } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { adminErrorMessage, formatDateTime, formatNumber, formatUsd, formatUsdRate } from '@/lib/admin/format'
 import type { AdminFemaleTaskStats, AdminFinanceMarginPeriod, AdminFinanceStats, AdminReferralStats } from '@/types/database'
+import { AdminReferrals } from './AdminReferrals'
 import { AdminSaspayPayments } from './AdminSaspayPayments'
 import { AdminWelcomeBonuses } from './AdminWelcomeBonuses'
 import { CashAlert, CashTile } from './cash'
@@ -235,6 +236,9 @@ export function AdminFinances() {
 
           {/* Bonus de bienvenue des femmes (bonus_bienvenue_femmes.sql) */}
           <AdminWelcomeBonuses />
+
+          {/* Parrainages : qui a invité qui, statut et crédits versés (parrainage_admin.sql) */}
+          <AdminReferrals />
 
           {/* Historique de l'argent disponible */}
           <section className={`${CARD} p-4 sm:p-5`} data-testid="cash-history">

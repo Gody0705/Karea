@@ -278,6 +278,8 @@ interface ConfirmDialogProps {
   reasonPlaceholder?: string
   /** Motifs proposés en un clic (ils remplissent le champ, qui reste modifiable) */
   reasonSuggestions?: string[]
+  /** Nombre de caractères minimum du motif obligatoire (1 par défaut), comme la règle du serveur */
+  reasonMinLength?: number
   /** Texte à recopier pour confirmer (actions irréversibles) */
   confirmText?: string
   /** Champs supplémentaires (durée, montant…) ; `valid` empêche la validation tant que c'est faux */
@@ -296,6 +298,7 @@ export function ConfirmDialog({
   reason,
   reasonPlaceholder = 'Motif (visible dans le journal)',
   reasonSuggestions,
+  reasonMinLength = 1,
   confirmText,
   children,
   valid = true,
@@ -307,7 +310,7 @@ export function ConfirmDialog({
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const canConfirm = valid && !isBusy && (reason !== 'required' || value.trim().length > 0) && (!confirmText || typed.trim() === confirmText)
+  const canConfirm = valid && !isBusy && (reason !== 'required' || value.trim().length >= Math.max(1, reasonMinLength)) && (!confirmText || typed.trim() === confirmText)
   const confirmClass = tone === 'danger' ? 'bg-red-500 hover:bg-red-600 text-white' : tone === 'warning' ? 'bg-amber-500 hover:bg-amber-400 text-stone-950' : `${BRAND_GRADIENT} text-white`
 
   const submit = async () => {
@@ -341,7 +344,9 @@ export function ConfirmDialog({
         {children}
         {reason && (
           <label className="block space-y-1.5">
-            <span className="text-[11px] font-bold text-white/60">{reason === 'required' ? 'Motif (obligatoire)' : 'Motif (facultatif)'}</span>
+            <span className="text-[11px] font-bold text-white/60">
+              {reason === 'required' ? (reasonMinLength > 1 ? `Motif (obligatoire, ${reasonMinLength} caractères au moins)` : 'Motif (obligatoire)') : 'Motif (facultatif)'}
+            </span>
             {reasonSuggestions && reasonSuggestions.length > 0 && (
               <span className="flex flex-wrap gap-2 pb-1">
                 {reasonSuggestions.map((suggestion) => (

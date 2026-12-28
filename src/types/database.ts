@@ -1319,6 +1319,26 @@ export interface Database {
         Args: { p_days?: number }
         Returns: AdminReferralStats
       }
+      admin_get_user_referrals: {
+        /** Fiche admin d'une femme : sa marraine, ses filleules, ses bonus, et si « Rattacher un code oublié » est possible */
+        Args: { p_user_id: string }
+        Returns: AdminUserReferrals
+      }
+      admin_list_referrals: {
+        /** Admin › Finances « Parrainages » : recherche par prénom (marraine ou filleule) ou par code */
+        Args: { p_search?: string | null; p_status?: AdminReferralStatus | 'all'; p_limit?: number; p_offset?: number }
+        Returns: AdminReferralList
+      }
+      admin_preview_referral_code: {
+        /** Vérifie un code avant le rattachement (rien n'est écrit) ; rôle 'admin' seulement */
+        Args: { p_user_id: string; p_code: string }
+        Returns: AdminReferralPreview
+      }
+      admin_attach_referral: {
+        /** Rattache un code oublié (délai après l'inscription fixé par le serveur) ; motif obligatoire, journal admin */
+        Args: { p_user_id: string; p_code: string; p_reason: string }
+        Returns: AdminReferralAttachResult
+      }
       admin_get_female_level: {
         /** Fiche admin d'une femme : niveau (recalculé), niveau manuel en cours, badge « Choisie par Karea » */
         Args: { p_user_id: string }
@@ -2316,6 +2336,101 @@ export interface AdminReferralStats {
   referrals_verified: number
   referrals_pending: number
   referrals_active: number
+}
+
+/** Parrainage vu par l'admin (parrainage_admin.sql) : en attente de vérification, actif (bonus en cours), terminé. */
+export type AdminReferralStatus = 'pending' | 'active' | 'ended'
+
+/** État d'un parrainage calculé par le serveur ; days_left null tant que la filleule n'est pas vérifiée */
+export interface AdminReferralState {
+  status: AdminReferralStatus
+  ends_at: string | null
+  days_left: number | null
+}
+
+/** Sa marraine (fiche d'une femme) */
+export interface AdminUserReferrer extends AdminReferralState {
+  referrer_id: string
+  name: string | null
+  code: string
+  created_at: string
+  verified_at: string | null
+  bonus_credited: number
+  /** Marraine bannie, plus vérifiée ou plus une femme : le serveur ne lui verse plus rien */
+  referrer_suspended: boolean
+  /** Rattachée à la main par l'équipe (dernier rattachement du journal), sinon null */
+  attached_by_admin: { at: string; admin_label: string | null; reason: string | null } | null
+}
+
+/** Une de ses filleules (fiche d'une femme) */
+export interface AdminUserReferee extends AdminReferralState {
+  referee_id: string
+  name: string | null
+  created_at: string
+  verified_at: string | null
+  bonus_credited: number
+  attached_by_admin: boolean
+}
+
+export interface AdminUserReferrals {
+  user_id: string
+  percent: number
+  bonus_days: number
+  code: string | null
+  signed_up_at: string | null
+  referrer: AdminUserReferrer | null
+  referees: AdminUserReferee[]
+  total_bonus: number
+  attach: {
+    /** Rôle 'admin' (les autres rôles ne rattachent pas) */
+    can_edit: boolean
+    allowed: boolean
+    reason: 'has_referrer' | 'too_late' | null
+    deadline: string | null
+    window_days: number
+  }
+}
+
+export interface AdminReferralRow extends AdminReferralState {
+  referee_id: string
+  referee_name: string | null
+  referrer_id: string
+  referrer_name: string | null
+  code: string
+  created_at: string
+  verified_at: string | null
+  bonus_credited: number
+  referrer_suspended: boolean
+  attached_by_admin: boolean
+}
+
+export interface AdminReferralList {
+  percent: number
+  bonus_days: number
+  status: AdminReferralStatus | 'all'
+  limit: number
+  offset: number
+  total: number
+  counts: Record<AdminReferralStatus | 'all', number>
+  rows: AdminReferralRow[]
+}
+
+export interface AdminReferralPreview extends Partial<AdminReferralState> {
+  ok: boolean
+  /** Code KAREA_… du refus, null si le rattachement est possible */
+  error: string | null
+  code: string | null
+  referrer: { id: string; name: string | null } | null
+  is_verified: boolean
+  verified_at: string | null
+  bonus_days: number
+}
+
+export interface AdminReferralAttachResult extends AdminReferralState {
+  referee_id: string
+  referrer_id: string
+  code: string
+  verified_at: string | null
 }
 
 /** Admin › fiche d'une femme : niveau et badge (admin_get_female_level, niveau_manuel_et_choix_karea.sql). */

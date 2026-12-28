@@ -132,6 +132,7 @@ export const LOG_ACTION_LABELS: Record<string, string> = {
   welcome_bonus_refuse: 'Bonus de bienvenue refusé',
   manual_verification: 'Vérification manuelle',
   manual_verification_cancel: 'Vérification annulée',
+  referral_attach: 'Code de parrainage rattaché',
 }
 
 /** Selfie de vérification d'une femme, tel qu'affiché à l'admin */
@@ -256,6 +257,13 @@ export function adminErrorMessage(error: unknown): string {
     ['KAREA_INVALID_SETTING', 'Valeur invalide.'],
     ['KAREA_LEVEL_NOT_FOUND', 'Ce niveau n’existe plus.'],
     ['KAREA_WOMEN_ONLY', 'Réservé aux profils de femmes.'],
+    ['KAREA_REFERRAL_EXISTS', 'Elle a déjà une marraine : un seul parrainage par personne.'],
+    ['KAREA_REFERRAL_TOO_LATE', 'Trop tard : le délai pour rattacher un code oublié après l’inscription est dépassé.'],
+    ['KAREA_INVITE_CODE_UNKNOWN', 'Ce code n’existe pas. Vérifiez les lettres et les chiffres.'],
+    ['KAREA_REFERRAL_SELF', 'C’est son propre code : une femme ne peut pas être sa propre marraine.'],
+    ['KAREA_INVITE_CODE_INELIGIBLE', 'Ce code n’est pas valable : la marraine doit être une femme vérifiée et non bannie.'],
+    ['KAREA_REFERRAL_CYCLE', 'Impossible : cette marraine est déjà sa filleule.'],
+    ['KAREA_VERIFICATION_DATE_UNKNOWN', 'Date de vérification introuvable : impossible de calculer les jours de bonus. Rien n’a été rattaché.'],
     ['KAREA_TASK_NOT_FOUND', 'Cette tâche n’existe plus.'],
     ['KAREA_BADGE_NOT_FOUND', 'Ce badge n’existe plus.'],
     ['KAREA_BADGE_DUPLICATE', 'Un badge porte déjà ce nom en français.'],

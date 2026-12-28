@@ -195,6 +195,15 @@ function summary(log: AdminLogRow): string | null {
       ]
       return parts.filter(Boolean).join(' · ')
     }
+    case 'referral_attach': {
+      // Le compte de la marraine est un lien dans la fiche de la filleule ; ici, le code et la règle appliquée
+      const parts = [
+        d.code ? `code ${String(d.code)}` : null,
+        d.bonus_percent !== undefined && d.bonus_days !== undefined ? `${formatNumber(Number(d.bonus_percent))} % pendant ${formatNumber(Number(d.bonus_days))} jours` : null,
+        d.verified_at ? `jours comptés depuis sa vérification du ${formatDay(String(d.verified_at))}` : 'pas encore vérifiée : les jours partiront de sa vérification',
+      ]
+      return parts.filter(Boolean).join(' · ')
+    }
     case 'delete_user':
       return `${d.photos ?? 0} photo(s), ${d.avatars ?? 0} photo(s) importée(s), ${d.selfies ?? 0} selfie(s) supprimés`
     default:

@@ -75,6 +75,7 @@ import {
 } from './ui'
 import { AdminUserRatings } from './AdminUserRatings'
 import { AdminUserLevel } from './AdminUserLevel'
+import { AdminUserReferral } from './AdminUserReferral'
 import { AdminUserVerification } from './AdminUserVerification'
 
 type Photo = Detail['photos'][number]
@@ -841,6 +842,18 @@ export function AdminUserDetail({ userId }: { userId: string }) {
 
         {/* Notation (femmes) : moyenne, badges, notes récentes (vraies notes des hommes, non modifiables) */}
         {isFemale && <AdminUserRatings userId={userId} />}
+
+        {/* Parrainage (femmes) : sa marraine, ses filleules, ses bonus, « Rattacher un code oublié » (parrainage_admin.sql) */}
+        {isFemale && (
+          <AdminUserReferral
+            userId={userId}
+            name={name}
+            onChanged={async (message) => {
+              flash(message)
+              await load()
+            }}
+          />
+        )}
 
         {/* Appels */}
         <Section title="Historique des appels" icon={PhoneCall} count={detail.calls.length}>

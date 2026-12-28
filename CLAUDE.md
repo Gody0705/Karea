@@ -74,6 +74,27 @@
 - Page `/inviter` (affiche `get_my_invite`), case « Inviter » du profil des femmes (les hommes gardent le simple partage du site),
   Admin › Réglages « Parrainage des femmes », Admin › Finances « Bonus parrainage » (`admin_referral_stats`).
 
+## Parrainage dans l'Admin
+
+État (`supabase/sql/parrainage_admin.sql`, exécuté en production le 2026-12-28 : contrôle tout à true). Le SQL ajoute des fonctions,
+sans réécrire de fonction existante ni changer de table. Pourcentage, durée et facturation inchangés.
+
+- Fiche d'une femme, section « Parrainage » (`AdminUserReferral`, lit `admin_get_user_referrals`) : son code, sa marraine (lien vers sa
+  fiche, statut, bonus généré, « bonus suspendu » si la marraine est bannie ou plus vérifiée, « rattaché par l'équipe » avec le motif),
+  ses filleules (date de vérification, jours restants, crédits) et le total de ses bonus (`referral_bonuses`).
+- Admin › Finances « Parrainages » (`AdminReferrals`, `admin_list_referrals`) : marraine, filleule, date, code, statut (en attente de
+  vérification, actif, terminé, calculé par le serveur), crédits versés ; recherche par prénom (marraine ou filleule) ou par code
+  (3 lettres ou chiffres au moins) ; 50 par page. Téléphone : une carte par parrainage ; ordinateur : tableau.
+- « Rattacher un code oublié » : bouton de la fiche seulement si elle n'a pas de marraine et s'est inscrite il y a 7 jours au plus
+  (`_referral_admin_attach_window`, seul endroit où les 7 jours sont écrits). Le code est d'abord vérifié (`admin_preview_referral_code`,
+  n'écrit rien), puis rattaché (`admin_attach_referral`) : rôle 'admin', motif de 3 caractères au moins (`reasonMinLength` de
+  `ConfirmDialog`), journal `referral_attach`. Mêmes règles que l'inscription (`_invite_code_owner` : femme vérifiée et non bannie, pas son
+  propre code) et pas la marraine de sa propre marraine (`KAREA_REFERRAL_CYCLE`).
+- Jours de bonus : depuis sa VRAIE date de vérification (`_referral_real_verified_at` : selfie validé, ou vérification manuelle du
+  journal), pas depuis le rattachement ; rien de rétroactif sur ses gains d'avant. Pas encore vérifiée : les jours partiront de sa
+  vérification (déclencheur habituel).
+- Lecture et rattachement : rôle 'admin' seulement (`is_admin` ne connaît que ce rôle ; les modérateurs n'ont pas l'Admin).
+
 ## Niveau manuel et badge « Choisie par Karea »
 
 État (`supabase/sql/niveau_manuel_et_choix_karea.sql`, exécuté en production le 2026-12-20) :
