@@ -484,3 +484,23 @@ et deux fonctions, sans réécrire de fonction existante.
   téléphone effacées = nouvel identifiant d'appareil.
 - À décider : la politique de confidentialité (article 13) présente l'identifiant d'appareil comme servant à la sécurité et aux
   bannissements ; il sert maintenant aussi à cette statistique interne.
+
+## Galerie sans fin
+
+État : 2026-12-28, **aucun SQL**. Côté hommes et côté femmes.
+
+- La liste repart du début, tour après tour, sans fin visible (`InfiniteGalleryGrid`, logique dans `src/lib/galleryFeed.ts`).
+  1er tour = ordre habituel de la Galerie (en ligne et libres, occupés, hors ligne ; plus récents d'abord). Tours suivants :
+  mêmes groupes de présence au moment où le tour est préparé, chaque groupe mélangé (graine par tour), jamais exactement
+  l'ordre du tour précédent quand c'est possible.
+- Jamais deux fois le même profil à la suite ni juste en dessous de lui-même : au moins `FEED_MIN_DISTANCE` (3) places entre
+  deux apparitions. Boucle seulement à partir de `FEED_LOOP_MIN` (4) profils ; en dessous, chacun une seule fois.
+- Filtres inchangés : pays, onglets « Populaire » / « Suivis », femmes non vérifiées masquées (règle de la base) et comptes
+  suspendus ou bannis retirés. Un profil retiré disparaît de tous les tours. Changer de pays ou d'onglet recrée la grille
+  (clé `onglet:pays`) et remonte en haut.
+- Léger sur téléphone : seules les rangées visibles (et 3 au-dessus et en dessous) sont dans la page, une trentaine de cartes
+  au plus ; le reste est un espace vide de même hauteur (cartes de taille fixe, `aspect-[5/7]`, `gap-1` : constantes `GAP_PX`
+  et `CARD_RATIO` à changer avec elles). Photos chargées seulement pour ces cartes. La liste des profils reste lue en une
+  demande (texte) ; limite connue : Supabase en renvoie 1 000 au plus.
+- Tout en haut de la page (moins de 80 px), l'ordre suit la présence en direct ; dès qu'on défile, les tours sont figés (les
+  pastilles « En ligne » / « Occupé » restent à jour) et un nouveau profil apparaît au tour suivant.

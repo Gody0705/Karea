@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { GalleryProfileCard } from '@/components/gallery/GalleryProfileCard'
+import { InfiniteGalleryGrid } from '@/components/gallery/InfiniteGalleryGrid'
 import { CountryFilterSheet } from '@/components/gallery/CountryFilterSheet'
 import { CountryFlag } from '@/components/gallery/CountryFlag'
 import { VideoCallRoom } from '@/components/video/VideoCallRoom'
@@ -799,13 +800,15 @@ export default function DiscoverGalleryPage() {
       {/* Installer Karea : juste après l'inscription on arrive ici (caché si Karea est déjà installé) */}
       <InstallBanner className="mx-3 mb-2" />
 
-      {/* Grille : 2 colonnes, grandes photos verticales, très peu d'espace */}
+      {/* Grille sans fin : 2 colonnes, grandes photos verticales, très peu d'espace ; la liste repart du début, tour
+          après tour (en ligne d'abord, ordre mélangé). Nouvelle grille, en haut, à chaque changement de pays ou d'onglet. */}
       <div className="flex-1 px-1">
         {visibleProfiles.length > 0 ? (
-          <div className="grid grid-cols-2 gap-1" data-testid="gallery-grid">
-            {visibleProfiles.map((profile) => (
+          <InfiniteGalleryGrid
+            key={`${activeSubTab}:${countryFilter ?? 'all'}`}
+            profiles={visibleProfiles}
+            renderCard={(profile) => (
               <GalleryProfileCard
-                key={profile.id}
                 profile={profile}
                 photoUrl={profile.avatar_url ?? coverUrls.get(profile.id) ?? null}
                 canCall={isMan}
@@ -813,8 +816,8 @@ export default function DiscoverGalleryPage() {
                 onMessageClick={handleMessageClick}
                 onProfileClick={handleProfileClick}
               />
-            ))}
-          </div>
+            )}
+          />
         ) : (
           <div className="flex flex-col items-center px-6 py-20 text-center" data-testid="gallery-empty">
             {countryFilter && tabProfiles.length > 0 ? (
