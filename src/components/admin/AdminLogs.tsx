@@ -19,6 +19,7 @@ import {
   formatDay,
   formatNumber,
   formatPercent,
+  manReferralReasonLabel,
 } from '@/lib/admin/format'
 import type { AdminLogRow, AdminReportAction, ReportReason } from '@/types/database'
 import { Badge, CARD, EmptyState, ErrorBox, INPUT, PageHeader, Pagination } from './ui'
@@ -203,6 +204,15 @@ function summary(log: AdminLogRow): string | null {
         d.verified_at ? `jours comptés depuis sa vérification du ${formatDay(String(d.verified_at))}` : 'pas encore vérifiée : les jours partiront de sa vérification',
       ]
       return parts.filter(Boolean).join(' · ')
+    }
+    case 'man_referral_grant':
+    case 'man_referral_refuse': {
+      // Bonus « à revoir » du parrainage des hommes : montant (si versé) et pourquoi c'était à revoir
+      const parts = [
+        log.action === 'man_referral_grant' && d.tokens !== undefined ? `${formatNumber(Number(d.tokens))} tokens au parrain` : null,
+        d.review_reason ? `à revoir : ${manReferralReasonLabel(String(d.review_reason))}` : null,
+      ]
+      return parts.filter(Boolean).join(' · ') || null
     }
     case 'delete_user':
       return `${d.photos ?? 0} photo(s), ${d.avatars ?? 0} photo(s) importée(s), ${d.selfies ?? 0} selfie(s) supprimés`

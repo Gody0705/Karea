@@ -96,6 +96,7 @@
     "inviteLabel": "Invite code (optional)",
     "invitePlaceholder": "E.g. K7M2QX",
     "inviteHint": "Did a friend invite you? Enter her code.",
+    "inviteHintMale": "Did a friend invite you? Enter their code.",
     "inviteInvalid": "This invite code doesn’t exist. Check it or leave the field empty."
   },
   "countries": {
@@ -683,7 +684,20 @@
     "retry": "Try again",
     "errorWomenOnly": "This page is for women only.",
     "errorAuth": "Please sign in again and retry.",
-    "errorGeneric": "Something went wrong. Please try again."
+    "errorGeneric": "Something went wrong. Please try again.",
+    "manStatsTitle": "Your invitations and bonuses",
+    "manInvitedCount": "People invited",
+    "manWaitingCount": "{{count}} pending",
+    "manNoBonusCount": "{{count}} without a bonus",
+    "manRewardedLabel": "Bonuses received",
+    "manTotalLabel": "Tokens earned",
+    "tokensUnit": "tokens",
+    "manStep1": "Share your link or your code with a friend.",
+    "manStep2": "A man signs up with your code and buys at least {{min}} tokens in one purchase: you get {{bonus}} tokens.",
+    "manStep2Any": "A man signs up with your code and makes his first purchase: you get {{bonus}} tokens.",
+    "manStep3": "A woman signs up with your code and gets her profile verified: you get {{bonus}} tokens.",
+    "manOnce": "One bonus per person invited, offered by Karea. No bonus if the person signs up on your phone.",
+    "manPaused": "Invitation bonuses are paused for now."
   },
   "inbox": {
     "title": "Messages",

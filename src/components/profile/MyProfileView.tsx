@@ -181,23 +181,6 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
     }
   }, [supabase, profileId])
 
-  // Inviter (hommes) : partager le lien du site. Les femmes ont leur page Inviter (code de parrainage).
-  const invite = async () => {
-    const url = window.location.origin
-    try {
-      if (typeof navigator.share === 'function') {
-        await navigator.share({ title: 'Karea', text: t('me.inviteText'), url })
-        return
-      }
-      await navigator.clipboard.writeText(url)
-      showToast(t('me.linkCopied'))
-    } catch (err) {
-      // Partage annulé par la personne : rien à signaler
-      if (err instanceof DOMException && err.name === 'AbortError') return
-      showToast(url)
-    }
-  }
-
   if (isLoading || !profile) {
     return (
       <div
@@ -371,7 +354,8 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
           )}
           {!isFemale && (
             <li>
-              <button type="button" onClick={() => void invite()} className={ROW} data-testid="profile-invite">
+              {/* Page Inviter des hommes : son code, son lien et ses bonus de parrainage (parrainage_hommes.sql) */}
+              <button type="button" onClick={() => router.push('/inviter')} className={ROW} data-testid="profile-invite">
                 <span className={`${ICON} bg-sky-500/10 text-sky-600`}>
                   <UserPlus aria-hidden="true" className="h-5 w-5" />
                 </span>

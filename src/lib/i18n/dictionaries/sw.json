@@ -96,6 +96,7 @@
     "inviteLabel": "Msimbo wa mwaliko (si lazima)",
     "invitePlaceholder": "Mfano: K7M2QX",
     "inviteHint": "Rafiki amekualika? Weka msimbo wake.",
+    "inviteHintMale": "Rafiki amekualika? Weka msimbo wake.",
     "inviteInvalid": "Msimbo huu wa mwaliko haupo. Uangalie au acha sehemu hii tupu."
   },
   "countries": {
@@ -683,7 +684,20 @@
     "retry": "Jaribu tena",
     "errorWomenOnly": "Ukurasa huu ni kwa wanawake pekee.",
     "errorAuth": "Ingia tena kisha ujaribu tena.",
-    "errorGeneric": "Hitilafu imetokea. Jaribu tena."
+    "errorGeneric": "Hitilafu imetokea. Jaribu tena.",
+    "manStatsTitle": "Mialiko yako na bonasi zako",
+    "manInvitedCount": "Watu walioalikwa",
+    "manWaitingCount": "{{count}} wanasubiri",
+    "manNoBonusCount": "{{count}} bila bonasi",
+    "manRewardedLabel": "Bonasi ulizopokea",
+    "manTotalLabel": "Tokeni ulizopata",
+    "tokensUnit": "tokeni",
+    "manStep1": "Shiriki kiungo chako au msimbo wako na rafiki.",
+    "manStep2": "Mwanamume anajisajili kwa msimbo wako na kununua angalau tokeni {{min}} kwa mara moja: unapokea tokeni {{bonus}}.",
+    "manStep2Any": "Mwanamume anajisajili kwa msimbo wako na kufanya ununuzi wake wa kwanza: unapokea tokeni {{bonus}}.",
+    "manStep3": "Mwanamke anajisajili kwa msimbo wako na kuthibitisha wasifu wake: unapokea tokeni {{bonus}}.",
+    "manOnce": "Bonasi moja tu kwa kila mtu aliyealikwa, inatolewa na Karea. Hakuna bonasi mtu akijisajili kwenye simu yako.",
+    "manPaused": "Bonasi za mwaliko zimesimamishwa kwa sasa."
   },
   "inbox": {
     "title": "Ujumbe",

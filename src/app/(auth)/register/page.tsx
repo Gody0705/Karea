@@ -59,10 +59,9 @@ export default function RegisterPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [ageError, setAgeError] = useState<string | null>(null)
 
-  // Code d'invitation (femmes seulement) : rempli tout seul avec le lien d'une marraine, facultatif.
-  // Le serveur ne le lit qu'une fois, à la création du profil.
+  // Code d'invitation (femmes et hommes) : rempli tout seul avec le lien d'une marraine ou d'un parrain, facultatif.
+  // Le serveur ne le lit qu'une fois, à la création du profil (parrainage_femmes.sql, parrainage_hommes.sql).
   const signupGender = useSyncExternalStore(noSubscribe, readSignupGender, () => null)
-  const showInvite = signupGender !== 'male'
   const initialInviteCode = useSyncExternalStore(noSubscribe, readInitialInviteCode, () => '')
   const [inviteInput, setInviteInput] = useState<string | null>(null)
   const inviteValue = inviteInput ?? initialInviteCode
@@ -118,10 +117,11 @@ export default function RegisterPage() {
 
   /** null : code vide ou valide ; sinon le message d'erreur à afficher. */
   const checkInviteCode = async (): Promise<string | null> => {
-    if (!showInvite || !inviteValue.trim()) return null
+    if (!inviteValue.trim()) return null
     const code = normalizeInviteCode(inviteValue)
     if (!code) return t('register.inviteInvalid')
-    const { data, error } = await supabase.rpc('check_invite_code', { p_code: code })
+    // Homme : code d'un homme ; femme : code d'une femme vérifiée ou d'un homme (règle du serveur)
+    const { data, error } = await supabase.rpc('check_signup_invite_code', { p_code: code, p_gender: signupGender })
     // Vérification impossible (réseau) : on laisse passer, le serveur ignore un code inconnu
     if (error) return null
     return data ? null : t('register.inviteInvalid')
@@ -183,7 +183,7 @@ export default function RegisterPage() {
         inviteInputRef.current?.focus()
         return
       }
-      const inviteCode = showInvite ? normalizeInviteCode(inviteValue) : ''
+      const inviteCode = normalizeInviteCode(inviteValue)
 
       // Appareil bloqué lors d'un bannissement : pas de nouveau compte depuis ce navigateur
       if (await isThisDeviceBanned(supabase)) {
@@ -248,35 +248,33 @@ export default function RegisterPage() {
       <div className="relative z-10 w-full">
         <AuthHeader title={t('register.title')} subtitle={t('register.subtitle')} />
 
-        {/* Code d'invitation d'une marraine (femmes) : facultatif, saisi seulement à l'inscription.
+        {/* Code d'invitation d'une marraine ou d'un parrain : facultatif, saisi seulement à l'inscription.
             Placé avant le bouton Google pour servir aux deux inscriptions (Google et e-mail) :
             pré-rempli si le code est connu (lien ou /installer), sinon tapé à la main (iPhone : l'appli
             installée ne voit pas le stockage de Safari). */}
-        {showInvite && (
-          <div className="mb-6" data-testid="register-invite">
-            <Input
-              ref={inviteInputRef}
-              label={t('register.inviteLabel')}
-              aria-label={t('register.inviteLabel')}
-              type="text"
-              dir="ltr"
-              placeholder={t('register.invitePlaceholder')}
-              value={inviteValue}
-              onChange={handleInviteChange}
-              onBlur={() => void handleInviteBlur()}
-              maxLength={16}
-              autoCapitalize="characters"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              error={inviteError || undefined}
-              hint={!inviteError ? t('register.inviteHint') : undefined}
-              leftIcon={<UserPlus className="w-4 h-4" />}
-              className="font-mono tracking-[0.12em]"
-              data-testid="register-invite-input"
-            />
-          </div>
-        )}
+        <div className="mb-6" data-testid="register-invite">
+          <Input
+            ref={inviteInputRef}
+            label={t('register.inviteLabel')}
+            aria-label={t('register.inviteLabel')}
+            type="text"
+            dir="ltr"
+            placeholder={t('register.invitePlaceholder')}
+            value={inviteValue}
+            onChange={handleInviteChange}
+            onBlur={() => void handleInviteBlur()}
+            maxLength={16}
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            error={inviteError || undefined}
+            hint={!inviteError ? t(signupGender === 'male' ? 'register.inviteHintMale' : 'register.inviteHint') : undefined}
+            leftIcon={<UserPlus className="w-4 h-4" />}
+            className="font-mono tracking-[0.12em]"
+            data-testid="register-invite-input"
+          />
+        </div>
 
         {/* Pays de résidence : vaut pour Google et pour l'e-mail, donc placé avant les deux.
             Liste de tous les pays avec recherche ; le pays de la connexion est proposé en premier. */}

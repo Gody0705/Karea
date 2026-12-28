@@ -105,8 +105,8 @@ async function fetchOnboardingData(supabase: Client): Promise<OnboardingData | n
   // Genre choisi avant l'inscription : profil créé tout de suite, sans redemander le genre
   const pendingGender = profile ? null : getPendingSignupGender(user)
   if (pendingGender) {
-    // Code d'invitation d'une marraine : joint au compte AVANT la création du profil (seul moment où il est lu)
-    if (pendingGender === 'female') await attachPendingInviteCode(supabase, user)
+    // Code d'invitation (marraine ou parrain) : joint au compte AVANT la création du profil (seul moment où il est lu)
+    await attachPendingInviteCode(supabase, user)
     const { error } = await supabase
       .from('profiles')
       // Ne crée le profil que s'il n'existe pas : un genre déjà enregistré n'est jamais modifié
@@ -457,8 +457,8 @@ function GenderStep({
     if (!gender) return
     setIsSaving(true)
     setError(null)
-    // Code d'invitation d'une marraine : joint au compte AVANT la création du profil (seul moment où il est lu)
-    if (gender === 'female') await attachPendingInviteCode(supabase, user)
+    // Code d'invitation (marraine ou parrain) : joint au compte AVANT la création du profil (seul moment où il est lu)
+    await attachPendingInviteCode(supabase, user)
     const { error: saveError } = await supabase
       .from('profiles')
       .upsert(buildProfile(user, gender, await resolveSignupCountry(user)), { onConflict: 'id', ignoreDuplicates: true })

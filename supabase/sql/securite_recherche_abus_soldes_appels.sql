@@ -2,7 +2,8 @@
 -- KAREA - RECHERCHE : LES FAILLES G1 ET G2 ONT-ELLES DÉJÀ SERVI ?
 -- Fichier : supabase/sql/securite_recherche_abus_soldes_appels.sql
 -- LECTURE SEULE : ce script ne modifie rien (un seul SELECT).
--- À exécuter dans le SQL Editor de Supabase, avant ou après securite_soldes_et_ecritures_directes.sql.
+-- À exécuter dans le SQL Editor de Supabase, avant ou après securite_soldes_et_ecritures_directes.sql,
+-- mais APRÈS parrainage_hommes.sql (le script lit la table man_referrals).
 --
 -- Résultat : pour chaque vérification, une ligne « RÉSUMÉ » (nombre de cas), puis au plus 30 cas,
 -- les plus gros d'abord. Un cas n'est PAS une preuve : c'est un compte ou un appel à regarder dans
@@ -10,7 +11,8 @@
 -- Les comptes admin sont marqués « admin ».
 --
 --  1. G1 tokens : solde actuel + tokens dépensés > tokens reçus (achats SasPay crédités, crédits admin,
---     tout ce qui a été versé au compte). Impossible sans un solde écrit à la création du profil.
+--     bonus de parrainage des hommes, tout ce qui a été versé au compte). Impossible sans un solde écrit
+--     à la création du profil.
 --  2. G1 crédits gagnés : crédits actuels + retraits (en attente ou payés) > crédits reçus (part des
 --     appels, du Hasard et des cadeaux, tâches, parrainage, bonus de bienvenue, ajouts admin).
 --  3. G2 appel direct pas créé par le serveur : un appel direct normal a toujours le canal
@@ -60,6 +62,10 @@ tx_in AS (
     FROM public.transactions
     WHERE payee_id IS NOT NULL AND payer_id IS NOT DISTINCT FROM payee_id   -- crédits admin (admin_credit)
     GROUP BY payee_id
+),
+-- Bonus de parrainage des hommes (versés sur le solde du parrain, jamais dans transactions)
+man_ref AS (
+    SELECT referrer_id AS id, SUM(tokens)::NUMERIC AS t FROM public.man_referrals WHERE status = 'rewarded' GROUP BY referrer_id
 ),
 tx_out AS (
     SELECT payer_id AS id, SUM(amount)::NUMERIC AS t
@@ -114,15 +120,16 @@ findings AS (
     -- 1. G1 tokens
     SELECT 1 AS n, l.qui,
            'solde ' || p.token_balance || ' + dépensé ' || COALESCE(o.t, 0) || ' > reçu '
-               || (COALESCE(b.t, 0) + COALESCE(i.t, 0)) || ' (achats ' || COALESCE(b.t, 0)
-               || ', admin ' || COALESCE(i.t, 0) || ')' AS detail,
-           (p.token_balance + COALESCE(o.t, 0)) - (COALESCE(b.t, 0) + COALESCE(i.t, 0)) AS tri
+               || (COALESCE(b.t, 0) + COALESCE(i.t, 0) + COALESCE(mr.t, 0)) || ' (achats ' || COALESCE(b.t, 0)
+               || ', admin ' || COALESCE(i.t, 0) || ', parrainage ' || COALESCE(mr.t, 0) || ')' AS detail,
+           (p.token_balance + COALESCE(o.t, 0)) - (COALESCE(b.t, 0) + COALESCE(i.t, 0) + COALESCE(mr.t, 0)) AS tri
     FROM num p
     JOIN label l ON l.id = p.id
     LEFT JOIN bought b ON b.id = p.id
     LEFT JOIN tx_in i ON i.id = p.id
+    LEFT JOIN man_ref mr ON mr.id = p.id
     LEFT JOIN tx_out o ON o.id = p.id
-    WHERE (p.token_balance + COALESCE(o.t, 0)) > (COALESCE(b.t, 0) + COALESCE(i.t, 0)) + 1
+    WHERE (p.token_balance + COALESCE(o.t, 0)) > (COALESCE(b.t, 0) + COALESCE(i.t, 0) + COALESCE(mr.t, 0)) + 1
 
     UNION ALL
     -- 2. G1 crédits gagnés

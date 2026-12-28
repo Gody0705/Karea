@@ -96,6 +96,7 @@
     "inviteLabel": "Código de invitación (opcional)",
     "invitePlaceholder": "Ej.: K7M2QX",
     "inviteHint": "¿Te invitó una amiga? Escribe su código.",
+    "inviteHintMale": "¿Te invitó un amigo? Escribe su código.",
     "inviteInvalid": "Este código de invitación no existe. Revísalo o deja el campo vacío."
   },
   "countries": {
@@ -683,7 +684,20 @@
     "retry": "Reintentar",
     "errorWomenOnly": "Esta página es solo para mujeres.",
     "errorAuth": "Vuelve a iniciar sesión e inténtalo de nuevo.",
-    "errorGeneric": "Se produjo un error. Inténtalo de nuevo."
+    "errorGeneric": "Se produjo un error. Inténtalo de nuevo.",
+    "manStatsTitle": "Tus invitaciones y tus bonos",
+    "manInvitedCount": "Personas invitadas",
+    "manWaitingCount": "{{count}} pendientes",
+    "manNoBonusCount": "{{count}} sin bono",
+    "manRewardedLabel": "Bonos recibidos",
+    "manTotalLabel": "Tokens ganados",
+    "tokensUnit": "tokens",
+    "manStep1": "Comparte tu enlace o tu código con un amigo o una amiga.",
+    "manStep2": "Un hombre se registra con tu código y compra al menos {{min}} tokens de una vez: recibes {{bonus}} tokens.",
+    "manStep2Any": "Un hombre se registra con tu código y hace su primera compra: recibes {{bonus}} tokens.",
+    "manStep3": "Una mujer se registra con tu código y verifica su perfil: recibes {{bonus}} tokens.",
+    "manOnce": "Un solo bono por persona invitada, ofrecido por Karea. Sin bono si la persona se registra en tu teléfono.",
+    "manPaused": "Los bonos de invitación están en pausa por ahora."
   },
   "inbox": {
     "title": "Mensajes",

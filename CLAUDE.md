@@ -95,6 +95,33 @@ sans réécrire de fonction existante ni changer de table. Pourcentage, durée e
   vérification (déclencheur habituel).
 - Lecture et rattachement : rôle 'admin' seulement (`is_admin` ne connaît que ce rôle ; les modérateurs n'ont pas l'Admin).
 
+## Parrainage des hommes
+
+État (`supabase/sql/parrainage_hommes.sql`, exécuté en production le 2026-12-28 : contrôle tout à true). Ré-exécuter ce fichier après
+toute nouvelle exécution de `parrainage_admin.sql` (il remplace `_admin_referral_attach_check` et `admin_list_referrals`, gardés par
+empreinte md5). Le script de recherche `securite_recherche_abus_soldes_appels.sql` lit `man_referrals` : il tourne après ce fichier.
+
+- Chaque homme a un code (même table `referral_codes`, créé par `get_my_man_invite` à l'ouverture de `/inviter`) et le même lien
+  `/installer?code=XXXXXX`. Il invite des hommes et des femmes. Le code n'est lu qu'une fois, à la création du profil
+  (`trg_man_referral_attach_on_signup`, métadonnée `invite_code`) : table `man_referrals`, une ligne par personne invitée.
+- Un seul parrainage par personne : une femme invitée par un homme n'a pas de marraine (ni à l'inscription, ni par « Rattacher un
+  code oublié », `KAREA_HAS_MAN_REFERRER`), et l'inverse ; deux déclencheurs de garde.
+- Bonus : `app_config.man_referral_bonus_tokens` (100), une seule fois par personne invitée, sur `token_balance` du parrain, jamais
+  dans `transactions`. Filleul : premier achat réel (`token_purchases`, donc SasPay `live`) d'au moins
+  `man_referral_min_purchase_tokens` (400) ; un crédit admin ou un paiement de test ne compte pas. Filleule : vérifiée (Face++ ou
+  admin), puis contrôle des doublons de visage du bonus de bienvenue (`welcome_bonuses`) : même visage = pas de bonus ; contrôle
+  impossible (pas de place de bonus de bienvenue, pas de selfie, pas de seuil Face++, bonus de bienvenue bloqué ou décidé à la main)
+  = « À revoir » (`review`), l'admin verse ou refuse (`admin_decide_man_referral`, motif 3 caractères, journal `man_referral_grant` /
+  `man_referral_refuse`). Pas de bonus si même appareil (`user_devices`), si l'un des deux est banni, ou si le bonus vaut 0.
+  Décision définitive, prise par le serveur (`_man_referral_evaluate`) ; une erreur ne bloque jamais un achat ni une vérification.
+- `/inviter` : femmes inchangées (`get_my_invite`), hommes `get_my_man_invite` (code, personnes invitées, tokens reçus, règle avec
+  les réglages). Ligne « Inviter » du Profil des hommes → `/inviter`. `/register` : case du code pour tous, vérifiée par
+  `check_signup_invite_code` (homme : code d'un homme ; femme : femme vérifiée ou homme). L'onboarding joint le code pour tous.
+- Admin : fiche d'un homme, section « Parrainage » (`AdminUserManReferral`, `admin_get_user_man_referrals`) ; fiche d'une femme
+  invitée par un homme : « Son parrain » à la place de « Sa marraine », sans « Rattacher ». Finances « Parrainages » : filtre
+  Marraines / Parrains, statuts des parrains (en attente, à revoir, bonus versés, pas de bonus), Verser / Refuser. Réglages :
+  groupe « Parrainage des hommes ».
+
 ## Niveau manuel et badge « Choisie par Karea »
 
 État (`supabase/sql/niveau_manuel_et_choix_karea.sql`, exécuté en production le 2026-12-20) :

@@ -96,6 +96,7 @@
     "inviteLabel": "Kaody fanasana (tsy voatery)",
     "invitePlaceholder": "Ohatra: K7M2QX",
     "inviteHint": "Nisy namana nanasa anao ve? Ampidiro ny kaodiny.",
+    "inviteHintMale": "Nisy namana nanasa anao ve? Ampidiro ny kaodiny.",
     "inviteInvalid": "Tsy misy io kaody fanasana io. Hamarino na avelao ho foana."
   },
   "countries": {
@@ -683,7 +684,20 @@
     "retry": "Andramo indray",
     "errorWomenOnly": "Ho an’ny vehivavy ihany ity pejy ity.",
     "errorAuth": "Midira indray dia andramo indray.",
-    "errorGeneric": "Nisy olana. Andramo indray."
+    "errorGeneric": "Nisy olana. Andramo indray.",
+    "manStatsTitle": "Ireo fanasanao sy ny tambinao",
+    "manInvitedCount": "Olona nasaina",
+    "manWaitingCount": "{{count}} miandry",
+    "manNoBonusCount": "{{count}} tsy nahazo tambiny",
+    "manRewardedLabel": "Tambiny voaray",
+    "manTotalLabel": "Tokens azo",
+    "tokensUnit": "tokens",
+    "manStep1": "Zarao amin’ny namana ny rohinao na ny kaodinao.",
+    "manStep2": "Misoratra anarana amin’ny kaodinao ny lehilahy iray ary mividy tokens {{min}} farafahakeliny indray mandeha: mahazo tokens {{bonus}} ianao.",
+    "manStep2Any": "Misoratra anarana amin’ny kaodinao ny lehilahy iray ary manao ny fividianany voalohany: mahazo tokens {{bonus}} ianao.",
+    "manStep3": "Misoratra anarana amin’ny kaodinao ny vehivavy iray ary manamarina ny mombamomba azy: mahazo tokens {{bonus}} ianao.",
+    "manOnce": "Tambiny iray monja isaky ny olona nasaina, atolotr’i Karea. Tsy misy tambiny raha amin’ny findainao no misoratra anarana ilay olona.",
+    "manPaused": "Miato vonjimaika ny tambin’ny fanasana."
   },
   "inbox": {
     "title": "Hafatra",

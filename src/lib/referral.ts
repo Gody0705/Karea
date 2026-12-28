@@ -2,7 +2,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js'
 import type { MessageKey } from '@/lib/i18n/translate'
 
 /**
- * Parrainage des femmes : tout est vérifié et calculé par le serveur (supabase/sql/parrainage_femmes.sql).
+ * Parrainage (femmes : parrainage_femmes.sql ; hommes : parrainage_hommes.sql) : tout est vérifié et calculé par le serveur.
  * Le navigateur garde seulement le code reçu avec le lien d'invitation, jusqu'à la création du profil :
  * le serveur le lit une seule fois, dans les métadonnées du compte (« invite_code »), à ce moment-là.
  */
@@ -78,7 +78,7 @@ export async function attachPendingInviteCode(supabase: SupabaseClient, user: Us
   if (error) console.error('[parrainage] Code d’invitation non joint au compte :', error.message)
 }
 
-/** Lien d'invitation d'une marraine (page « Installer Karea » avec son code). */
+/** Lien d'invitation d'une marraine ou d'un parrain (page « Installer Karea » avec son code). */
 export function inviteLink(origin: string, code: string): string {
   return `${origin}/installer?code=${encodeURIComponent(code)}`
 }

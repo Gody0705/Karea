@@ -1325,9 +1325,29 @@ export interface Database {
         Returns: AdminUserReferrals
       }
       admin_list_referrals: {
-        /** Admin › Finances « Parrainages » : recherche par prénom (marraine ou filleule) ou par code */
-        Args: { p_search?: string | null; p_status?: AdminReferralStatus | 'all'; p_limit?: number; p_offset?: number }
+        /** Admin › Finances « Parrainages » (marraines et parrains) : recherche par prénom ou par code */
+        Args: { p_search?: string | null; p_status?: AdminReferralListStatus | 'all'; p_limit?: number; p_offset?: number; p_kind?: AdminReferralKind | 'all' }
         Returns: AdminReferralList
+      }
+      check_signup_invite_code: {
+        /** Inscription : le code peut-il servir ? Homme : code d'un homme ; femme : code d'une femme vérifiée ou d'un homme (ouvert sans compte) */
+        Args: { p_code: string; p_gender?: 'male' | 'female' | null }
+        Returns: boolean
+      }
+      get_my_man_invite: {
+        /** Page Inviter (hommes) ; crée son code s'il n'existe pas encore */
+        Args: Record<PropertyKey, never>
+        Returns: MyManInvite
+      }
+      admin_get_user_man_referrals: {
+        /** Fiche admin : parrainage des hommes (homme : son code et ses filleuls ; femme ou homme : son parrain) */
+        Args: { p_user_id: string }
+        Returns: AdminUserManReferrals
+      }
+      admin_decide_man_referral: {
+        /** « À revoir » : verser ou refuser le bonus du parrain ; rôle 'admin', motif obligatoire, journal admin */
+        Args: { p_referee_id: string; p_action: 'grant' | 'refuse'; p_reason: string }
+        Returns: AdminManReferral
       }
       admin_preview_referral_code: {
         /** Vérifie un code avant le rattachement (rien n'est écrit) ; rôle 'admin' seulement */
@@ -2404,15 +2424,127 @@ export interface AdminReferralRow extends AdminReferralState {
   attached_by_admin: boolean
 }
 
+/** Liste Finances : 'woman' = parrainage des femmes (marraine), 'man' = parrainage des hommes (parrain). */
+export type AdminReferralKind = 'woman' | 'man'
+/** Statuts de la liste : ceux des marraines (pending, active, ended) et ceux des parrains (pending, review, rewarded, no_bonus) */
+export type AdminReferralListStatus = AdminReferralStatus | 'review' | 'rewarded' | 'no_bonus'
+
+/** Ligne d'une marraine : exactement celle d'avant, avec son type */
+export interface AdminWomanReferralRow extends AdminReferralRow {
+  kind: 'woman'
+  unit: 'credits'
+  referee_gender: 'female'
+}
+
+/** Ligne d'un parrain (parrainage_hommes.sql) */
+export interface AdminManReferralRow {
+  kind: 'man'
+  unit: 'tokens'
+  status: 'pending' | 'review' | 'rewarded' | 'no_bonus'
+  ends_at: null
+  days_left: null
+  referee_id: string
+  referee_name: string | null
+  referee_gender: 'male' | 'female'
+  referrer_id: string
+  referrer_name: string | null
+  code: string
+  created_at: string
+  /** Moment où la condition a été remplie (achat qui atteint le minimum, ou vérification) */
+  verified_at: string | null
+  /** Tokens versés au parrain (0 tant que rien n'est versé) */
+  bonus_credited: number
+  /** Parrain banni */
+  referrer_suspended: boolean
+  attached_by_admin: false
+  reason: ManReferralReason | null
+  waiting_for: ManReferralWaitingFor | null
+  decided_at: string | null
+}
+
+export type AdminReferralListRow = AdminWomanReferralRow | AdminManReferralRow
+
 export interface AdminReferralList {
   percent: number
   bonus_days: number
-  status: AdminReferralStatus | 'all'
+  man_bonus_tokens: number
+  man_min_purchase_tokens: number
+  status: AdminReferralListStatus | 'all'
+  kind: AdminReferralKind | 'all'
   limit: number
   offset: number
   total: number
-  counts: Record<AdminReferralStatus | 'all', number>
-  rows: AdminReferralRow[]
+  counts: Record<AdminReferralListStatus | 'all', number>
+  kind_counts: Record<AdminReferralKind, number>
+  rows: AdminReferralListRow[]
+}
+
+/** Parrainage des hommes (parrainage_hommes.sql) : en attente, à revoir par l'admin, bonus versé, pas de bonus (définitif). */
+export type ManReferralStatus = 'waiting' | 'review' | 'rewarded' | 'no_bonus'
+/** Pourquoi pas de bonus, ou pourquoi c'est à revoir (contrôle du visage impossible) */
+export type ManReferralReason =
+  | 'same_device'
+  | 'banned'
+  | 'same_face'
+  | 'bonus_off'
+  | 'refused_by_admin'
+  | 'no_welcome_check'
+  | 'no_selfie'
+  | 'no_threshold'
+  | 'welcome_same_device'
+  | 'welcome_decided_by_admin'
+/** En attente de quoi : premier achat (homme), vérification ou contrôle du visage (femme) */
+export type ManReferralWaitingFor = 'purchase' | 'verification' | 'face_check'
+
+/** Page Inviter des hommes (get_my_man_invite) : tout est compté par le serveur */
+export interface MyManInvite {
+  bonus_tokens: number
+  /** 0 = n'importe quel achat */
+  min_purchase_tokens: number
+  code: string
+  invited_count: number
+  /** En attente, « à revoir » compris */
+  waiting_count: number
+  rewarded_count: number
+  no_bonus_count: number
+  total_tokens: number
+}
+
+/** Un parrainage d'homme vu par l'admin (admin_get_user_man_referrals, admin_decide_man_referral) */
+export interface AdminManReferral {
+  referee_id: string
+  referee_name: string | null
+  referee_gender: 'male' | 'female'
+  referee_banned: boolean
+  referrer_id: string
+  referrer_name: string | null
+  referrer_banned: boolean
+  code: string
+  created_at: string
+  status: ManReferralStatus
+  waiting_for: ManReferralWaitingFor | null
+  reason: ManReferralReason | null
+  tokens: number | null
+  qualified_at: string | null
+  purchase_tokens: number | null
+  decided_at: string | null
+  decision_reason: string | null
+  decided_by_label: string | null
+  last_error: string | null
+}
+
+export interface AdminUserManReferrals {
+  user_id: string
+  gender: string | null
+  bonus_tokens: number
+  min_purchase_tokens: number
+  /** Code d'un homme (null pour une femme, ou s'il n'a jamais ouvert sa page Inviter) */
+  code: string | null
+  referrer: AdminManReferral | null
+  referees: AdminManReferral[]
+  total_tokens: number
+  /** Rôle 'admin' : peut verser ou refuser un bonus « à revoir » */
+  can_edit: boolean
 }
 
 export interface AdminReferralPreview extends Partial<AdminReferralState> {

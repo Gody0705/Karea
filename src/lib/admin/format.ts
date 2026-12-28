@@ -133,7 +133,25 @@ export const LOG_ACTION_LABELS: Record<string, string> = {
   manual_verification: 'Vérification manuelle',
   manual_verification_cancel: 'Vérification annulée',
   referral_attach: 'Code de parrainage rattaché',
+  man_referral_grant: 'Bonus de parrain versé',
+  man_referral_refuse: 'Bonus de parrain refusé',
 }
+
+/** Parrainage des hommes : pourquoi pas de bonus, ou pourquoi c'est à revoir (raisons écrites par le serveur) */
+export const MAN_REFERRAL_REASON_LABELS: Record<string, string> = {
+  same_device: 'même appareil que le parrain',
+  banned: 'parrain ou personne invitée banni',
+  same_face: 'même visage qu’un autre compte (Face++)',
+  bonus_off: 'bonus du parrain réglé à 0',
+  refused_by_admin: 'refusé par l’équipe',
+  no_welcome_check: 'contrôle du visage impossible : aucune place de bonus de bienvenue réservée',
+  no_selfie: 'contrôle du visage impossible : pas de selfie',
+  no_threshold: 'contrôle du visage impossible : Face++ n’a pas donné de seuil',
+  welcome_same_device: 'contrôle du visage pas fait : bonus de bienvenue bloqué (même appareil qu’un autre compte)',
+  welcome_decided_by_admin: 'contrôle du visage pas fait : bonus de bienvenue décidé à la main',
+}
+
+export const manReferralReasonLabel = (reason: string | null | undefined): string => (reason ? (MAN_REFERRAL_REASON_LABELS[reason] ?? reason) : '')
 
 /** Selfie de vérification d'une femme, tel qu'affiché à l'admin */
 export const SELFIE_STATE_LABELS: Record<string, string> = {
@@ -258,6 +276,14 @@ export function adminErrorMessage(error: unknown): string {
     ['KAREA_LEVEL_NOT_FOUND', 'Ce niveau n’existe plus.'],
     ['KAREA_WOMEN_ONLY', 'Réservé aux profils de femmes.'],
     ['KAREA_REFERRAL_EXISTS', 'Elle a déjà une marraine : un seul parrainage par personne.'],
+    ['KAREA_HAS_MAN_REFERRER', 'Elle a déjà un parrain (un homme l’a invitée) : un seul parrainage par personne.'],
+    ['KAREA_MEN_ONLY', 'Réservé aux profils d’hommes.'],
+    ['KAREA_MAN_REFERRAL_NOT_FOUND', 'Ce parrainage n’existe plus.'],
+    ['KAREA_MAN_REFERRAL_NOT_IN_REVIEW', 'Ce bonus de parrainage n’est plus « à revoir » : il a déjà été versé ou refusé.'],
+    ['KAREA_MAN_REFERRAL_BONUS_OFF', 'Le bonus du parrain est réglé à 0 dans les Réglages : rien à verser.'],
+    ['KAREA_MAN_REFERRAL_BANNED', 'Impossible de verser : le parrain ou la personne invitée est banni.'],
+    ['KAREA_MAN_REFERRAL_SAME_DEVICE', 'Impossible de verser : le parrain et la personne invitée ont utilisé le même appareil.'],
+    ['KAREA_MAN_REFERRER_INVALID', 'Le parrain n’est plus un compte d’homme : rien n’a été versé.'],
     ['KAREA_REFERRAL_TOO_LATE', 'Trop tard : le délai pour rattacher un code oublié après l’inscription est dépassé.'],
     ['KAREA_INVITE_CODE_UNKNOWN', 'Ce code n’existe pas. Vérifiez les lettres et les chiffres.'],
     ['KAREA_REFERRAL_SELF', 'C’est son propre code : une femme ne peut pas être sa propre marraine.'],

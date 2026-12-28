@@ -1,6 +1,19 @@
 /** Réglages de l'admin : libellés lisibles des clés de app_config et tarifs encore écrits dans le code. */
 
-export type ConfigGroup = 'share' | 'hasard' | 'calls' | 'rates' | 'verification' | 'moderation' | 'rating' | 'referral' | 'payment' | 'welcome' | 'bonus' | 'other'
+export type ConfigGroup =
+  | 'share'
+  | 'hasard'
+  | 'calls'
+  | 'rates'
+  | 'verification'
+  | 'moderation'
+  | 'rating'
+  | 'referral'
+  | 'man_referral'
+  | 'payment'
+  | 'welcome'
+  | 'bonus'
+  | 'other'
 
 export interface ConfigMeta {
   label: string
@@ -37,6 +50,12 @@ export const CONFIG_GROUPS: { key: ConfigGroup; title: string; description?: str
     key: 'referral',
     title: 'Parrainage des femmes',
     description: 'Lus par le serveur à chaque gain d’une filleule (appels, Hasard, cadeaux reçus) : bonus payé par Karea, à part des transactions (case « Bonus parrainage » des Finances). 0 = aucun bonus.',
+  },
+  {
+    key: 'man_referral',
+    title: 'Parrainage des hommes',
+    description:
+      'Lus par le serveur au moment de décider : premier achat réel d’un filleul, ou vérification et contrôle du visage d’une filleule. Une seule fois par personne invitée, versé sur le solde du parrain, à part des transactions. Suivi et « À revoir » dans Finances › « Parrainages ».',
   },
   {
     key: 'payment',
@@ -137,6 +156,24 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
     max: 36500,
     integer: true,
     hint: 'Compté à partir de la vérification de la filleule. S’applique aussi aux parrainages en cours.',
+  },
+  man_referral_bonus_tokens: {
+    label: 'Bonus du parrain',
+    group: 'man_referral',
+    unit: 'tokens',
+    min: 0,
+    max: 100000,
+    integer: true,
+    hint: 'Ajoutés au solde d’achat du parrain, une seule fois par filleul ou filleule. 0 = aucun bonus (les décisions déjà prises ne changent pas).',
+  },
+  man_referral_min_purchase_tokens: {
+    label: 'Achat minimum du filleul',
+    group: 'man_referral',
+    unit: 'tokens',
+    min: 0,
+    max: 1000000,
+    integer: true,
+    hint: 'Un achat plus petit ne déclenche pas le bonus ; le premier achat réel qui atteint ce nombre de tokens le déclenche. 0 = n’importe quel achat.',
   },
   saspay_checkout_minutes: {
     label: 'Validité d’une page de paiement',
