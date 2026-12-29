@@ -80,7 +80,7 @@ function SafetyBox({ safety, compact = false }: { safety: PricingSafety | undefi
   if (!safety.evaluable) {
     return (
       <p className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-white/60" data-testid="safety-box" data-safe="unknown">
-        Contrôle anti-perte impossible : il manque le taux de retrait (withdrawal_rate_usd) ou un pack actif en dollars.
+        Contrôle anti-perte impossible : il manque la valeur d’un crédit (withdrawal_rate_usd) ou un pack actif en dollars.
       </p>
     )
   }
@@ -238,6 +238,20 @@ function ChangeDialog({
 }
 
 const LABEL = 'block space-y-1 text-[11px] font-bold text-white/60'
+
+/** Avertissement orange d'un réglage sensible (liste des réglages et fenêtre de modification). */
+function SettingWarning({ text, testId, compact = false }: { text: string; testId: string; compact?: boolean }) {
+  return (
+    <p
+      className={`flex items-start gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/[0.10] font-semibold text-amber-200 ${compact ? 'mt-1 px-2 py-1 text-[11px]' : 'px-3 py-2 text-xs'}`}
+      role="note"
+      data-testid={testId}
+    >
+      <AlertTriangle aria-hidden="true" className={`shrink-0 text-amber-300 ${compact ? 'mt-px h-3.5 w-3.5' : 'mt-0.5 h-4 w-4'}`} />
+      <span>{text}</span>
+    </p>
+  )
+}
 const CHECK = 'flex items-center gap-2 text-xs font-semibold text-white/75'
 
 /** Modifier une valeur de app_config (même type de valeur). */
@@ -250,7 +264,7 @@ function ConfigEditor({ row, onDone, onClose }: { row: ConfigRow; onDone: (m: st
   let invalid: string | null = null
   if (type === 'number') {
     const n = parseNumberInput(text)
-    if (Number.isNaN(n)) invalid = 'Saisissez un nombre (ex. 40 ou 0.0038).'
+    if (Number.isNaN(n)) invalid = 'Saisissez un nombre (ex. 47.5 ou 0.01).'
     else if (meta.integer && !Number.isInteger(n)) invalid = 'Saisissez un nombre entier.'
     else if ((meta.min !== undefined && n < meta.min) || (meta.max !== undefined && n > meta.max))
       invalid = `Valeur autorisée : de ${meta.min ?? '…'} à ${meta.max ?? '…'}${meta.unit ? ` ${meta.unit}` : ''}.`
@@ -275,6 +289,7 @@ function ConfigEditor({ row, onDone, onClose }: { row: ConfigRow; onDone: (m: st
     >
       <p className="font-mono text-[11px] text-white/40">app_config · {row.key}</p>
       {meta.hint && <p className="text-xs text-white/55">{meta.hint}</p>}
+      {meta.warning && <SettingWarning text={meta.warning} testId="setting-editor-warning" />}
       <label className={LABEL}>
         <span>Nouvelle valeur{meta.unit ? ` (${meta.unit})` : ''}</span>
         {type === 'boolean' ? (
@@ -897,7 +912,7 @@ export function AdminSettings() {
         <div className={`${CARD} flex flex-col items-center px-6 py-14 text-center`}>
           <Lock className="h-8 w-8 text-white/40" />
           <p className="mt-3 text-sm font-bold">Réservé au rôle administrateur</p>
-          <p className="mt-1 max-w-sm text-xs text-white/50">Les prix, les pourcentages et le taux de retrait ne peuvent être vus et modifiés que par un administrateur, jamais par un modérateur.</p>
+          <p className="mt-1 max-w-sm text-xs text-white/50">Les prix, les pourcentages et la valeur d’un crédit ne peuvent être vus et modifiés que par un administrateur, jamais par un modérateur.</p>
         </div>
       </div>
     )
@@ -922,7 +937,7 @@ export function AdminSettings() {
         <div className={`space-y-5 ${isLoading ? 'opacity-60' : ''}`}>
           {/* Contrôle anti-perte et suppression des messages */}
           <div className="grid gap-3 lg:grid-cols-2">
-            <Section title="Contrôle anti-perte" description="Vérifié à chaque modification d’une part, du taux de retrait ou d’un pack." testId="settings-safety">
+            <Section title="Contrôle anti-perte" description="Vérifié à chaque modification d’une part, de la valeur d’un crédit ou d’un pack." testId="settings-safety">
               <SafetyBox safety={settings.safety} />
             </Section>
             <Section title="Suppression automatique des messages" testId="settings-purge">
@@ -959,6 +974,7 @@ export function AdminSettings() {
                         </p>
                         <p className="font-mono text-[10px] text-white/35">{row.key}</p>
                         {hint && <p className="text-[11px] text-white/45">{hint}</p>}
+                        {meta.warning && <SettingWarning text={meta.warning} testId={`setting-warning-${row.key}`} compact />}
                       </div>
                       <p className="font-mono text-sm font-bold tabular-nums" data-testid="setting-value">
                         {showValue(row.value)}

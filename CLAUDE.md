@@ -569,3 +569,23 @@ homme ; jamais deux personnes du même sexe. Le second SQL ne remplace la foncti
   bandeau collé, le globe des pays et la galerie sans fin. Onglet vide : `gallery.emptyFollowing*` (textes `…Woman` pour une femme).
 - Profil public (`PublicProfileView`) : bouton « Suivre » pour un homme sur une femme vérifiée (« Suivie ») et pour une femme sur un
   homme (« Suivi », `profileView.followingHim`). Toujours sur le profil, jamais sur les cartes de la Galerie.
+
+## Valeur des crédits des femmes
+
+État (`supabase/sql/bascule_valeur_credits_femmes.sql`, exécuté en production le 2026-12-29 : contrôle tout à true ; recherche avant,
+en lecture seule : `recherche_valeur_credits_femmes.sql`). Aucune fonction n'a été créée ni modifiée (facturation comprise).
+
+- Les tokens restent l'argent des hommes (prix des packs et des appels inchangés). Les femmes reçoivent 47,5 % des tokens pour les
+  appels directs, le Hasard et les cadeaux (`female_share_percentage`, `hasard_female_share_percentage`, `gift_female_share_percent`) ;
+  Karea 52,5 %. Un crédit vaut `withdrawal_rate_usd` = 0,01 $ au retrait : minimum 20 $ = 2 000 crédits, bonus de bienvenue 5 $ =
+  500 crédits (calculés par la base). Crédits entiers par minute, arrondis comme avant (25 tokens → 12 crédits).
+- Bascule faite une seule fois (refusée si un appel est en cours ou si elle est déjà faite) : soldes « option C » (appels directs et
+  Hasard recalculés à 47,5 % et 0,01 $, le reste garde sa valeur en dollars, aucun solde en baisse) ; journal avant / après dans
+  `credit_value_conversions` (équipe seulement) et le journal admin. Bonus de bienvenue enregistrés, même versés : 500 crédits (garde la
+  règle « 15 $ de vrais gains » au retrait). Tâches : 2, 4, 2, 19 crédits. Seuils des niveaux inchangés. L'historique des transactions
+  garde les anciens crédits (vrais gains de la règle du bonus : anciens appels un peu sous-comptés, anciens cadeaux sur-comptés).
+- Appli : carte des crédits du profil (`WomanProfileHome`) avec « ≈ X $ » et « 100 crédits = 1 $ » (`me.creditsRate`), même calcul que
+  `/credits` (`formatUsdFloor`, `RATE_EXAMPLE_CREDITS` dans `src/lib/currency.ts`, valeur lue par `loadWithdrawalRateUsd` ; illisible :
+  seulement les crédits). `/retrait` et ses messages (`src/lib/withdrawals.ts`) disent « crédits ». Admin › Réglages : « Valeur d'un
+  crédit au retrait » ($ par crédit) avec un avertissement orange (champ `warning` de `CONFIG_META`). Finances, Vue d'ensemble et la
+  fiche admin disent encore « taux de retrait » et « tokens gagnés ».

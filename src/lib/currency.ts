@@ -3,8 +3,22 @@ import type { createClient } from '@/lib/supabase/client'
 
 type BrowserClient = ReturnType<typeof createClient>
 
-/** Clé app_config : valeur d'un token pour la femme au moment du retrait, en dollars US. */
+/** Clé app_config : valeur d'un crédit (gains des femmes) au moment du retrait, en dollars US. */
 export const WITHDRAWAL_RATE_KEY = 'withdrawal_rate_usd'
+
+/** Nombre de crédits de la ligne d'exemple « 100 crédits = … $ » (le montant vient de withdrawal_rate_usd). */
+export const RATE_EXAMPLE_CREDITS = 100
+
+/** Arrondi au cent inférieur, sans les erreurs de virgule flottante (3,8 × 100 = 379,999…). */
+export const floorCents = (usd: number) => Math.floor(Number((usd * 100).toFixed(6))) / 100
+
+/**
+ * Dollars dans la langue de l'appli, arrondis au cent inférieur (on n'annonce jamais plus que ce qui
+ * sera versé) : « 40,26 $ » pour un solde, « 1 $ » pour la ligne du taux (minimumFractionDigits 0).
+ */
+export function formatUsdFloor(usd: number, locale: string, minimumFractionDigits: number): string {
+  return `${new Intl.NumberFormat(locale, { minimumFractionDigits, maximumFractionDigits: 2 }).format(floorCents(usd))} $`
+}
 
 export interface LocalCurrency {
   currency_code: string
@@ -19,7 +33,7 @@ export function configNumber(value: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
-/** Taux de retrait en dollars par token, ou null s'il n'est pas défini dans app_config. */
+/** Valeur d'un crédit au retrait, en dollars, ou null si elle n'est pas définie dans app_config. */
 export async function loadWithdrawalRateUsd(supabase: BrowserClient): Promise<number | null> {
   const { data } = await supabase.from('app_config').select('value').eq('key', WITHDRAWAL_RATE_KEY).maybeSingle()
   return configNumber(data?.value)

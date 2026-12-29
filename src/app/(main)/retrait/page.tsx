@@ -120,13 +120,13 @@ function HistoryItem({ withdrawal: w }: { withdrawal: Withdrawal }) {
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px]">
         <span className="font-bold text-[var(--app-text-primary)]">
-          {w.tokens} tokens · {local ?? usd}
+          {w.tokens} crédit{w.tokens > 1 ? 's' : ''} · {local ?? usd}
           {local && <span className="font-normal text-[var(--app-text-muted)]"> ({usd})</span>}
         </span>
         <span className="text-[var(--app-text-muted)]">{dateTimeFormat.format(new Date(w.created_at))}</span>
       </div>
       {w.status === 'rejected' && (
-        <p className="text-[11px] text-[var(--app-text-secondary)]">Les {w.tokens} tokens ont été rendus à votre solde.</p>
+        <p className="text-[11px] text-[var(--app-text-secondary)]">{w.tokens > 1 ? `Les ${w.tokens} crédits ont été rendus à votre solde.` : 'Le crédit a été rendu à votre solde.'}</p>
       )}
       {w.note && (
         <p className="rounded-xl bg-[var(--app-bg)] border border-[var(--app-border)] px-3 py-2 text-[11px] text-[var(--app-text-secondary)] whitespace-pre-line break-words" data-testid="withdrawal-note">
@@ -145,7 +145,7 @@ export default function RetraitPage() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
-  // Taux de retrait (app_config, en dollars par token) et monnaie locale de la membre
+  // Valeur d'un crédit au retrait (app_config, en dollars par crédit) et monnaie locale de la membre
   const [payout, setPayout] = useState<{ rateUsd: number | null; currency: LocalCurrency | null }>({ rateUsd: null, currency: null })
   // Minimum de retrait en dollars, progression et ce qui manque : calculés par la base (get_my_withdrawal_status)
   const [status, setStatus] = useState<WithdrawalStatusInfo | null>(null)
@@ -301,7 +301,7 @@ export default function RetraitPage() {
   }
 
   const earnedTokens = Math.floor(Number(profile?.earned_tokens || 0))
-  // Équivalent estimé : tokens × taux de retrait (app_config), converti dans la monnaie locale
+  // Équivalent estimé : crédits × valeur d'un crédit (app_config), converti dans la monnaie locale
   const estimatedAmount = payout.rateUsd !== null ? formatUsdAsLocal(earnedTokens * payout.rateUsd, payout.currency) : null
 
   const selectedCountry = mobileMoneyCountry(country)
@@ -312,7 +312,7 @@ export default function RetraitPage() {
     payout.rateUsd !== null && requestedTokens > 0 ? formatUsdAsLocal(requestedTokens * payout.rateUsd, requestCurrency) : null
   const ready = status?.available ? status : null
   const minimum = ready ? { minUsd: ready.min_usd, minTokens: ready.min_tokens } : null
-  // Plus petite demande acceptée par la base (au moins 1 token)
+  // Plus petite demande acceptée par la base (au moins 1 crédit)
   const requestMin = ready?.request_min_tokens ?? 1
   const isUnavailable = payout.rateUsd === null || !ready
   const cannotWithdraw = !ready || !ready.can_withdraw
@@ -353,11 +353,11 @@ export default function RetraitPage() {
       lines = [{ label: method === 'binance' ? 'Identifiant Binance' : 'Identifiant ePay', value: account }]
     }
 
-    if (!(requestedTokens > 0)) return { error: 'Indiquez un nombre de tokens entier, supérieur à 0.' }
+    if (!(requestedTokens > 0)) return { error: 'Indiquez un nombre de crédits entier, supérieur à 0.' }
     if (requestedTokens < requestMin) {
-      return { error: minimum && minimum.minUsd > 0 ? withdrawalMinimumSentence(minimum) : `Indiquez au moins ${requestMin} token${requestMin > 1 ? 's' : ''}.` }
+      return { error: minimum && minimum.minUsd > 0 ? withdrawalMinimumSentence(minimum) : `Indiquez au moins ${requestMin} crédit${requestMin > 1 ? 's' : ''}.` }
     }
-    if (requestedTokens > earnedTokens) return { error: `Solde insuffisant : vous pouvez retirer au plus ${earnedTokens} tokens.` }
+    if (requestedTokens > earnedTokens) return { error: `Solde insuffisant : vous pouvez retirer au plus ${earnedTokens} crédit${earnedTokens > 1 ? 's' : ''}.` }
 
     return { method, details, tokens: requestedTokens, title, lines, estimate: requestEstimate }
   }
@@ -451,7 +451,7 @@ export default function RetraitPage() {
           </div>
           <div className="flex items-baseline gap-2">
             <p className="text-3xl font-black text-emerald-400 font-mono" data-testid="withdrawal-balance">{earnedTokens}</p>
-            <span className="text-sm font-bold text-emerald-500">Tokens gagnés</span>
+            <span className="text-sm font-bold text-emerald-500">Crédits gagnés</span>
           </div>
           <p className="text-xs text-[var(--app-text-secondary)] font-medium pt-1">
             Équivalent estimé :{' '}
@@ -686,7 +686,7 @@ export default function RetraitPage() {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor="withdrawal-tokens" className={LABEL}>Nombre de tokens à retirer</label>
+              <label htmlFor="withdrawal-tokens" className={LABEL}>Nombre de crédits à retirer</label>
               {earnedTokens > 0 && (
                 <button
                   type="button"
@@ -722,7 +722,7 @@ export default function RetraitPage() {
                   {minimum && minimum.minUsd > 0 ? ' · ' : ''}
                 </>
               )}
-              {minimum && minimum.minUsd > 0 && `Minimum : ${formatDollars(minimum.minUsd)} (${minimum.minTokens.toLocaleString('fr-FR')} tokens)`}
+              {minimum && minimum.minUsd > 0 && `Minimum : ${formatDollars(minimum.minUsd)} (${minimum.minTokens.toLocaleString('fr-FR')} crédits)`}
             </p>
           </div>
 
@@ -819,7 +819,7 @@ export default function RetraitPage() {
                 </div>
               ))}
               <div className="flex justify-between gap-3">
-                <dt className="text-[var(--app-text-muted)]">Tokens</dt>
+                <dt className="text-[var(--app-text-muted)]">Crédits</dt>
                 <dd className="font-semibold font-mono">{pending.tokens}</dd>
               </div>
               {pending.estimate && (
@@ -831,7 +831,7 @@ export default function RetraitPage() {
             </dl>
 
             <p className="text-[11px] leading-relaxed text-[var(--app-text-secondary)]">
-              Vérifiez bien ces informations. Les tokens quittent votre solde dès l’envoi ; si la demande est refusée, ils vous sont rendus.
+              Vérifiez bien ces informations. Les crédits quittent votre solde dès l’envoi ; si la demande est refusée, ils vous sont rendus.
             </p>
 
             <div className="grid grid-cols-2 gap-3">

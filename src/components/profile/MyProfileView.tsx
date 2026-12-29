@@ -30,6 +30,7 @@ import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { countryName, toCountryCode } from '@/lib/utils/country'
 import { needsVerification } from '@/lib/verification'
 import { fetchSupportWhatsapp, whatsappHref } from '@/lib/support'
+import { loadWithdrawalRateUsd } from '@/lib/currency'
 import { useInstall } from '@/components/install/InstallButton'
 import type { Profile } from '@/types/database'
 import { LEGAL_PATHS } from '@/content/legal/constants'
@@ -70,6 +71,8 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
   const [tasksToClaim, setTasksToClaim] = useState<number | null>(null)
   // Note moyenne (case « Notation ») : null avant le nombre minimal de notes
   const [ratingAverage, setRatingAverage] = useState<number | null>(null)
+  // Valeur d'un crédit au retrait (app_config) : valeur en dollars sur la carte des crédits
+  const [withdrawalRateUsd, setWithdrawalRateUsd] = useState<number | null>(null)
   const [supportNumber, setSupportNumber] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -145,6 +148,12 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
             }
             setRatingAverage(data.enough ? data.average : null)
           })
+          // Illisible : la carte montre seulement le nombre de crédits, sans valeur en dollars
+          void loadWithdrawalRateUsd(supabase)
+            .then((rate) => {
+              if (isMounted) setWithdrawalRateUsd(rate)
+            })
+            .catch((err) => console.error('[profil] Valeur des crédits indisponible :', err))
         }
         if (fans.error || following.error) console.error('[profil] Fans / Suivis indisponibles :', fans.error ?? following.error)
         else setCounts({ fans: fans.count ?? 0, following: following.count ?? 0 })
@@ -226,6 +235,7 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
           onEdit={() => router.push('/profile/edit')}
           onSettings={() => router.push('/settings')}
           onCredits={() => router.push('/credits')}
+          rateUsd={withdrawalRateUsd}
           level={femaleLevel}
           onLevel={() => router.push('/niveau')}
           tasksToClaim={tasksToClaim}

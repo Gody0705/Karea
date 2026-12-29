@@ -5,6 +5,7 @@ import { CountryFlag } from '@/components/gallery/CountryFlag'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { BRAND_GRADIENT } from '@/components/brand/styles'
 import type { MessageKey } from '@/lib/i18n/translate'
+import { RATE_EXAMPLE_CREDITS, formatUsdFloor } from '@/lib/currency'
 import { formatAverage } from '@/lib/ratings'
 import { calculateAge } from '@/lib/utils/age'
 import { countryName, toCountryCode } from '@/lib/utils/country'
@@ -31,6 +32,7 @@ export function WomanProfileHome({
   onEdit,
   onSettings,
   onCredits,
+  rateUsd,
   level,
   onLevel,
   tasksToClaim,
@@ -46,6 +48,8 @@ export function WomanProfileHome({
   onEdit: () => void
   onSettings: () => void
   onCredits: () => void
+  /** Valeur d'un crédit au retrait, en dollars (app_config) ; null tant qu'elle n'est pas chargée ou illisible */
+  rateUsd: number | null
   /** Niveau calculé par le serveur ; null tant qu'il n'est pas chargé */
   level: number | null
   onLevel: () => void
@@ -67,6 +71,12 @@ export function WomanProfileHome({
   const country = countryCode ? countryName(countryCode, locale, (key) => t(key as MessageKey)) : null
   const credits = Math.floor(Number(profile.earned_tokens ?? 0))
   const tokens = Math.floor(Number(profile.token_balance ?? 0))
+  // Valeur en dollars du solde et ligne « 100 crédits = 1 $ » : même calcul que la page Crédits
+  const creditsUsd = rateUsd !== null ? formatUsdFloor(credits * rateUsd, locale, 2) : null
+  const rateLine =
+    rateUsd !== null
+      ? t('me.creditsRate', { credits: formatNumber(RATE_EXAMPLE_CREDITS), amount: formatUsdFloor(RATE_EXAMPLE_CREDITS * rateUsd, locale, 0) })
+      : null
 
   const tiles: Tile[] = [
     {
@@ -186,10 +196,25 @@ export function WomanProfileHome({
             {t('me.creditsCard')}
             <ChevronRight aria-hidden="true" className="ms-auto h-5 w-5 rtl:rotate-180" />
           </span>
-          <span className="text-5xl font-black tracking-tight" data-testid="profile-credits-value">
-            {formatNumber(credits)}
+          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-5xl font-black tracking-tight" data-testid="profile-credits-value">
+              {formatNumber(credits)}
+            </span>
+            {creditsUsd && (
+              <span className="rounded-full bg-white/20 px-3 py-1 text-lg font-bold" data-testid="profile-credits-usd">
+                ≈ {creditsUsd}
+              </span>
+            )}
           </span>
-          <span className="text-sm font-medium text-white/85">{t('me.creditsCardHint')}</span>
+          <span className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-white/85">
+            {rateLine && (
+              <>
+                <span data-testid="profile-credits-rate">{rateLine}</span>
+                <span aria-hidden="true">·</span>
+              </>
+            )}
+            <span>{t('me.creditsCardHint')}</span>
+          </span>
         </button>
       </div>
 

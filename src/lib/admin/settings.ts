@@ -28,6 +28,8 @@ export interface ConfigMeta {
   min?: number
   max?: number
   integer?: boolean
+  /** Avertissement affiché en orange dans la liste et dans la fenêtre de modification */
+  warning?: string
 }
 
 export const CONFIG_GROUPS: { key: ConfigGroup; title: string; description?: string }[] = [
@@ -75,14 +77,21 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
   female_share_percentage: { label: 'Part des femmes sur les appels', group: 'share', unit: '%', hint: 'La part de la plateforme (le reste) se met à jour toute seule.' },
   platform_share_percentage: { label: 'Part de la plateforme sur les appels', group: 'share', unit: '%', derived: true, hint: '100 − part des femmes.' },
   gift_female_share_percent: { label: 'Part des femmes sur les cadeaux', group: 'share', unit: '%' },
-  withdrawal_rate_usd: { label: 'Taux de retrait (valeur d’un token pour la femme)', group: 'share', unit: '$ par token', hint: 'Sert à la dette envers les femmes et à la page Retrait.' },
+  withdrawal_rate_usd: {
+    label: 'Valeur d’un crédit au retrait',
+    group: 'share',
+    unit: '$ par crédit',
+    hint: 'Valeur en dollars d’un crédit gagné par une femme. Lue par les pages Crédits et Retrait, la carte des crédits du profil, la dette envers les femmes, et pour calculer en crédits le minimum de retrait et le bonus de bienvenue.',
+    warning:
+      'Changer cette valeur change tout de suite la valeur en dollars du solde de chaque femme : ses crédits ne bougent pas, mais ils valent plus ou moins au retrait. Les retraits déjà demandés gardent leur montant en dollars.',
+  },
   withdrawal_min_usd: {
     label: 'Minimum pour un retrait',
     group: 'share',
     unit: '$',
     min: 0,
     max: 10000,
-    hint: 'Une demande sous ce montant est refusée par le serveur (tokens calculés au taux de retrait). Le bonus de bienvenue compte pour l’atteindre, mais pas seul : il faut aussi des gains d’appels ou de cadeaux. 0 = pas de minimum.',
+    hint: 'Une demande sous ce montant est refusée par le serveur (crédits calculés avec la valeur d’un crédit). Le bonus de bienvenue compte pour l’atteindre, mais pas seul : il faut aussi des gains d’appels ou de cadeaux. 0 = pas de minimum.',
   },
   withdrawal_rate_usd_per_token: { label: 'Ancien taux de retrait', group: 'other', unit: '$ par token', unused: true, hint: 'Ancienne clé, lue par aucun code : le taux utilisé est withdrawal_rate_usd.' },
   hasard_price_per_minute: { label: 'Tarif du Hasard', group: 'hasard', unit: 'tokens/min', hint: 'Débité à chaque minute après les 30 premières secondes.' },
@@ -197,7 +206,7 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
     unit: '$',
     min: 0.01,
     max: 1000,
-    hint: 'Versée en crédits au taux de retrait du jour de la vérification. Les femmes ne voient jamais de dollars, seulement les crédits.',
+    hint: 'Versée en crédits selon la valeur d’un crédit le jour de la vérification. Les femmes ne voient jamais de dollars, seulement les crédits.',
   },
   welcome_bonus_remaining: {
     label: 'Bonus de bienvenue restants',

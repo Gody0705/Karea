@@ -6,16 +6,10 @@ import { ArrowLeft, ChevronRight, Clock, Headset, Info, Loader2, ShieldCheck, Wa
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { BRAND_GRADIENT } from '@/components/brand/styles'
-import { loadWithdrawalRateUsd } from '@/lib/currency'
+import { RATE_EXAMPLE_CREDITS, formatUsdFloor, loadWithdrawalRateUsd } from '@/lib/currency'
 import { fetchSupportWhatsapp, whatsappHref } from '@/lib/support'
 import { WITHDRAWAL_METHOD_LABELS, formatPhone, loadWithdrawalMinimum, type WithdrawalMinimumValue } from '@/lib/withdrawals'
 import type { Profile, Withdrawal } from '@/types/database'
-
-/** Nombre de crédits de la ligne d'exemple « 100 crédits = … $ » (le montant vient du taux d'app_config). */
-const RATE_EXAMPLE_CREDITS = 100
-
-/** Arrondi au cent inférieur, sans les erreurs de virgule flottante (3,8 × 100 = 379,999…). */
-const floorCents = (usd: number) => Math.floor(Number((usd * 100).toFixed(6))) / 100
 
 /** Compte de retrait utilisé la dernière fois : « M-Pesa · +243 812 345 678 », « Binance · 123456789 »… */
 function accountSummary(w: Pick<Withdrawal, 'method' | 'details'>): string {
@@ -140,8 +134,7 @@ export default function CreditsPage() {
 
   const formatNumber = (n: number) => new Intl.NumberFormat(locale).format(n)
   // Dollars : « 3,80 $ » pour un solde, « 0,38 $ » ou « 1 $ » pour la ligne du taux
-  const formatUsd = (usd: number, minimumFractionDigits: number) =>
-    `${new Intl.NumberFormat(locale, { minimumFractionDigits, maximumFractionDigits: 2 }).format(floorCents(usd))} $`
+  const formatUsd = (usd: number, minimumFractionDigits: number) => formatUsdFloor(usd, locale, minimumFractionDigits)
   const credits = Math.floor(Number(profile.earned_tokens ?? 0))
   const creditsUsd = rateUsd !== null ? formatUsd(credits * rateUsd, 2) : null
   const rateLine = rateUsd !== null ? t('me.creditsRate', { credits: formatNumber(RATE_EXAMPLE_CREDITS), amount: formatUsd(RATE_EXAMPLE_CREDITS * rateUsd, 0) }) : null

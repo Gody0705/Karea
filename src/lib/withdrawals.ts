@@ -7,7 +7,7 @@ import type { WithdrawalMethod, WithdrawalStatus, WithdrawalStatusInfo } from '@
 
 type BrowserClient = ReturnType<typeof createClient>
 
-/** Minimum de retrait : en dollars (Admin › Réglages, withdrawal_min_usd) et en tokens, calculé par la base. */
+/** Minimum de retrait : en dollars (Admin › Réglages, withdrawal_min_usd) et en crédits, calculé par la base. */
 export interface WithdrawalMinimumValue {
   minUsd: number
   minTokens: number
@@ -126,24 +126,24 @@ export function formatWithdrawalAmount(amount: number | string | null, currencyC
   return `${value.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${currencyCode}`
 }
 
-/** Phrase du minimum : « Retrait possible à partir de 20 $ (5 264 tokens). » */
+/** Phrase du minimum : « Retrait possible à partir de 20 $ (2 000 crédits). » */
 export const withdrawalMinimumSentence = (minimum: WithdrawalMinimumValue) =>
-  `Retrait possible à partir de ${formatDollars(minimum.minUsd)} (${minimum.minTokens.toLocaleString('fr-FR')} tokens).`
+  `Retrait possible à partir de ${formatDollars(minimum.minUsd)} (${minimum.minTokens.toLocaleString('fr-FR')} crédits).`
 
 /**
  * Message d'erreur (en français) d'une demande de retrait refusée par la base.
- * minimum : celui affiché sur la page (sinon le nombre de tokens renvoyé par la base).
+ * minimum : celui affiché sur la page (sinon le nombre de crédits renvoyé par la base).
  */
 export function withdrawalErrorMessage(error: unknown, method: WithdrawalMethod, minimum?: WithdrawalMinimumValue | null): string {
   const message = String((error as { message?: string })?.message ?? '')
   const detail = String((error as { details?: string | null })?.details ?? '')
   if (message.includes('KAREA_WITHDRAWAL_BELOW_MIN')) {
-    return minimum && minimum.minUsd > 0 ? withdrawalMinimumSentence(minimum) : `Le minimum pour un retrait est de ${detail || '?'} tokens.`
+    return minimum && minimum.minUsd > 0 ? withdrawalMinimumSentence(minimum) : `Le minimum pour un retrait est de ${detail || '?'} crédits.`
   }
   if (message.includes('KAREA_WITHDRAWAL_NEEDS_REAL_EARNINGS')) {
     return 'Le bonus de bienvenue ne suffit pas seul : il faut aussi des gains d’appels ou de cadeaux pour atteindre le minimum de retrait.'
   }
-  if (message.includes('KAREA_WITHDRAWAL_INSUFFICIENT')) return `Solde insuffisant : vous pouvez retirer au plus ${detail || '0'} tokens.`
+  if (message.includes('KAREA_WITHDRAWAL_INSUFFICIENT')) return `Solde insuffisant : vous pouvez retirer au plus ${detail || '0'} crédits.`
   if (message.includes('KAREA_WITHDRAWAL_INVALID_DETAILS')) {
     if (detail === 'country') return 'Choisissez votre pays.'
     if (detail === 'network') return 'Choisissez votre réseau Mobile Money.'
@@ -156,7 +156,7 @@ export function withdrawalErrorMessage(error: unknown, method: WithdrawalMethod,
     ['KAREA_WITHDRAWAL_WOMEN_ONLY', 'Le retrait des gains est réservé aux femmes.'],
     ['KAREA_ACCOUNT_RESTRICTED', 'Votre compte est suspendu : les retraits sont bloqués pour le moment.'],
     ['KAREA_WITHDRAWAL_UNAVAILABLE', 'Les retraits sont momentanément indisponibles. Réessayez plus tard.'],
-    ['KAREA_WITHDRAWAL_INVALID_AMOUNT', 'Indiquez un nombre de tokens entier, supérieur à 0.'],
+    ['KAREA_WITHDRAWAL_INVALID_AMOUNT', 'Indiquez un nombre de crédits entier, supérieur à 0.'],
     ['KAREA_WITHDRAWAL_INVALID_METHOD', 'Choisissez un mode de retrait.'],
     ['Could not find the function', 'Les retraits ne sont pas encore activés. Réessayez plus tard.'],
   ]
