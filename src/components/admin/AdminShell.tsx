@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowLeft, BadgeCheck, ChartLine, Ellipsis, Flag, Images, LayoutDashboard, ScrollText, Settings, Users, Wallet } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, ChartLine, Ellipsis, Flag, Images, LayoutDashboard, Megaphone, ScrollText, Settings, Users, Wallet } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { BRAND_GRADIENT } from '@/components/brand/styles'
 
@@ -16,6 +16,7 @@ const NAV: NavItem[] = [
   { href: '/admin/photos', label: 'Photos', short: 'Photos', icon: Images, mobile: 'bar' },
   { href: '/admin/withdrawals', label: 'Retraits', short: 'Retraits', icon: Wallet, badge: 'withdrawals', mobile: 'more' },
   { href: '/admin/finances', label: 'Finances', short: 'Finances', icon: ChartLine, mobile: 'more' },
+  { href: '/admin/announcements', label: 'Annonces', short: 'Annonces', icon: Megaphone, mobile: 'more' },
   { href: '/admin/settings', label: 'Réglages', short: 'Réglages', icon: Settings, mobile: 'more' },
   { href: '/admin/logs', label: 'Journal', short: 'Journal', icon: ScrollText, mobile: 'more' },
 ]

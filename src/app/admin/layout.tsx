@@ -26,7 +26,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   if (isAdmin !== true) redirect('/')
 
   return (
-    <LocaleProvider namespaces={['common', 'verification']} applyDirection={false}>
+    <LocaleProvider namespaces={['common', 'verification', 'announcement']} applyDirection={false}>
       <AdminShell adminEmail={user.email ?? null}>{children}</AdminShell>
     </LocaleProvider>
   )

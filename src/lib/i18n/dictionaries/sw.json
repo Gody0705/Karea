@@ -821,7 +821,8 @@
     "loadError": "Imeshindikana kupakia mipangilio yako.",
     "retry": "Jaribu tena",
     "photoBody": "{{name}} amekutumia picha.",
-    "videoBody": "{{name}} amekutumia video."
+    "videoBody": "{{name}} amekutumia video.",
+    "announcementTitle": "Timu ya Karea"
   },
   "chat": {
     "contactBlocked": "Kwa usalama wako, namba za simu, barua pepe, viungo na majina ya watumiaji haviruhusiwi kwenye ujumbe. Endelea na mazungumzo kwenye Karea.",
@@ -901,6 +902,11 @@
     "noticeTitle": "Sheria zetu zinabadilika: gundua Mkataba wa Wabunifu",
     "noticeText": "Sasa ni sehemu ya Masharti ya matumizi. Huhitaji kufanya chochote: simu zako zinaendelea kama kawaida.",
     "read": "Soma Mkataba",
+    "ok": "Nimeelewa"
+  },
+  "announcement": {
+    "header": "Ujumbe kutoka Karea",
+    "signature": "Timu ya Karea",
     "ok": "Nimeelewa"
   }
 }

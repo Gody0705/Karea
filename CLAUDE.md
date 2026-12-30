@@ -589,3 +589,29 @@ en lecture seule : `recherche_valeur_credits_femmes.sql`). Aucune fonction n'a �
   seulement les crédits). `/retrait` et ses messages (`src/lib/withdrawals.ts`) disent « crédits ». Admin › Réglages : « Valeur d'un
   crédit au retrait » ($ par crédit) avec un avertissement orange (champ `warning` de `CONFIG_META`). Finances, Vue d'ensemble et la
   fiche admin disent encore « taux de retrait » et « tokens gagnés ».
+
+## Annonces de l'équipe Karea
+
+État (`supabase/sql/annonces.sql`, exécuté en production le 2026-12-30 : contrôle tout à true). Le SQL ajoute deux tables et des
+fonctions ; seul objet existant changé : la contrainte `push_outbox_kind_check` (type 'announcement'), gardée par un contrôle de la liste.
+Aucune fonction existante modifiée (`_push_enqueue` ne connaît pas les annonces : le SQL ajoute les lignes de la file lui-même).
+
+- Tables `announcements` (public 'female' / 'male' / 'all', texte `body` par langue, français obligatoire, 1000 caractères au plus,
+  brouillon / envoyée / retirée, nombres figés à l'envoi) et `announcement_views` (« vu »), fermées aux membres.
+- Qui la voit (`_announcement_reaches`, règle unique) : le bon sexe, et un compte créé avant l'envoi (`profiles.created_at <= sent_at`) ;
+  l'envoi compte et notifie sans les comptes bannis ou suspendus (`_announcement_audience`).
+- Appli : fenêtre `AnnouncementNotice` (dans `MainAppShell`, femmes et hommes) : `get_my_announcement` (la plus ancienne pas encore vue)
+  à l'ouverture et au retour sur l'appli (30 s au plus souvent), texte dans la langue de l'appli sinon le français (`pickAnnouncementText`,
+  `src/lib/announcements.ts`), signée « L'équipe Karea ». « J'ai compris », Échap ou le fond : `mark_my_announcement_seen` (plus jamais,
+  sur aucun appareil). Elle s'ouvre après 1500 ms (la Charte et le bonus de bienvenue passent avant), attend la fin d'un appel ou d'une
+  autre fenêtre et s'efface si une autre s'ouvre. Textes : espace `announcement` des 7 dictionnaires.
+- Notification : type `announcement` (pas d'interrupteur dans la page Notifications pour l'instant), une par personne qui a un appareil,
+  par paquets de 200 lignes (chaque paquet appelle le site une fois), durée 3 jours. Titre `push.announcementTitle`, début du texte dans
+  la langue de l'appareil (180 caractères, `announcementPushBody`) ; la toucher ouvre `/profile`, où la fenêtre s'affiche.
+- Admin › Annonces (`/admin/announcements`, `AdminAnnouncements`, rôle 'admin' seulement) : liste (« Vue par X sur Y », notifications),
+  brouillon avec les 7 langues et l'aperçu (`admin_save_announcement`, pas de motif : rien n'est envoyé), « Envoyer »
+  (`admin_send_announcement`, motif de 3 caractères, nombre de personnes et d'appareils dans la confirmation ; plus modifiable ensuite),
+  « Retirer » (`admin_withdraw_announcement`, motif : plus de fenêtre pour qui ne l'a pas vue, notifications pas encore parties annulées).
+  Journal : `announcement_save`, `announcement_send`, `announcement_withdraw`.
+- Première annonce (valeur des crédits, 100 crédits = 1 $, « environ 3 fois plus d'argent par minute d'appel ») ajoutée par le SQL en
+  brouillon pour les femmes (id `5a1e2026-1229-4c2e-8d1a-000000000001`), envoyée par l'équipe depuis Admin › Annonces.

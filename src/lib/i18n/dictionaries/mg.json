@@ -821,7 +821,8 @@
     "loadError": "Tsy nety nampidirina ny fikiranao.",
     "retry": "Andramo indray",
     "photoBody": "Nandefa sary ho anao i {{name}}.",
-    "videoBody": "Nandefa horonantsary ho anao i {{name}}."
+    "videoBody": "Nandefa horonantsary ho anao i {{name}}.",
+    "announcementTitle": "Ny ekipan’i Karea"
   },
   "chat": {
     "contactBlocked": "Ho fiarovana anao, tsy azo apetraka ao anaty hafatra ny laharana finday, ny mailaka, ny rohy ary ny anarana mpampiasa. Tohizo ao amin’ny Karea ny resaka.",
@@ -901,6 +902,11 @@
     "noticeTitle": "Miova ny fitsipikay: fantaro ny Satan’ny mpamorona",
     "noticeText": "Anisan’ny Fepetra fampiasana izy izao. Tsy mila manao na inona na inona ianao: mitohy ara-dalàna ny antsonao.",
     "read": "Vakio ny Sata",
+    "ok": "Azoko"
+  },
+  "announcement": {
+    "header": "Hafatra avy amin’i Karea",
+    "signature": "Ny ekipan’i Karea",
     "ok": "Azoko"
   }
 }

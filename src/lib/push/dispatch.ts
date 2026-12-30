@@ -3,6 +3,7 @@ import type { AdminClient } from '@/lib/supabase/admin'
 import { getMessages } from '@/lib/i18n/server'
 import { createTranslator, type Translator } from '@/lib/i18n/translate'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@/lib/i18n/config'
+import { ANNOUNCEMENT_PUSH_URL, announcementPushBody, pickAnnouncementText } from '@/lib/announcements'
 import { PUSH_VAPID_SUBJECT, type PushKind, type PushPayload } from './config'
 
 /**
@@ -50,8 +51,8 @@ function displayName(value: unknown, t: Translator): string {
   return name || t('push.someone')
 }
 
-/** Texte et page de la notification, dans la langue de l'appareil */
-export function buildPushPayload(push: Pick<ClaimedPush, 'kind' | 'data' | 'tag'>, t: Translator): PushPayload {
+/** Texte et page de la notification, dans la langue de l'appareil (locale : celle du traducteur t) */
+export function buildPushPayload(push: Pick<ClaimedPush, 'kind' | 'data' | 'tag'>, t: Translator, locale: Locale = DEFAULT_LOCALE): PushPayload {
   const data = push.data ?? {}
   const name = displayName(data.name, t)
   const base = { kind: push.kind, tag: push.tag, focusOnly: false, renotify: true, requireInteraction: false }
@@ -91,6 +92,12 @@ export function buildPushPayload(push: Pick<ClaimedPush, 'kind' | 'data' | 'tag'
         url: '/niveau',
       }
     }
+    case 'announcement': {
+      // Texte écrit par l'équipe dans Admin › Annonces : langue de l'appareil, sinon le français.
+      // Toucher la notification ouvre le Profil, où la fenêtre de l'annonce s'affiche.
+      const picked = pickAnnouncementText(data.body as Record<string, unknown> | undefined, locale)
+      return { ...base, title: t('push.announcementTitle'), body: picked ? announcementPushBody(picked.text) : '', url: ANNOUNCEMENT_PUSH_URL }
+    }
   }
 }
 
@@ -99,8 +106,9 @@ export async function dispatchPendingPushes(admin: AdminClient, keys: VapidKeys)
   const totals: DispatchResult = { sent: 0, failed: 0, removedDevices: 0 }
   const translators = new Map<Locale, Translator>()
 
+  const localeOf = (lang: string): Locale => (isLocale(lang) ? lang : DEFAULT_LOCALE)
   const translatorFor = async (lang: string): Promise<Translator> => {
-    const locale: Locale = isLocale(lang) ? lang : DEFAULT_LOCALE
+    const locale = localeOf(lang)
     let t = translators.get(locale)
     if (!t) {
       t = createTranslator(await getMessages(locale))
@@ -128,7 +136,7 @@ export async function dispatchPendingPushes(admin: AdminClient, keys: VapidKeys)
 
         await Promise.all(
           (push.subscriptions ?? []).map(async (device) => {
-            const payload = buildPushPayload(push, await translatorFor(device.lang))
+            const payload = buildPushPayload(push, await translatorFor(device.lang), localeOf(device.lang))
             try {
               await sendNotification(
                 { endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },

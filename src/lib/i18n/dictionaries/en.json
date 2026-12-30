@@ -821,7 +821,8 @@
     "loadError": "Couldn’t load your settings.",
     "retry": "Try again",
     "photoBody": "{{name}} sent you a photo.",
-    "videoBody": "{{name}} sent you a video."
+    "videoBody": "{{name}} sent you a video.",
+    "announcementTitle": "The Karea team"
   },
   "chat": {
     "contactBlocked": "For your safety, phone numbers, emails, links and usernames aren’t allowed in messages. Keep chatting on Karea.",
@@ -901,6 +902,11 @@
     "noticeTitle": "Our rules are changing: discover the Creator Charter",
     "noticeText": "It is now part of the Terms of use. You don’t need to do anything: your calls continue as usual.",
     "read": "Read the Charter",
+    "ok": "Got it"
+  },
+  "announcement": {
+    "header": "Message from Karea",
+    "signature": "The Karea team",
     "ok": "Got it"
   }
 }

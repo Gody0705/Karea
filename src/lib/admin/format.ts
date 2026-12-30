@@ -301,6 +301,12 @@ export function adminErrorMessage(error: unknown): string {
     ['KAREA_WELCOME_BONUS_NOT_VERIFIED', 'Impossible de verser : ce compte n’est plus vérifié, ou il est suspendu ou banni.'],
     ['KAREA_WELCOME_BONUS_NO_PLACE', 'Plus de bonus de bienvenue disponible : augmentez « Bonus de bienvenue restants » dans Réglages.'],
     ['KAREA_WELCOME_BONUS_NOT_SET', 'Montant du bonus impossible à calculer : vérifiez « Valeur du bonus de bienvenue » et le taux de retrait dans Réglages.'],
+    ['KAREA_ANNOUNCEMENT_NOT_DRAFT', 'Cette annonce a déjà été envoyée : elle ne peut plus être modifiée ni renvoyée.'],
+    ['KAREA_ANNOUNCEMENT_NOT_SENT', 'Cette annonce n’est pas (ou plus) envoyée : rien à retirer.'],
+    ['KAREA_ANNOUNCEMENT_TEXT_REQUIRED', 'Le texte en français est obligatoire.'],
+    ['KAREA_ANNOUNCEMENT_TOO_LONG', 'Texte trop long : 1000 caractères au plus par langue.'],
+    ['KAREA_INVALID_VALUE', 'Valeur invalide.'],
+    ['KAREA_NOT_FOUND', 'Élément introuvable : il n’existe plus.'],
     ['PHOTO_NOT_FOUND', 'Cette photo n’existe plus.'],
     ['INVALID_AVATAR_URL', 'Cette photo ne peut pas devenir la photo de profil.'],
     [

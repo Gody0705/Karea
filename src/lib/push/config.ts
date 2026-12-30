@@ -5,7 +5,7 @@
  *  1. Le navigateur s'abonne (seulement après un toucher sur « Activer les notifications ») et
  *     enregistre son adresse d'envoi dans la base (save_push_subscription).
  *  2. La base met les notifications dans sa file d'attente (appel qui sonne, message reçu quand
- *     l'appli est fermée, retrait payé, nouveau niveau) puis appelle PUSH_DISPATCH_PATH.
+ *     l'appli est fermée, retrait payé, nouveau niveau, annonce de l'équipe Karea) puis appelle PUSH_DISPATCH_PATH.
  *  3. Le site relit la file avec la clé du serveur et envoie chaque notification avec les clés VAPID.
  *  4. Le service worker (public/sw.js) l'affiche et ouvre la bonne page quand on la touche.
  */
@@ -22,7 +22,7 @@ export const PUSH_VAPID_SUBJECT = 'mailto:contact@livekarea.app'
 /** Message envoyé par le service worker à l'appli ouverte : aller sur une page */
 export const PUSH_OPEN_MESSAGE = 'karea-push-open'
 
-export type PushKind = 'call' | 'call_missed' | 'message' | 'withdrawal_paid' | 'level_up'
+export type PushKind = 'call' | 'call_missed' | 'message' | 'withdrawal_paid' | 'level_up' | 'announcement'
 
 /** Types réglables dans la page Notifications (les deux derniers seulement pour les femmes) */
 export const PUSH_SETTING_KEYS = ['calls', 'messages', 'withdrawals', 'levels'] as const

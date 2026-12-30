@@ -1,4 +1,5 @@
 import type { NotificationSettings, PushSettingKey } from '@/lib/push/config'
+import type { Locale } from '@/lib/i18n/config'
 
 export type Json =
   | string
@@ -1283,6 +1284,36 @@ export interface Database {
         /** Fiche admin : Charte acceptée ou non, quand, versions acceptées */
         Args: { p_user_id: string }
         Returns: AdminCreatorCharter
+      }
+      get_my_announcement: {
+        /** Annonce de l'équipe Karea à montrer une fois (la plus ancienne pas encore vue), ou null (annonces.sql) */
+        Args: Record<PropertyKey, never>
+        Returns: MyAnnouncement | null
+      }
+      mark_my_announcement_seen: {
+        /** « J'ai compris » : l'annonce ne revient plus, sur aucun appareil (false si elle ne concerne pas ce compte) */
+        Args: { p_id: string }
+        Returns: boolean
+      }
+      admin_list_announcements: {
+        /** Admin › Annonces : 100 plus récentes + personnes et appareils concernés maintenant, par public */
+        Args: Record<PropertyKey, never>
+        Returns: AdminAnnouncementList
+      }
+      admin_save_announcement: {
+        /** Créer (p_id null) ou modifier un brouillon ; rien n'est envoyé */
+        Args: { p_id: string | null; p_audience: AnnouncementAudience; p_body: AnnouncementBody }
+        Returns: AdminAnnouncement
+      }
+      admin_send_announcement: {
+        /** Envoyer un brouillon : fenêtre dans l'appli + notification ; motif obligatoire (3 caractères) */
+        Args: { p_id: string; p_reason: string }
+        Returns: AdminAnnouncement
+      }
+      admin_withdraw_announcement: {
+        /** Retirer une annonce envoyée ; motif obligatoire (3 caractères) */
+        Args: { p_id: string; p_reason: string }
+        Returns: AdminAnnouncement
       }
       get_profile_top_badges: {
         /** Liste vide avant le nombre minimal de notes */
@@ -2767,4 +2798,52 @@ export interface AdminWelcomeBonuses {
   usd_value: number | null
   tokens_now: number | null
   items: AdminWelcomeBonus[]
+}
+
+/** Annonces de l'équipe Karea (supabase/sql/annonces.sql) : public visé */
+export type AnnouncementAudience = 'female' | 'male' | 'all'
+export type AnnouncementStatus = 'draft' | 'sent' | 'withdrawn'
+/** Texte par langue de l'appli ; le français est toujours présent (texte de secours) */
+export type AnnouncementBody = Partial<Record<Locale, string>> & { fr: string }
+
+/** Annonce à montrer à la personne connectée (get_my_announcement) */
+export interface MyAnnouncement {
+  id: string
+  body: AnnouncementBody
+  sent_at: string
+}
+
+export interface AdminAnnouncement {
+  id: string
+  audience: AnnouncementAudience
+  body: AnnouncementBody
+  status: AnnouncementStatus
+  created_at: string
+  created_by: string | null
+  updated_at: string
+  updated_by: string | null
+  sent_at: string | null
+  sent_by: string | null
+  withdrawn_at: string | null
+  withdrawn_by: string | null
+  /** Figés à l'envoi : personnes concernées, personnes à qui une notification a été préparée */
+  recipient_count: number | null
+  push_count: number | null
+  /** Personnes qui ont touché « J'ai compris » (ou fermé la fenêtre) */
+  seen_count: number
+  /** File des notifications (gardée 7 jours), null une fois vidée */
+  push_status: { sent: number; waiting: number; failed: number; expired: number } | null
+}
+
+export interface AnnouncementAudienceCount {
+  /** Personnes concernées maintenant (comptes bannis ou suspendus retirés) */
+  people: number
+  /** Dont avec au moins un appareil abonné aux notifications */
+  with_push: number
+  devices: number
+}
+
+export interface AdminAnnouncementList {
+  announcements: AdminAnnouncement[]
+  audience_now: Record<AnnouncementAudience, AnnouncementAudienceCount>
 }

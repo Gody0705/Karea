@@ -821,7 +821,8 @@
     "loadError": "No se pudieron cargar tus ajustes.",
     "retry": "Reintentar",
     "photoBody": "{{name}} te envió una foto.",
-    "videoBody": "{{name}} te envió un video."
+    "videoBody": "{{name}} te envió un video.",
+    "announcementTitle": "El equipo de Karea"
   },
   "chat": {
     "contactBlocked": "Por tu seguridad, no se permiten números de teléfono, correos, enlaces ni nombres de usuario en los mensajes. Sigue la conversación en Karea.",
@@ -901,6 +902,11 @@
     "noticeTitle": "Nuestras normas cambian: descubre la Carta de las creadoras",
     "noticeText": "Ahora forma parte de las Condiciones de uso. No tienes que hacer nada: tus llamadas siguen con normalidad.",
     "read": "Leer la Carta",
+    "ok": "Entendido"
+  },
+  "announcement": {
+    "header": "Mensaje de Karea",
+    "signature": "El equipo de Karea",
     "ok": "Entendido"
   }
 }

@@ -17,6 +17,7 @@ import { CallRatingPrompt } from '@/components/rating/CallRatingPrompt'
 import { PushBridge } from '@/components/push/PushBridge'
 import { WelcomeBonusPrompt } from '@/components/welcome/WelcomeBonusPrompt'
 import { CreatorCharterNotice } from '@/components/legal/CreatorCharterNotice'
+import { AnnouncementNotice } from '@/components/announcements/AnnouncementNotice'
 import { InstallTracker } from '@/components/install/InstallTracker'
 import { LOGIN_PATH_SIGNED_OUT_ELSEWHERE, isSigningOut } from '@/lib/auth/signOut'
 import {
@@ -407,6 +408,9 @@ export function MainAppShell({
 
       {/* Femmes : fenêtre de bienvenue une seule fois quand le bonus de bienvenue est versé */}
       <WelcomeBonusPrompt userId={currentUser?.id ?? null} gender={currentProfile?.gender} ready={onboardingGate === 'ok' && !!currentUser} suspended={!!activeCall || !!incomingCall} />
+
+      {/* Annonce de l'équipe Karea (Admin › Annonces) : une fenêtre une seule fois par compte, femmes et hommes */}
+      <AnnouncementNotice userId={currentUser?.id ?? null} ready={onboardingGate === 'ok' && !!currentUser} suspended={!!activeCall || !!incomingCall} />
 
       {/* Notifications : appareil enregistré, notification touchée, fenêtre « Active les notifications » */}
       <PushBridge userId={currentUser?.id ?? null} ready={onboardingGate === 'ok' && !!currentUser} suspended={!!activeCall || !!incomingCall} />
