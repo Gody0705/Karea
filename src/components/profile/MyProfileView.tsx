@@ -35,6 +35,7 @@ import { loadWithdrawalRateUsd } from '@/lib/currency'
 import { useInstall } from '@/components/install/InstallButton'
 import { PROFILE_EDIT_BIO_PATH, fetchMyWelcomeMessage } from '@/lib/newMen'
 import type { MyWelcomeMessage, Profile } from '@/types/database'
+import { fetchMyProfile, mergeProfileUpdate } from '@/lib/profile/publicProfile'
 import { LEGAL_PATHS } from '@/content/legal/constants'
 
 /**
@@ -127,7 +128,7 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
         }
 
         const [{ data: p }, fans, following, support] = await Promise.all([
-          supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>(),
+          fetchMyProfile(supabase, user.id),
           supabase.from('follows').select('id', { count: 'exact', head: true }).eq('following_id', user.id),
           supabase.from('follows').select('id', { count: 'exact', head: true }).eq('follower_id', user.id),
           fetchSupportWhatsapp(supabase),
@@ -201,7 +202,8 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
     const channel = supabase
       .channel(`karea_my_profile_${profileId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${profileId}` }, (payload) => {
-        if (payload.new) setProfile((prev) => (prev ? { ...prev, ...(payload.new as Profile) } : prev))
+        // Complète mon profil sans effacer ce que le message ne contient pas (solde et gains : get_my_profile)
+        if (payload.new) setProfile((prev) => (prev ? mergeProfileUpdate(prev, payload.new as Record<string, unknown>) : prev))
       })
       .subscribe()
     const unsubscribe = subscribeAvatarChanges((userId, avatarUrl) => {

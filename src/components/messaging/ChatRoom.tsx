@@ -23,6 +23,7 @@ import {
   MessageCircleHeart,
 } from 'lucide-react'
 import type { Profile, Conversation, Message, Gift } from '@/types/database'
+import { fetchMyProfile, type PublicProfile } from '@/lib/profile/publicProfile'
 import { GiftDrawer } from '@/components/gifts/GiftDrawer'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
@@ -49,7 +50,7 @@ interface ChatRoomProps {
   currentUserId: string
   currentUserGender: 'male' | 'female'
   currentUserProfile?: Profile | null
-  partner: Profile
+  partner: PublicProfile
   initialMessages: Message[]
 }
 
@@ -139,15 +140,12 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   useEffect(() => {
     if (!currentUserId) return
 
+    // Son propre solde : par get_my_profile (la table ne donne plus le solde, même à soi)
     async function fetchBalance() {
-      const { data } = await supabase
-        .from('profiles')
-        .select('token_balance')
-        .eq('id', currentUserId)
-        .single()
-
-      if (data && typeof data.token_balance === 'number') {
-        setCurrentUserBalance(Math.floor(data.token_balance))
+      const { data } = await fetchMyProfile(supabase, currentUserId)
+      const balance = Number(data?.token_balance)
+      if (data && Number.isFinite(balance)) {
+        setCurrentUserBalance(Math.floor(balance))
       }
     }
 
@@ -164,8 +162,8 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           filter: `id=eq.${currentUserId}`,
         },
         (payload) => {
-          const updated = payload.new as Profile
-          if (updated && updated.token_balance !== undefined) {
+          const updated = payload.new as Partial<Profile>
+          if (updated && updated.token_balance !== undefined && updated.token_balance !== null) {
             setCurrentUserBalance(Math.floor(Number(updated.token_balance)))
           }
         }

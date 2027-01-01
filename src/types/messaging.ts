@@ -1,4 +1,5 @@
-import type { Profile, Message, Conversation } from '@/types/database'
+import type { Message, Conversation } from '@/types/database'
+import type { PublicProfile } from '@/lib/profile/publicProfile'
 
 export interface ConversationListItem {
   id: string
@@ -6,7 +7,7 @@ export interface ConversationListItem {
   woman_id: string
   is_unlocked_by_man: boolean
   unlocked_at: string | null
-  partner: Profile
+  partner: PublicProfile
   lastMessage: Message | null
   unreadCount: number
   updated_at: string

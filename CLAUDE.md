@@ -648,3 +648,26 @@ contrôles tout à true ; relevé avant, en lecture seule : `releve_minute_offer
 - Admin : Réglages « Nouveaux hommes » (`new_man_offers_since` en lecture seule), Finances « Nouveaux hommes » (`AdminNewMen` :
   `admin_free_call_stats`, `admin_welcome_message_stats`), fiche d'une femme « Message d'accueil » (`AdminUserWelcomeMessage`, « Effacer »
   avec motif, `admin_clear_welcome_message`, journal `welcome_message_clear`).
+
+## Sécurité des profils
+
+État : relevé en lecture seule `supabase/sql/releve_securite_profils.sql` puis `supabase/sql/securite_profils_1_fonctions.sql`,
+exécutés en production le 2027-01-01 (contrôle tout à true, 24 colonnes). Appli : dans le même commit que cette section. Verrou
+`supabase/sql/securite_profils_2_verrou.sql` : à exécuter quelques heures après la mise en ligne de l'appli (un téléphone resté sur
+l'ancienne appli ne lirait plus rien) ; retour en arrière : `securite_profils_2_retour_arriere.sql`. Facturation, appels et prix inchangés.
+
+- Un membre ne lit des AUTRES que 20 colonnes (`PUBLIC_PROFILE_COLUMNS`, `src/lib/profile/publicProfile.ts`, même liste que le verrou) :
+  jamais `token_balance`, `earned_tokens`, `birthdate` ni `is_available_for_random`. Jamais `select('*')` sur `profiles`, même pour soi
+  (refusé après le verrou) ; type `PublicProfile` pour le profil d'une autre personne.
+- Son propre profil complet : `get_my_profile()` (`fetchMyProfile`, `readMyProfile`), une ligne au plus, lue comme une liste. Âge d'une
+  autre personne : `get_profile_age()` (années révolues, date de Kinshasa, mêmes règles que la lecture du profil, femme non vérifiée
+  comprise), affiché sur le profil public (`profile-age`) ; la date de naissance n'est jamais envoyée à un autre membre.
+- Temps réel : `profiles` n'est dans aucune publication (rien n'arrive en direct en production ; la Galerie retrie toutes les 30 s).
+  Les écouteurs complètent le profil affiché (`mergeProfileUpdate`, `publicOnly` pour les autres) sans effacer ce qu'un message ne
+  contient pas ; Supabase Realtime ne diffuse que les colonnes lisibles.
+- Verrou : anon n'a plus aucun droit sur `profiles` ; authenticated lit les 20 colonnes, garde l'ajout et la modification de sa ligne
+  (règles et déclencheurs inchangés), perd effacer / vider ; les 3 règles en double sont retirées (noms de `schema.sql` gardés). L'Admin
+  lit tout par ses fonctions `admin_*` ; les fonctions SECURITY DEFINER et `service_role` ne sont pas touchées. Le verrou s'arrête si une
+  fonction sans SECURITY DEFINER lit `profiles`, si une colonne nouvelle n'est pas classée (l'ajouter au SQL et à la liste de l'appli), ou
+  si la facturation a changé. Un `GRANT ALL ON public.profiles` (ou sur toutes les tables) enlève le verrou : le relancer.
+- `account_status` et `suspended_until` restent visibles pour l'instant (à cacher dans une tâche à part).

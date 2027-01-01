@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react'
 import type { Profile } from '@/types/database'
+import { fetchMyProfile } from '@/lib/profile/publicProfile'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { useMyVerification } from '@/lib/hooks/useMyVerification'
 import { LEGAL_PATHS } from '@/content/legal/constants'
@@ -59,11 +60,7 @@ export default function SettingsPage() {
           return
         }
 
-        const { data: p } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .maybeSingle<Profile>()
+        const { data: p } = await fetchMyProfile(supabase, user.id)
 
         if (isMounted) {
           setProfile(p)

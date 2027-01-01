@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Profile } from '@/types/database'
+import type { PublicProfile } from '@/lib/profile/publicProfile'
 import { useOnlineIds } from '@/contexts/PresenceContext'
 import { FEED_COLUMNS, FEED_LOOP_MIN, buildRounds, displayEntries, extendRounds, groupByPresence } from '@/lib/galleryFeed'
 
@@ -19,8 +19,8 @@ const INITIAL_ROWS = 8
 
 interface InfiniteGalleryGridProps {
   /** Profils de la Galerie dans leur ordre (tri de présence), filtres déjà appliqués */
-  profiles: Profile[]
-  renderCard: (profile: Profile) => React.ReactNode
+  profiles: PublicProfile[]
+  renderCard: (profile: PublicProfile) => React.ReactNode
 }
 
 interface ViewState {

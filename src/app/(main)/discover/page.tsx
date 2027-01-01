@@ -14,6 +14,7 @@ import { fetchAgoraToken } from '@/lib/agora/token'
 import { Users, X, Loader2, Heart, Earth } from 'lucide-react'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { Profile, CallSession } from '@/types/database'
+import { PUBLIC_PROFILE_COLUMNS, mergeProfileUpdate, pickPublicFields, type PublicProfile } from '@/lib/profile/publicProfile'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
 import { useI18n } from '@/components/i18n/I18nProvider'
@@ -35,7 +36,7 @@ import { getSessionUser, knownGender, readMyProfile } from '@/lib/auth/currentAc
 
 interface ActiveCallState {
   session: CallSession
-  partner: Profile
+  partner: PublicProfile
   isCaller: boolean
   token: string
   tokenExpiresAt: string
@@ -45,7 +46,7 @@ interface ActiveCallState {
 
 interface IncomingCallState {
   session: CallSession
-  caller: Profile
+  caller: PublicProfile
 }
 
 type GallerySubTab = 'popular' | 'following'
@@ -72,8 +73,8 @@ function saveCountryFilter(code: string | null) {
 }
 
 // Tri intelligent : En ligne et libre en premier, puis Occupé, puis Hors ligne
-function sortProfilesByPresence(list: Profile[], onlineIds: Set<string> | null): Profile[] {
-  const getWeight = (p: Profile) => {
+function sortProfilesByPresence(list: PublicProfile[], onlineIds: Set<string> | null): PublicProfile[] {
+  const getWeight = (p: PublicProfile) => {
     if (isProfileOnline(p, onlineIds)) return 1
     if (isProfileOccupied(p, onlineIds)) return 2
     return 3
@@ -100,7 +101,7 @@ export default function DiscoverGalleryPage() {
 
   const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
   const [myProfile, setMyProfile] = useState<Profile | null>(null)
-  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [profiles, setProfiles] = useState<PublicProfile[]>([])
   const [followedUserIds, setFollowedUserIds] = useState<Set<string>>(new Set())
   const [countryFilter, setCountryFilter] = useState<string | null>(readCountryFilter)
   const [isCountrySheetOpen, setIsCountrySheetOpen] = useState(false)
@@ -146,7 +147,7 @@ export default function DiscoverGalleryPage() {
 
   // Tri intelligent : En ligne et libre en premier, puis Occupé, puis Hors ligne
   const sortProfiles = useCallback(
-    (list: Profile[]): Profile[] => sortProfilesByPresence(list, onlineIdsRef.current),
+    (list: PublicProfile[]): PublicProfile[] => sortProfilesByPresence(list, onlineIdsRef.current),
     []
   )
 
@@ -180,13 +181,14 @@ export default function DiscoverGalleryPage() {
 
         setCurrentUser(user)
 
-        // Profils du genre opposé (hors profil personnel). Promise.resolve : la requête part tout de suite
-        // (une requête Supabase ne part qu'au moment où on l'attend)
+        // Profils du genre opposé (hors profil personnel), colonnes permises seulement (jamais solde, gains ni
+        // date de naissance). Promise.resolve : la requête part tout de suite (une requête Supabase ne part
+        // qu'au moment où on l'attend)
         const listFor = (gender: NonNullable<Profile['gender']>) =>
           Promise.resolve(
             supabase
               .from('profiles')
-              .select('*')
+              .select(PUBLIC_PROFILE_COLUMNS)
               .eq('gender', gender === 'male' ? 'female' : 'male')
               .neq('id', user.id)
           )
@@ -342,29 +344,34 @@ export default function DiscoverGalleryPage() {
           table: 'profiles',
         },
         (payload) => {
+          // Le message complète le profil déjà affiché, sans rien effacer (il ne contient pas les colonnes cachées :
+          // solde, gains, date de naissance) ; d'une autre personne, seules les colonnes permises sont gardées
           if (payload.eventType === 'UPDATE') {
-            const updatedProfile = payload.new as Profile
+            const incoming = payload.new as Record<string, unknown>
+            const updatedId = typeof incoming?.id === 'string' ? incoming.id : null
+            if (!updatedId) return
 
             // Si c'est mon propre profil
-            if (updatedProfile.id === currentUser.id) {
-              setMyProfile(updatedProfile)
+            if (updatedId === currentUser.id) {
+              setMyProfile((prev) => (prev && prev.id === updatedId ? mergeProfileUpdate(prev, incoming) : prev))
               return
             }
 
             // Si c'est un profil du genre opposé (une femme non vérifiée en est retirée)
-            if (updatedProfile.gender === targetGender && isListedInGallery(updatedProfile)) {
-              setProfiles((prev) => {
-                const exists = prev.some((p) => p.id === updatedProfile.id)
-                const nextList = exists
-                  ? prev.map((p) => (p.id === updatedProfile.id ? updatedProfile : p))
-                  : [...prev, updatedProfile]
-                return sortProfiles(nextList)
-              })
-            } else {
-              setProfiles((prev) => prev.filter((p) => p.id !== updatedProfile.id))
-            }
+            setProfiles((prev) => {
+              const current = prev.find((p) => p.id === updatedId)
+              const updatedProfile = current
+                ? mergeProfileUpdate(current, incoming, { publicOnly: true })
+                : (pickPublicFields(incoming) as PublicProfile)
+              if (updatedProfile.gender === targetGender && isListedInGallery(updatedProfile)) {
+                return sortProfiles(
+                  current ? prev.map((p) => (p.id === updatedId ? updatedProfile : p)) : [...prev, updatedProfile]
+                )
+              }
+              return current ? prev.filter((p) => p.id !== updatedId) : prev
+            })
           } else if (payload.eventType === 'INSERT') {
-            const newProfile = payload.new as Profile
+            const newProfile = pickPublicFields(payload.new as Record<string, unknown>) as PublicProfile
             if (newProfile.gender === targetGender && newProfile.id !== currentUser.id && isListedInGallery(newProfile)) {
               setProfiles((prev) =>
                 sortProfiles([...prev.filter((p) => p.id !== newProfile.id), newProfile])
@@ -412,9 +419,9 @@ export default function DiscoverGalleryPage() {
             // Récupérer les informations de l'appelant
             const { data: callerProfile } = await supabase
               .from('profiles')
-              .select('*')
+              .select(PUBLIC_PROFILE_COLUMNS)
               .eq('id', session.caller_id)
-              .maybeSingle<Profile>()
+              .maybeSingle<PublicProfile>()
 
             if (callerProfile) {
               setIncomingCall({ session, caller: callerProfile })
@@ -472,7 +479,7 @@ export default function DiscoverGalleryPage() {
   }, [currentUser, supabase, showToast, t])
 
   // 5. Lancer un appel vidéo vers un profil (réservé aux comptes hommes)
-  const handleCallClick = async (callee: Profile) => {
+  const handleCallClick = async (callee: PublicProfile) => {
     if (!currentUser || !myProfile) return
 
     const calleeName = callee.first_name || t('gallery.noName')
@@ -663,12 +670,12 @@ export default function DiscoverGalleryPage() {
   }, [supabase])
 
   // 9. Ouvrir la messagerie avec un profil (crée la conversation si besoin ou l'ouvre directement)
-  const handleMessageClick = (profile: Profile) => {
+  const handleMessageClick = (profile: PublicProfile) => {
     router.push(`/messages?partner=${profile.id}`)
   }
 
   // 10. Ouvrir la page profil de la personne
-  const handleProfileClick = (profile: Profile) => {
+  const handleProfileClick = (profile: PublicProfile) => {
     rememberOpenedFromDiscover(profile.id)
     router.push(profileHref(profile.id))
   }
@@ -687,9 +694,9 @@ export default function DiscoverGalleryPage() {
       ? Promise.resolve(known)
       : supabase
           .from('profiles')
-          .select('*')
+          .select(PUBLIC_PROFILE_COLUMNS)
           .eq('id', calleeId)
-          .maybeSingle<Profile>()
+          .maybeSingle<PublicProfile>()
           .then(({ data }) => data)
     lookup.then((callee) => {
       if (cancelled) return
@@ -714,7 +721,7 @@ export default function DiscoverGalleryPage() {
   // « Populaire » et « Suivis » pour tout le monde : un homme voit les femmes qu'il suit, une femme les hommes qu'elle suit
   const activeSubTab: GallerySubTab = chosenSubTab
 
-  const inSelectedCountry = (p: Profile) => !countryFilter || toCountryCode(p.country) === countryFilter
+  const inSelectedCountry = (p: PublicProfile) => !countryFilter || toCountryCode(p.country) === countryFilter
   const tabProfiles = activeSubTab === 'following' ? sortedProfiles.filter((p) => followedUserIds.has(p.id)) : sortedProfiles
   const visibleProfiles = tabProfiles.filter(inSelectedCountry)
   const selectedCountryName = countryFilter ? countryName(countryFilter, locale, (key) => t(key as MessageKey)) : null

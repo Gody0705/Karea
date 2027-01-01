@@ -10,6 +10,7 @@ import { RATE_EXAMPLE_CREDITS, formatUsdFloor, loadWithdrawalRateUsd } from '@/l
 import { fetchSupportWhatsapp, whatsappHref } from '@/lib/support'
 import { WITHDRAWAL_METHOD_LABELS, formatPhone, loadWithdrawalMinimum, type WithdrawalMinimumValue } from '@/lib/withdrawals'
 import type { Profile, Withdrawal } from '@/types/database'
+import { fetchMyProfile, mergeProfileUpdate } from '@/lib/profile/publicProfile'
 
 /** Compte de retrait utilisé la dernière fois : « M-Pesa · +243 812 345 678 », « Binance · 123456789 »… */
 function accountSummary(w: Pick<Withdrawal, 'method' | 'details'>): string {
@@ -52,7 +53,7 @@ export default function CreditsPage() {
           return
         }
 
-        const { data: p } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>()
+        const { data: p } = await fetchMyProfile(supabase, user.id)
         if (!p?.gender) {
           router.push('/onboarding')
           return
@@ -104,7 +105,8 @@ export default function CreditsPage() {
     const channel = supabase
       .channel(`karea_credits_${profileId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${profileId}` }, (payload) => {
-        if (payload.new) setProfile((prev) => (prev ? { ...prev, ...(payload.new as Profile) } : prev))
+        // Complète mon profil sans effacer ce que le message ne contient pas (gains : get_my_profile)
+        if (payload.new) setProfile((prev) => (prev ? mergeProfileUpdate(prev, payload.new as Record<string, unknown>) : prev))
       })
       .subscribe()
     return () => {

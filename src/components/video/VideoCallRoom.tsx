@@ -20,6 +20,7 @@ import {
   Gift as GiftIcon,
 } from 'lucide-react'
 import type { Profile, CallSession, Gift } from '@/types/database'
+import { fetchMyProfile, type PublicProfile } from '@/lib/profile/publicProfile'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { GiftDrawer } from '@/components/gifts/GiftDrawer'
@@ -38,7 +39,7 @@ import { fetchCallFreeMinutes } from '@/lib/newMen'
 
 interface VideoCallRoomProps {
   session: CallSession
-  partner: Profile
+  partner: PublicProfile
   currentProfile: Profile
   isCaller: boolean
   token: string
@@ -596,11 +597,8 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
     async function loadMyBalance() {
       if (!isMan) return
       try {
-        const { data } = await supabase
-          .from('profiles')
-          .select('token_balance')
-          .eq('id', currentUserId)
-          .maybeSingle()
+        // Son propre solde : par get_my_profile (la table ne donne plus le solde, même à soi)
+        const { data } = await fetchMyProfile(supabase, currentUserId)
         if (isMounted && data) {
           setMyTokenBalance(Math.floor(Number(data.token_balance ?? 0)))
         }

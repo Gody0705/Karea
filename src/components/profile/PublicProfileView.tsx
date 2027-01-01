@@ -31,12 +31,12 @@ import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { needsVerification } from '@/lib/verification'
 import { recordProfileVisit } from '@/lib/visitors'
-import { calculateAge } from '@/lib/utils/age'
 import { getLocalizedCountry } from '@/lib/utils/country'
 import { getInterestEmoji, getProfileInterests } from '@/lib/profile/interests'
 import { discoverCallHref, isProfileId, openedFromDiscover } from '@/lib/profile/navigation'
 import { badgeLabel } from '@/lib/ratings'
 import type { Profile, RatingBadgeCount } from '@/types/database'
+import { PUBLIC_PROFILE_COLUMNS, fetchMyProfile, fetchProfileAge, mergeProfileUpdate, type PublicProfile } from '@/lib/profile/publicProfile'
 
 type LoadState = 'loading' | 'ready' | 'notFound'
 
@@ -56,7 +56,9 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
 
   const [state, setState] = useState<LoadState>(isProfileId(profileId) ? 'loading' : 'notFound')
   const [me, setMe] = useState<Profile | null>(null)
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const [profile, setProfile] = useState<PublicProfile | null>(null)
+  // Âge calculé par le serveur (get_profile_age) : la date de naissance n'est jamais lue
+  const [age, setAge] = useState<number | null>(null)
   const [photos, setPhotos] = useState<GalleryPhoto[]>([])
   const [isFollowed, setIsFollowed] = useState(false)
   const [isFollowBusy, setIsFollowBusy] = useState(false)
@@ -82,15 +84,17 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
         return
       }
 
-      const [mine, target, follow] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>(),
-        supabase.from('profiles').select('*').eq('id', profileId).maybeSingle<Profile>(),
+      // Moi : profil complet (get_my_profile) ; le profil consulté : colonnes permises seulement ; son âge : serveur
+      const [mine, target, follow, targetAge] = await Promise.all([
+        fetchMyProfile(supabase, user.id),
+        supabase.from('profiles').select(PUBLIC_PROFILE_COLUMNS).eq('id', profileId).maybeSingle<PublicProfile>(),
         supabase
           .from('follows')
           .select('following_id')
           .eq('follower_id', user.id)
           .eq('following_id', profileId)
           .maybeSingle(),
+        fetchProfileAge(supabase, profileId),
       ])
       if (cancelled) return
 
@@ -104,6 +108,7 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
         return
       }
       setProfile(target.data)
+      setAge(targetAge)
       setIsFollowed(Boolean(follow.data))
       setState('ready')
 
@@ -145,8 +150,9 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${profileId}` },
         (payload) => {
-          const updated = payload.new as Profile
-          setProfile((prev) => (prev ? { ...prev, ...updated } : prev))
+          // Complète le profil affiché (colonnes permises seulement), sans effacer ce que le message ne contient pas
+          const updated = payload.new as Record<string, unknown>
+          setProfile((prev) => (prev ? mergeProfileUpdate(prev, updated, { publicOnly: true }) : prev))
         }
       )
       .subscribe()
@@ -260,7 +266,6 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
 
   const isSelf = me?.id === profile.id
   const displayName = profile.first_name || t('profileView.member')
-  const age = profile.birthdate ? calculateAge(profile.birthdate) : null
   const country = getLocalizedCountry(profile.country, locale, (key) => t(key as MessageKey))
   const isFemale = profile.gender === 'female'
   const isVerified = isFemale && profile.is_verified === true
@@ -357,8 +362,12 @@ export function PublicProfileView({ profileId }: { profileId: string }) {
           </div>
 
           <h1 className="flex items-center gap-2 text-3xl font-extrabold text-white drop-shadow-md leading-tight">
-            <span className="truncate">{displayName}</span>
-            {age !== null && age > 0 && <span className="shrink-0 font-semibold text-white/85">{age}</span>}
+            <span className="truncate" data-testid="profile-view-name">{displayName}</span>
+            {age !== null && age > 0 && (
+              <span className="shrink-0 font-semibold text-white/85" data-testid="profile-age">
+                {age}
+              </span>
+            )}
             {isVerified && <VerifiedBadge variant="icon" className="h-6 w-6" />}
           </h1>
 

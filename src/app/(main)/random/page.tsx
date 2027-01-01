@@ -13,6 +13,7 @@ import { VerificationBanner } from '@/components/verification/VerificationBanner
 import { getVerificationErrorCode, needsVerification } from '@/lib/verification'
 import { configNumber } from '@/lib/currency'
 import type { Profile, CallSession } from '@/types/database'
+import { PUBLIC_PROFILE_COLUMNS, fetchMyProfile, mergeProfileUpdate, type PublicProfile } from '@/lib/profile/publicProfile'
 
 /** Tarifs du Hasard, réglables dans Admin › Réglages (app_config). Aucun prix n'est écrit ici. */
 const HASARD_PRICE_KEY = 'hasard_price_per_minute'
@@ -23,7 +24,7 @@ const SEARCH_LIMIT_MS = 30_000
 
 interface ActiveCallState {
   session: CallSession
-  partner: Profile
+  partner: PublicProfile
   isCaller: boolean
   token: string
   tokenExpiresAt: string
@@ -41,7 +42,8 @@ interface MatchResult {
   reason?: string
   required_tokens?: number
   session?: CallSession
-  partner?: Profile
+  // find_random_match : prénom, photo, ville et sexe seulement
+  partner?: PublicProfile
 }
 
 /** Hasard : fond flou, un cercle au milieu, un seul gros bouton « Commencer » et le prix juste en dessous. */
@@ -108,7 +110,7 @@ export default function RandomCallPage() {
         setCurrentUser(user)
 
         const [{ data: profile }, { data: config }] = await Promise.all([
-          supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>(),
+          fetchMyProfile(supabase, user.id),
           supabase.from('app_config').select('key, value').in('key', [HASARD_PRICE_KEY, HASARD_INTRO_KEY]),
         ])
         if (!isMounted) return
@@ -147,7 +149,8 @@ export default function RandomCallPage() {
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${currentUser.id}` },
         (payload) => {
-          if (payload.new) setMyProfile(payload.new as Profile)
+          // Complète mon profil sans effacer ce que le message ne contient pas (solde lu par get_my_profile)
+          if (payload.new) setMyProfile((prev) => (prev ? mergeProfileUpdate(prev, payload.new as Record<string, unknown>) : prev))
         }
       )
       .subscribe()
@@ -167,7 +170,11 @@ export default function RandomCallPage() {
         if (!isSearchingRef.current || currentRingingSessionIdRef.current !== session.id || session.status !== 'in_progress') return
 
         const partnerId = session.caller_id === currentUser.id ? session.receiver_id : session.caller_id
-        const { data: partnerProfile } = await supabase.from('profiles').select('*').eq('id', partnerId).maybeSingle<Profile>()
+        const { data: partnerProfile } = await supabase
+          .from('profiles')
+          .select(PUBLIC_PROFILE_COLUMNS)
+          .eq('id', partnerId)
+          .maybeSingle<PublicProfile>()
         if (!partnerProfile) return
 
         try {

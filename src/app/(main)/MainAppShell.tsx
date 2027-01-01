@@ -30,13 +30,14 @@ import {
   wasOnboardingChecked,
 } from '@/lib/onboarding/steps'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
+import { PUBLIC_PROFILE_COLUMNS, fetchMyProfile, type PublicProfile } from '@/lib/profile/publicProfile'
 import type { Profile, CallSession } from '@/types/database'
 
 const noopSubscribe = () => () => {}
 
 interface GlobalActiveCall {
   session: CallSession
-  partner: Profile
+  partner: PublicProfile
   token: string
   tokenExpiresAt: string
   appId: string
@@ -46,7 +47,7 @@ interface GlobalActiveCall {
 
 interface GlobalIncomingCall {
   session: CallSession
-  caller: Profile
+  caller: PublicProfile
 }
 
 export function MainAppShell({
@@ -233,9 +234,9 @@ export function MainAppShell({
           ) {
             const { data: callerProfile } = await supabase
               .from('profiles')
-              .select('*')
+              .select(PUBLIC_PROFILE_COLUMNS)
               .eq('id', session.caller_id)
-              .maybeSingle<Profile>()
+              .maybeSingle<PublicProfile>()
 
             if (callerProfile) {
               setIncomingCall({ session, caller: callerProfile })
@@ -282,9 +283,9 @@ export function MainAppShell({
           const session = ringingSessions[0] as CallSession
           const { data: callerProfile } = await supabase
             .from('profiles')
-            .select('*')
+            .select(PUBLIC_PROFILE_COLUMNS)
             .eq('id', session.caller_id)
-            .maybeSingle<Profile>()
+            .maybeSingle<PublicProfile>()
 
           if (callerProfile && !activeCallRef.current && !incomingCallRef.current) {
             setIncomingCall({ session, caller: callerProfile })
@@ -314,11 +315,7 @@ export function MainAppShell({
       // S'assurer que le profil est disponible
       let profile = currentProfile
       if (!profile) {
-        const { data: fetchedProfile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', currentUser.id)
-          .maybeSingle<Profile>()
+        const { data: fetchedProfile } = await fetchMyProfile(supabase, currentUser.id)
         profile = fetchedProfile
       }
 

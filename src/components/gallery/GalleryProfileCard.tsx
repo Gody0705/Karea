@@ -3,7 +3,7 @@
 import React from 'react'
 import Image from 'next/image'
 import { Video, MessageCircle, Sparkles } from 'lucide-react'
-import type { Profile } from '@/types/database'
+import type { PublicProfile } from '@/lib/profile/publicProfile'
 import { isProfileOccupied, isProfileOnline } from '@/lib/presence'
 import { useOnlineIds } from '@/contexts/PresenceContext'
 import { DefaultAvatar } from '@/components/photos/DefaultAvatar'
@@ -14,14 +14,14 @@ import type { MessageKey } from '@/lib/i18n/translate'
 import { CountryFlag } from './CountryFlag'
 
 interface GalleryProfileCardProps {
-  profile: Profile
+  profile: PublicProfile
   /** Photo affichée : photo de profil, sinon première photo de la galerie (null = avatar par défaut) */
   photoUrl?: string | null
   /** Le visiteur peut-il appeler (homme) ? */
   canCall?: boolean
-  onCallClick: (profile: Profile) => void
-  onMessageClick: (profile: Profile) => void
-  onProfileClick?: (profile: Profile) => void
+  onCallClick: (profile: PublicProfile) => void
+  onMessageClick: (profile: PublicProfile) => void
+  onProfileClick?: (profile: PublicProfile) => void
 }
 
 /**

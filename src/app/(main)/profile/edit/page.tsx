@@ -15,6 +15,7 @@ import { publishAvatarChange, subscribeAvatarChanges } from '@/lib/photos/avatar
 import { profileHref } from '@/lib/profile/navigation'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import type { Profile } from '@/types/database'
+import { fetchMyProfile } from '@/lib/profile/publicProfile'
 
 /** « Modifier mon profil » : photo de profil, galerie de photos et « À propos » (déplacés depuis la page Profil). */
 export default function EditProfilePage() {
@@ -66,7 +67,7 @@ function EditProfileContent() {
           router.push('/login')
           return
         }
-        const { data: p } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>()
+        const { data: p } = await fetchMyProfile(supabase, user.id)
         if (!isMounted) return
         if (!p?.gender) {
           router.push('/onboarding')

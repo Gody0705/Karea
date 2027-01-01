@@ -16,6 +16,7 @@ import {
   Gift,
 } from 'lucide-react'
 import type { Profile } from '@/types/database'
+import { fetchMyProfile } from '@/lib/profile/publicProfile'
 
 interface DailyBonusStatus {
   success: boolean
@@ -56,11 +57,7 @@ export default function BonusPage() {
       }
 
       // 1. Profil
-      const { data: p } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle<Profile>()
+      const { data: p } = await fetchMyProfile(supabase, user.id)
 
       if (!p) {
         router.push('/onboarding')

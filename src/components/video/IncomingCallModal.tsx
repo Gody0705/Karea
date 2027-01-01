@@ -4,12 +4,13 @@ import React, { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { Phone, PhoneOff, Video, Sparkles, MapPin, Zap } from 'lucide-react'
-import type { Profile, CallSession } from '@/types/database'
+import type { CallSession } from '@/types/database'
+import type { PublicProfile } from '@/lib/profile/publicProfile'
 import { useMarkCallOnScreen } from '@/lib/hooks/useCallOnScreen'
 
 interface IncomingCallModalProps {
   session: CallSession
-  caller: Profile
+  caller: PublicProfile
   onAccept: () => void
   onReject: () => void
 }

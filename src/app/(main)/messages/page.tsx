@@ -12,7 +12,8 @@ import { useI18n } from '@/components/i18n/I18nProvider'
 import { fetchSupportWhatsapp, whatsappHref } from '@/lib/support'
 import { fetchMyVisitors } from '@/lib/visitors'
 import type { ConversationListItem } from '@/types/messaging'
-import type { Message, Profile, ProfileVisitor } from '@/types/database'
+import type { Message, ProfileVisitor } from '@/types/database'
+import { PUBLIC_PROFILE_COLUMNS, type PublicProfile } from '@/lib/profile/publicProfile'
 
 /** Nombre de petites photos montrées sur la ligne « Visiteurs » */
 const VISITOR_FACES = 3
@@ -80,14 +81,15 @@ function MessagesContent() {
         }
 
         const partnerIds = Array.from(new Set(convs.map((c) => (c.man_id === userId ? c.woman_id : c.man_id))))
-        const { data: partnerProfiles } = await supabase.from('profiles').select('*').in('id', partnerIds)
-        const profileMap = new Map<string, Profile>((partnerProfiles ?? []).map((p) => [p.id, p]))
+        // Correspondants : colonnes permises seulement (jamais leur solde, leurs gains ni leur date de naissance)
+        const { data: partnerProfiles } = await supabase.from('profiles').select(PUBLIC_PROFILE_COLUMNS).in('id', partnerIds)
+        const profileMap = new Map<string, PublicProfile>((partnerProfiles ?? []).map((p) => [p.id, p as PublicProfile]))
 
         const items: ConversationListItem[] = await Promise.all(
           convs.map(async (conv) => {
             const partnerId = conv.man_id === userId ? conv.woman_id : conv.man_id
             // Profil caché ou introuvable : une carte neutre, sans prénom ni photo
-            const partner: Profile =
+            const partner: PublicProfile =
               profileMap.get(partnerId) ??
               ({
                 id: partnerId,
@@ -97,7 +99,7 @@ function MessagesContent() {
                 in_call: false,
                 last_seen_at: null,
                 avatar_url: null,
-              } as unknown as Profile)
+              } as unknown as PublicProfile)
 
             const [{ data: lastMsgs }, { count: unreadCount }] = await Promise.all([
               supabase

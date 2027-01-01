@@ -1,5 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import type { createClient } from '@/lib/supabase/client'
+import { fetchMyProfile } from '@/lib/profile/publicProfile'
 import type { Profile } from '@/types/database'
 
 type Client = ReturnType<typeof createClient>
@@ -84,13 +85,14 @@ export function scheduleSessionCheck(supabase: Client, shouldRun: () => boolean 
   return () => clearTimeout(timer)
 }
 
-/** Mon profil complet. Une lecture déjà en cours pour ce compte est partagée (pas de deuxième requête). */
+/**
+ * Mon profil complet (solde, gains, date de naissance : par get_my_profile, jamais par la table).
+ * Une lecture déjà en cours pour ce compte est partagée (pas de deuxième requête).
+ */
 export function readMyProfile(supabase: Client, userId: string): Promise<ProfileRead> {
   const pending = profileReads.get(userId)
   if (pending) return pending
-  const read: Promise<ProfileRead> = Promise.resolve(
-    supabase.from('profiles').select('*').eq('id', userId).maybeSingle<Profile>()
-  ).then(
+  const read: Promise<ProfileRead> = fetchMyProfile(supabase, userId).then(
     ({ data, error }) => {
       if (data) knownProfiles.set(userId, data)
       return { data, error }

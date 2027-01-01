@@ -16,6 +16,7 @@ import {
   Loader2,
 } from 'lucide-react'
 import type { Profile } from '@/types/database'
+import { fetchMyProfile } from '@/lib/profile/publicProfile'
 import { countryName, toCountryCode } from '@/lib/utils/country'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { paymentIdFromUrl, readRemembered, rememberPayment, startCheckout } from '@/lib/saspay/client'
@@ -129,11 +130,7 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
         }
 
         // 1. Récupérer le profil
-        const { data: p } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .maybeSingle<Profile>()
+        const { data: p } = await fetchMyProfile(supabase, user.id)
 
         if (!p) {
           leave('/onboarding')
@@ -280,7 +277,8 @@ export function RechargeView({ onClose }: RechargeViewProps = {}) {
       data: { user },
     } = await supabase.auth.getUser()
     if (!user) return
-    const { data } = await supabase.from('profiles').select('token_balance').eq('id', user.id).maybeSingle<{ token_balance: number }>()
+    // Son propre solde : par get_my_profile (la table ne donne plus le solde, même à soi)
+    const { data } = await fetchMyProfile(supabase, user.id)
     if (data) setProfile((prev) => (prev ? { ...prev, token_balance: data.token_balance } : prev))
   }, [supabase])
 

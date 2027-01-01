@@ -1287,6 +1287,16 @@ export interface Database {
         Args: { p_user_id: string }
         Returns: AdminCreatorCharter
       }
+      get_my_profile: {
+        /** Mon profil complet, solde, gains et date de naissance compris (securite_profils_1_fonctions.sql) : une ligne au plus */
+        Args: Record<PropertyKey, never>
+        Returns: Database['public']['Tables']['profiles']['Row'][]
+      }
+      get_profile_age: {
+        /** Âge d'une personne (années révolues, date de Kinshasa), jamais sa date de naissance ; null si inconnu ou caché */
+        Args: { p_profile_id: string }
+        Returns: number | null
+      }
       get_my_free_call: {
         /** L'homme connecté a-t-il encore sa minute d'appel offerte ? (minute_offerte_hommes.sql) */
         Args: Record<PropertyKey, never>

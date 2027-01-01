@@ -17,6 +17,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import type { Profile, Withdrawal, WithdrawalMethod, WithdrawalStatus, WithdrawalStatusInfo } from '@/types/database'
+import { fetchMyProfile } from '@/lib/profile/publicProfile'
 import { formatUsdAsLocal, loadLocalCurrency, loadWithdrawalRateUsd, type LocalCurrency } from '@/lib/currency'
 import {
   MOBILE_MONEY_COUNTRIES,
@@ -190,11 +191,7 @@ export default function RetraitPage() {
           return
         }
 
-        const { data: p } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .maybeSingle<Profile>()
+        const { data: p } = await fetchMyProfile(supabase, user.id)
 
         if (!p) {
           router.push('/onboarding')

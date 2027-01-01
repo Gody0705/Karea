@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { ChatRoom } from '@/components/messaging/ChatRoom'
 import { Loader2 } from 'lucide-react'
 import type { Profile, Conversation, Message } from '@/types/database'
+import { PUBLIC_PROFILE_COLUMNS, fetchMyProfile, type PublicProfile } from '@/lib/profile/publicProfile'
 
 interface ConversationPageProps {
   params: Promise<{ id: string }>
@@ -22,7 +23,7 @@ export default function ConversationPage({ params }: ConversationPageProps) {
   const [currentUserGender, setCurrentUserGender] = useState<'male' | 'female'>('male')
   const [myProfile, setMyProfile] = useState<Profile | null>(null)
   const [conversation, setConversation] = useState<Conversation | null>(null)
-  const [partner, setPartner] = useState<Profile | null>(null)
+  const [partner, setPartner] = useState<PublicProfile | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
@@ -42,12 +43,8 @@ export default function ConversationPage({ params }: ConversationPageProps) {
 
         if (isMounted) setCurrentUserId(user.id)
 
-        // Récupérer le profil connecté
-        const { data: myProfile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .single()
+        // Récupérer le profil connecté (complet, par get_my_profile)
+        const { data: myProfile } = await fetchMyProfile(supabase, user.id)
 
         if (!myProfile?.gender) {
           router.push('/onboarding')
@@ -82,11 +79,12 @@ export default function ConversationPage({ params }: ConversationPageProps) {
         // Identifier le partenaire (l'autre personne)
         const partnerId = conv.man_id === user.id ? conv.woman_id : conv.man_id
 
+        // Correspondant : colonnes permises seulement
         const { data: partnerProfile, error: partnerError } = await supabase
           .from('profiles')
-          .select('*')
+          .select(PUBLIC_PROFILE_COLUMNS)
           .eq('id', partnerId)
-          .single()
+          .single<PublicProfile>()
 
         if (partnerError || !partnerProfile) {
           if (isMounted) setErrorMsg('Profil du correspondant introuvable.')
