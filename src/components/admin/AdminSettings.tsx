@@ -977,11 +977,11 @@ export function AdminSettings() {
                         {meta.warning && <SettingWarning text={meta.warning} testId={`setting-warning-${row.key}`} compact />}
                       </div>
                       <p className="font-mono text-sm font-bold tabular-nums" data-testid="setting-value">
-                        {showValue(row.value)}
+                        {meta.datetime && typeof row.value === 'string' ? formatDateTime(row.value) : showValue(row.value)}
                         {meta.unit && <span className="ms-1 font-sans text-[11px] font-normal text-white/45">{meta.unit}</span>}
                       </p>
                       {meta.derived ? (
-                        <span className="text-[11px] text-white/40">calculée</span>
+                        <span className="text-[11px] text-white/40">{meta.readOnlyLabel ?? 'calculée'}</span>
                       ) : (
                         <EditButton onClick={() => setEditor({ kind: 'config', row })} testId={`edit-${row.key}`} />
                       )}

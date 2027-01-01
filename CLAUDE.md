@@ -615,3 +615,36 @@ Aucune fonction existante modifiée (`_push_enqueue` ne connaît pas les annonce
   Journal : `announcement_save`, `announcement_send`, `announcement_withdraw`.
 - Première annonce (valeur des crédits, 100 crédits = 1 $, « environ 3 fois plus d'argent par minute d'appel ») ajoutée par le SQL en
   brouillon pour les femmes (id `5a1e2026-1229-4c2e-8d1a-000000000001`), envoyée par l'équipe depuis Admin › Annonces.
+
+## Nouveaux hommes : minute offerte et messages d'accueil
+
+État (`supabase/sql/minute_offerte_hommes.sql` et `supabase/sql/messages_accueil_femmes.sql`, exécutés en production le 2027-01-01 :
+contrôles tout à true ; relevé avant, en lecture seule : `releve_minute_offerte.sql`). « Nouvel homme » = compte créé après
+`app_config.new_man_offers_since` (date fixée à la première exécution, commune aux deux SQL, plus modifiable).
+
+- Minute offerte : `new_man_free_call_minutes` (1, de 0 à 5, 0 = coupé), une seule fois par compte ET par appareil (`user_devices`,
+  enregistré par `AccountGuard` à l'ouverture de l'appli : avant, `get_my_free_call` répond `no_device`), appel direct lancé par l'homme
+  seulement (jamais le Hasard). Seules fonctions de facturation modifiées, avec l'accord du propriétaire et un garde md5 :
+  `start_direct_call`, `_prepare_direct_call` (l'homme sans tokens peut appeler s'il y a droit) et `_call_bill_due` (minute réservée au
+  décrochage dans `free_call_minutes` : la femme reçoit sa part habituelle, ligne habituelle dans `transactions` « (offerte par Karea) »,
+  solde de l'homme inchangé ; minute suivante payée comme d'habitude, sinon fin par le serveur). Plafond par femme et par jour
+  (`free_call_max_per_woman_per_day`, 10, heure de Kinshasa) : `KAREA_FREE_CALL_WOMAN_LIMIT`, l'appli propose une autre femme.
+  Ré-exécuter `minute_offerte_hommes.sql` après toute nouvelle exécution de `g3_facturation_serveur.sql` ou `niveaux_femmes.sql`.
+- Appli (`src/lib/newMen.ts`, `useMyFreeCall`) : bandeau `FreeCallBanner` dans la Galerie (✕ = caché pour la session), appel sans tokens
+  permis si `get_my_free_call` dit `available` (sinon boutique comme avant) ; pendant l'appel, pastille « Minute offerte par Karea »
+  (`get_my_call_free_minutes`) ; fin de la minute sans tokens : message `free_ended` de `CallEndNotice` avec « Recharger ». Textes : espace
+  `freeCall` des 7 dictionnaires.
+- Messages d'accueil : texte de chaque femme dans `female_welcome_messages` (200 caractères, même filtre des coordonnées que les messages,
+  `set_my_welcome_message`, vide = effacé), carte `WelcomeMessageCard` du profil. Envoi décidé par le serveur quand l'appli du nouvel homme
+  appelle `receive_my_welcome_messages` (`WelcomeMessagesReceiver` dans `MainAppShell`, rappelé selon la réponse, `welcomeNextCheckMs`) :
+  `welcome_msg_max_per_man` (3 au plus, au total), jamais deux fois la même femme (`welcome_message_deliveries`), par vagues
+  (`welcome_msg_wave_minutes`) pendant `welcome_msg_new_man_days` jours ; femmes vérifiées, en ligne, qui acceptent les appels vidéo, sans
+  discussion avec lui. Vrai message gratuit avec `messages.is_welcome` (seul le serveur le met à vrai) : étiquette « Message d'accueil » dans
+  la discussion (`ChatRoom`) et dans la liste (`ConversationRow`). Textes : espace `greeting`.
+- Bio et message d'accueil vides : bandeau `ProfileCompletionBanner` en haut du profil d'une femme (bio d'abord : `/profile/edit?edit=bio`
+  ouvre la case de la bio ; `/profile?edit=welcome` ouvre la carte). Notification `profile_reminder` au plus tous les
+  `profile_reminder_interval_days` (7) jours, tâche pg_cron `karea_profile_reminders` à 17 h 30 heure de Kinshasa, pas d'interrupteur dans la
+  page Notifications. `profile_reminder_enabled` reste coupé tant que le site en ligne ne connaît pas ce type (`dispatch.ts`).
+- Admin : Réglages « Nouveaux hommes » (`new_man_offers_since` en lecture seule), Finances « Nouveaux hommes » (`AdminNewMen` :
+  `admin_free_call_stats`, `admin_welcome_message_stats`), fiche d'une femme « Message d'accueil » (`AdminUserWelcomeMessage`, « Effacer »
+  avec motif, `admin_clear_welcome_message`, journal `welcome_message_clear`).

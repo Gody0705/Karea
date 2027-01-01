@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Loader2, PencilLine, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
@@ -18,10 +18,12 @@ import type { Profile } from '@/types/database'
 interface ProfileAboutEditorProps {
   profile: Pick<Profile, 'id' | 'bio' | 'interests'>
   onSaved: (patch: { bio: string | null; interests?: InterestKey[] }) => void
+  /** Ouvert directement sur la bio (bandeau « Ajoute ta bio » du profil des femmes) */
+  autoEdit?: boolean
 }
 
 /** « À propos de moi » : bio et centres d'intérêt, affichés sur le profil public. */
-export function ProfileAboutEditor({ profile, onSaved }: ProfileAboutEditorProps) {
+export function ProfileAboutEditor({ profile, onSaved, autoEdit = false }: ProfileAboutEditorProps) {
   const supabase = useMemo(() => createClient(), [])
   const { t } = useI18n()
   const savedInterests = getProfileInterests(profile)
@@ -31,6 +33,8 @@ export function ProfileAboutEditor({ profile, onSaved }: ProfileAboutEditorProps
   const [interests, setInterests] = useState<InterestKey[]>(savedInterests)
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const sectionRef = useRef<HTMLElement>(null)
+  const bioRef = useRef<HTMLTextAreaElement>(null)
 
   const startEditing = () => {
     setBio(profile.bio ?? '')
@@ -38,6 +42,19 @@ export function ProfileAboutEditor({ profile, onSaved }: ProfileAboutEditorProps
     setError(null)
     setIsEditing(true)
   }
+
+  // Arrivée par le bandeau « Ajoute ta bio » : case ouverte, visible et prête à écrire (une seule fois)
+  const autoOpenedRef = useRef(false)
+  useEffect(() => {
+    if (!autoEdit || autoOpenedRef.current) return
+    autoOpenedRef.current = true
+    setIsEditing(true)
+    const timer = setTimeout(() => {
+      sectionRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      bioRef.current?.focus({ preventScroll: true })
+    }, 80)
+    return () => clearTimeout(timer)
+  }, [autoEdit])
 
   const toggle = (key: InterestKey) => {
     setInterests((prev) =>
@@ -71,7 +88,7 @@ export function ProfileAboutEditor({ profile, onSaved }: ProfileAboutEditorProps
   const label = (key: InterestKey) => t(`interests.${key}` as MessageKey)
 
   return (
-    <section className="space-y-3">
+    <section ref={sectionRef} className="space-y-3" data-testid="about-editor">
       <div className="flex items-center justify-between px-1">
         <h3 className="text-xs uppercase tracking-wider font-bold text-[var(--app-text-muted)] flex items-center gap-1.5 rtl:tracking-normal">
           <Sparkles className="w-3.5 h-3.5 text-[var(--app-primary)]" />
@@ -95,6 +112,7 @@ export function ProfileAboutEditor({ profile, onSaved }: ProfileAboutEditorProps
             <label className="block space-y-1.5">
               <span className="text-[11px] font-bold text-[var(--app-text-secondary)]">{t('profileView.bio')}</span>
               <textarea
+                ref={bioRef}
                 value={bio}
                 onChange={(e) => setBio(e.target.value.slice(0, BIO_MAX_LENGTH))}
                 rows={4}

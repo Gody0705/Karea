@@ -822,7 +822,11 @@
     "retry": "Jaribu tena",
     "photoBody": "{{name}} amekutumia picha.",
     "videoBody": "{{name}} amekutumia video.",
-    "announcementTitle": "Timu ya Karea"
+    "announcementTitle": "Timu ya Karea",
+    "profileReminderTitle": "Kamilisha wasifu wako",
+    "profileReminderBio": "Ongeza maelezo yako: wasifu wenye maelezo hupokea simu nyingi zaidi.",
+    "profileReminderWelcome": "Andika ujumbe wako wa makaribisho: wanaume wapya wanaupokea ukiwa mtandaoni.",
+    "profileReminderBoth": "Ongeza maelezo yako na ujumbe wa makaribisho: wasifu kamili hupokea simu nyingi zaidi."
   },
   "chat": {
     "contactBlocked": "Kwa usalama wako, namba za simu, barua pepe, viungo na majina ya watumiaji haviruhusiwi kwenye ujumbe. Endelea na mazungumzo kwenye Karea.",
@@ -908,5 +912,39 @@
     "header": "Ujumbe kutoka Karea",
     "signature": "Timu ya Karea",
     "ok": "Nimeelewa"
+  },
+  "freeCall": {
+    "bannerTitleOne": "Dakika yako ya kwanza ya simu ni bure",
+    "bannerTitleMany": "Dakika zako {{minutes}} za kwanza za simu ni bure",
+    "bannerText": "Mpigie mwanamke aliye mtandaoni: Karea inalipa, hata kama huna tokeni.",
+    "bannerClose": "Ficha",
+    "womanLimit": "{{name}} ameshatoa dakika zake zote za bure leo: chagua mwanamke mwingine kwa dakika yako ya bure.",
+    "inCall": "Dakika ya bure kutoka Karea",
+    "inCallCountdown": "Dakika ya bure kutoka Karea",
+    "endedTitle": "Dakika yako ya bure imekwisha",
+    "endedText": "Ongeza salio ili uendelee kuzungumza na {{name}}.",
+    "endedTextNoName": "Ongeza salio ili uendelee kupiga simu."
+  },
+  "greeting": {
+    "label": "Ujumbe wa makaribisho",
+    "listPreview": "Ujumbe wa makaribisho: {{text}}",
+    "cardTitle": "Ujumbe wangu wa makaribisho",
+    "cardHint": "Unatumwa wenyewe kwa wanaume wapya ukiwa mtandaoni, pamoja na alama “Ujumbe wa makaribisho”.",
+    "cardEmpty": "Bado hujaandika ujumbe wa makaribisho.",
+    "write": "Andika",
+    "edit": "Hariri",
+    "placeholder": "Habari, mimi ni {{name}}, nipigie!",
+    "rule": "Bila namba ya simu, barua pepe, kiungo wala jina la mtumiaji.",
+    "cancel": "Ghairi",
+    "save": "Hifadhi",
+    "saved": "Ujumbe umehifadhiwa",
+    "deleted": "Ujumbe umefutwa",
+    "errorContact": "Ujumbe wako una namba, barua pepe, kiungo au jina la mtumiaji: liondoe ili uhifadhi.",
+    "errorLength": "Ujumbe wako unapaswa kuwa na herufi kati ya {{min}} na {{max}}.",
+    "errorGeneric": "Imeshindikana kuhifadhi. Jaribu tena baada ya muda mfupi.",
+    "bannerBio": "Ongeza maelezo yako: wasifu wenye maelezo hupokea simu nyingi zaidi",
+    "bannerBioAction": "Ongeza maelezo yangu",
+    "bannerWelcome": "Andika ujumbe wako wa makaribisho: wanaume wapya wanaupokea ukiwa mtandaoni",
+    "bannerWelcomeAction": "Andika ujumbe wangu"
   }
 }

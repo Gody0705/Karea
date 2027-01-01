@@ -144,6 +144,8 @@ export interface Database {
           media_duration_seconds?: number | null
           media_width?: number | null
           media_height?: number | null
+          /** Message d’accueil d’une femme, envoyé par le serveur à un nouvel homme (messages_accueil_femmes.sql) */
+          is_welcome?: boolean
           is_read: boolean
           created_at: string
         }
@@ -1284,6 +1286,51 @@ export interface Database {
         /** Fiche admin : Charte acceptée ou non, quand, versions acceptées */
         Args: { p_user_id: string }
         Returns: AdminCreatorCharter
+      }
+      get_my_free_call: {
+        /** L'homme connecté a-t-il encore sa minute d'appel offerte ? (minute_offerte_hommes.sql) */
+        Args: Record<PropertyKey, never>
+        Returns: MyFreeCall
+      }
+      get_my_call_free_minutes: {
+        /** Minutes offertes par Karea dans cet appel (0 si aucune), pour l'homme de l'appel seulement */
+        Args: { p_session_id: string }
+        Returns: number
+      }
+      admin_free_call_stats: {
+        /** Admin › Finances « Nouveaux hommes » : minutes offertes, ce qu'elles coûtent, achats qui ont suivi */
+        Args: Record<PropertyKey, never>
+        Returns: AdminFreeCallStats
+      }
+      get_my_welcome_message: {
+        /** Message d'accueil de la femme connectée et ce qui manque à son profil (messages_accueil_femmes.sql) */
+        Args: Record<PropertyKey, never>
+        Returns: MyWelcomeMessage
+      }
+      set_my_welcome_message: {
+        /** Écrire son message d'accueil (texte vide : effacé) ; filtre des coordonnées du serveur */
+        Args: { p_body: string }
+        Returns: MyWelcomeMessage
+      }
+      receive_my_welcome_messages: {
+        /** Nouvel homme : reçoit les messages d'accueil de femmes en ligne, par vagues (décidé par le serveur) */
+        Args: Record<PropertyKey, never>
+        Returns: WelcomeDeliveryResult
+      }
+      admin_get_welcome_message: {
+        /** Fiche admin d'une femme : son message d'accueil, combien de fois il est parti, dernier rappel */
+        Args: { p_user: string }
+        Returns: AdminWelcomeMessage
+      }
+      admin_clear_welcome_message: {
+        /** Effacer le message d'accueil d'une femme (rôle 'admin', motif de 3 caractères, journal) */
+        Args: { p_user: string; p_reason: string }
+        Returns: AdminWelcomeMessage
+      }
+      admin_welcome_message_stats: {
+        /** Admin › Finances « Nouveaux hommes » : messages d'accueil envoyés et ce qui a suivi, rappels */
+        Args: Record<PropertyKey, never>
+        Returns: AdminWelcomeMessageStats
       }
       get_my_announcement: {
         /** Annonce de l'équipe Karea à montrer une fois (la plus ancienne pas encore vue), ou null (annonces.sql) */
@@ -2846,4 +2893,124 @@ export interface AnnouncementAudienceCount {
 export interface AdminAnnouncementList {
   announcements: AdminAnnouncement[]
   audience_now: Record<AnnouncementAudience, AnnouncementAudienceCount>
+}
+
+// ---------------------------------------------------------------------------
+// Nouveaux hommes : minute d'appel offerte (minute_offerte_hommes.sql)
+// ---------------------------------------------------------------------------
+
+/** Raison renvoyée par get_my_free_call ('not_eligible' : homme d'avant la mise en ligne, appareil déjà servi…) */
+export type FreeCallReason = 'ok' | 'used' | 'off' | 'no_device' | 'not_eligible'
+
+export interface MyFreeCall {
+  available: boolean
+  /** Minutes offertes (0 si pas disponible) */
+  minutes: number
+  reason: FreeCallReason
+}
+
+export interface AdminFreeCallRecent {
+  created_at: string
+  minutes: number
+  man_id: string
+  man_name: string
+  woman_id: string | null
+  woman_name: string
+  /** Crédits versés à la femme pour ces minutes */
+  credits: number
+  /** L'homme a fait un achat réel après sa minute offerte */
+  bought_after: boolean
+}
+
+export interface AdminFreeCallStats {
+  settings: { minutes: number; max_per_woman_per_day: number; since: string | null }
+  granted: number
+  granted_today: number
+  granted_d7: number
+  free_minutes: number
+  free_tokens: number
+  women_credits: number
+  /** Crédits des femmes en dollars (valeur d'un crédit) ; null si la valeur est illisible */
+  women_usd: number | null
+  buyers: number
+  buyers_tokens: number
+  recent: AdminFreeCallRecent[]
+}
+
+// ---------------------------------------------------------------------------
+// Nouveaux hommes : messages d'accueil des femmes et rappel du profil (messages_accueil_femmes.sql)
+// ---------------------------------------------------------------------------
+
+/** Ce qui manque au profil d'une femme : bandeau en haut du profil et rappel de la semaine */
+export type ProfileMissing = 'bio' | 'welcome' | 'both'
+
+export interface MyWelcomeMessage {
+  body: string | null
+  updated_at?: string | null
+  max_length: number
+  missing: ProfileMissing | null
+}
+
+export type WelcomeDeliveryReason =
+  | 'ok'
+  | 'no_candidate'
+  | 'wait'
+  | 'done'
+  | 'off'
+  | 'not_male'
+  | 'not_new'
+  | 'window_over'
+  | 'not_ready'
+
+export interface WelcomeDeliveryResult {
+  delivered: number
+  total: number
+  reason: WelcomeDeliveryReason
+  /** 'wait' : prochaine vague possible */
+  next_at?: string
+  conversations?: string[]
+}
+
+export interface AdminWelcomeMessage {
+  body: string | null
+  updated_at: string | null
+  deliveries: number
+  deliveries_d7: number
+  last_reminder_at: string | null
+}
+
+export interface AdminWelcomeDeliveryRecent {
+  created_at: string
+  man_id: string
+  man_name: string
+  woman_id: string
+  woman_name: string
+  called: boolean
+  answered: boolean
+  replied: boolean
+}
+
+export interface AdminWelcomeMessageStats {
+  settings: {
+    enabled: boolean
+    max_per_man: number
+    wave_minutes: number
+    new_man_days: number
+    reminder_enabled: boolean
+    reminder_interval_days: number
+    since: string | null
+  }
+  women_with_message: number
+  verified_women: number
+  verified_women_with_message: number
+  verified_women_without_bio: number
+  deliveries: number
+  deliveries_d7: number
+  men_reached: number
+  called: number
+  answered: number
+  replied: number
+  reminders_sent: number
+  reminders_d7: number
+  recent: AdminWelcomeDeliveryRecent[]
 }

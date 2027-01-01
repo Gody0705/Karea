@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { ACCOUNT_BLOCKED_PATH, isAccountRestricted } from '@/lib/account'
 import { getDeviceId } from '@/lib/device'
+import { DEVICE_REGISTERED_EVENT } from '@/lib/newMen'
 import type { MyAccountStatus, Profile } from '@/types/database'
 
 /**
@@ -45,6 +46,8 @@ export function AccountGuard({ userId }: { userId: string | null }) {
         .then(({ data, error }) => {
           // Fonction absente tant que l'étape 2 n'est pas installée : rien à faire
           if (!cancelled && !error && data?.banned) window.location.replace(ACCOUNT_BLOCKED_PATH)
+          // Appareil connu du serveur : la minute d'appel offerte d'un nouvel homme peut devenir disponible
+          else if (!cancelled && !error) window.dispatchEvent(new Event(DEVICE_REGISTERED_EVENT))
         })
     }
 

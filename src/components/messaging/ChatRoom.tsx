@@ -20,6 +20,7 @@ import {
   Hourglass,
   Flag,
   ShieldAlert,
+  MessageCircleHeart,
 } from 'lucide-react'
 import type { Profile, Conversation, Message, Gift } from '@/types/database'
 import { GiftDrawer } from '@/components/gifts/GiftDrawer'
@@ -656,11 +657,12 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
             )
           }
 
-          // Message texte standard
+          // Message texte standard (message d'accueil d'une femme : avec son étiquette, pour que ce soit clair)
           return (
             <div
               key={message.id}
               className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
+              data-welcome={message.is_welcome ? 'true' : undefined}
             >
               <div
                 style={isMe ? { background: 'var(--app-button-gradient)' } : undefined}
@@ -670,6 +672,17 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                     : 'bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text-primary)] rounded-bl-xs'
                 }`}
               >
+                {message.is_welcome && (
+                  <span
+                    className={`mb-1 flex items-center gap-1 text-[10px] font-black uppercase tracking-wider rtl:tracking-normal ${
+                      isMe ? 'text-white/85' : 'text-[var(--app-primary)]'
+                    }`}
+                    data-testid="welcome-label"
+                  >
+                    <MessageCircleHeart aria-hidden="true" className="h-3 w-3 shrink-0" />
+                    {t('greeting.label')}
+                  </span>
+                )}
                 <p className="whitespace-pre-wrap">{message.content}</p>
 
                 {/* Message reçu dans une autre langue : sa traduction juste en dessous, en plus petit */}

@@ -30,13 +30,15 @@ export function ConversationRow({ conversation, currentUserId, isMan }: Conversa
   const hasUnread = unreadCount > 0
   // Ligne d’appel : « Appel vidéo · 4 min 33 » / « Appel manqué », sans « Vous : » devant
   const isCallLine = lastMessage?.message_type === 'call'
-  // Photo ou vidéo : « 📷 Photo » / « 🎥 Vidéo »
+  // Photo ou vidéo : « 📷 Photo » / « 🎥 Vidéo » ; message d'accueil : « Message d'accueil : … »
   const lastText =
     lastMessage?.message_type === 'image'
       ? t('inbox.photo')
       : lastMessage?.message_type === 'video'
         ? t('inbox.video')
-        : (lastMessage?.content ?? '')
+        : lastMessage?.is_welcome
+          ? t('greeting.listPreview', { text: lastMessage.content ?? '' })
+          : (lastMessage?.content ?? '')
 
   return (
     <Link

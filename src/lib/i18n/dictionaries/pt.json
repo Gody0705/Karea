@@ -822,7 +822,11 @@
     "retry": "Tentar de novo",
     "photoBody": "{{name}} enviou uma foto para você.",
     "videoBody": "{{name}} enviou um vídeo para você.",
-    "announcementTitle": "A equipe Karea"
+    "announcementTitle": "A equipe Karea",
+    "profileReminderTitle": "Complete seu perfil",
+    "profileReminderBio": "Adicione sua bio: perfis com bio recebem mais chamadas.",
+    "profileReminderWelcome": "Escreva sua mensagem de boas-vindas: os novos homens a recebem quando você está online.",
+    "profileReminderBoth": "Adicione sua bio e sua mensagem de boas-vindas: perfis completos recebem mais chamadas."
   },
   "chat": {
     "contactBlocked": "Para sua segurança, números de telefone, e-mails, links e nomes de usuário não são permitidos nas mensagens. Continue a conversa no Karea.",
@@ -908,5 +912,39 @@
     "header": "Mensagem da Karea",
     "signature": "A equipe Karea",
     "ok": "Entendi"
+  },
+  "freeCall": {
+    "bannerTitleOne": "Seu primeiro minuto de chamada é grátis",
+    "bannerTitleMany": "Seus primeiros {{minutes}} minutos de chamada são grátis",
+    "bannerText": "Ligue para uma mulher online: o Karea paga, mesmo sem tokens.",
+    "bannerClose": "Ocultar",
+    "womanLimit": "{{name}} já ofereceu todos os minutos dela hoje: escolha outra mulher para o seu minuto grátis.",
+    "inCall": "Minuto grátis do Karea",
+    "inCallCountdown": "Minuto grátis do Karea",
+    "endedTitle": "Seu minuto grátis terminou",
+    "endedText": "Recarregue para continuar falando com {{name}}.",
+    "endedTextNoName": "Recarregue para continuar ligando."
+  },
+  "greeting": {
+    "label": "Mensagem de boas-vindas",
+    "listPreview": "Mensagem de boas-vindas: {{text}}",
+    "cardTitle": "Minha mensagem de boas-vindas",
+    "cardHint": "Ela é enviada automaticamente aos novos homens quando você está online, com a etiqueta “Mensagem de boas-vindas”.",
+    "cardEmpty": "Você ainda não escreveu sua mensagem de boas-vindas.",
+    "write": "Escrever",
+    "edit": "Editar",
+    "placeholder": "Oi, eu sou a {{name}}, me liga!",
+    "rule": "Sem número de telefone, e-mail, link nem nome de usuário.",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "saved": "Mensagem salva",
+    "deleted": "Mensagem apagada",
+    "errorContact": "Sua mensagem contém um número, e-mail, link ou nome de usuário: remova para salvar.",
+    "errorLength": "Sua mensagem deve ter entre {{min}} e {{max}} caracteres.",
+    "errorGeneric": "Não foi possível salvar. Tente de novo em instantes.",
+    "bannerBio": "Adicione sua bio: perfis com bio recebem mais chamadas",
+    "bannerBioAction": "Adicionar minha bio",
+    "bannerWelcome": "Escreva sua mensagem de boas-vindas: os novos homens a recebem quando você está online",
+    "bannerWelcomeAction": "Escrever minha mensagem"
   }
 }

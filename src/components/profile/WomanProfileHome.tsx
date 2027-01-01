@@ -9,7 +9,9 @@ import { RATE_EXAMPLE_CREDITS, formatUsdFloor } from '@/lib/currency'
 import { formatAverage } from '@/lib/ratings'
 import { calculateAge } from '@/lib/utils/age'
 import { countryName, toCountryCode } from '@/lib/utils/country'
-import type { Profile } from '@/types/database'
+import { ProfileCompletionBanner } from '@/components/profile/ProfileCompletionBanner'
+import { WelcomeMessageCard } from '@/components/profile/WelcomeMessageCard'
+import type { MyWelcomeMessage, Profile } from '@/types/database'
 
 interface Tile {
   id: string
@@ -24,7 +26,8 @@ interface Tile {
 
 /**
  * Haut du profil des femmes : photo, prénom et âge, pays, badge « Vérifiée »,
- * grande carte des crédits (→ page Crédits) et grille de 6 cases.
+ * grande carte des crédits (→ page Crédits), grille de 6 cases et carte « Mon message d'accueil ».
+ * Tant que la bio ou le message d'accueil manque, un bandeau en haut ouvre la case à remplir.
  */
 export function WomanProfileHome({
   profile,
@@ -42,6 +45,11 @@ export function WomanProfileHome({
   onChatSettings,
   onInvite,
   onToast,
+  welcome,
+  welcomeEditRequest,
+  onWelcomeSaved,
+  onCompleteBio,
+  onCompleteWelcome,
 }: {
   profile: Profile
   counts: { fans: number; following: number } | null
@@ -62,6 +70,13 @@ export function WomanProfileHome({
   onChatSettings: () => void
   onInvite: () => void
   onToast: (message: string) => void
+  /** Message d'accueil et ce qui manque au profil (serveur) ; null tant qu'il n'est pas chargé */
+  welcome: MyWelcomeMessage | null
+  /** Chaque nouvelle valeur ouvre la case du message d'accueil */
+  welcomeEditRequest: number
+  onWelcomeSaved: (next: MyWelcomeMessage) => void
+  onCompleteBio: () => void
+  onCompleteWelcome: () => void
 }) {
   const { t, locale } = useI18n()
   const formatNumber = (n: number) => new Intl.NumberFormat(locale).format(n)
@@ -136,6 +151,9 @@ export function WomanProfileHome({
           <Settings aria-hidden="true" className="h-7 w-7" strokeWidth={1.5} />
         </button>
       </div>
+
+      {/* Bio ou message d'accueil vide : bandeau qui ouvre directement la case à remplir */}
+      <ProfileCompletionBanner missing={welcome?.missing} onBio={onCompleteBio} onWelcome={onCompleteWelcome} className="mx-4 mb-4" />
 
       {/* Photo ronde, prénom et âge, drapeau et pays, badge « Vérifiée » */}
       <section className="flex items-center gap-4 px-5" data-testid="profile-header">
@@ -243,6 +261,9 @@ export function WomanProfileHome({
           </li>
         ))}
       </ul>
+
+      {/* Mon message d'accueil (envoyé par le serveur aux nouveaux hommes quand elle est en ligne) */}
+      {welcome && <WelcomeMessageCard welcome={welcome} firstName={name} editRequest={welcomeEditRequest} onSaved={onWelcomeSaved} />}
     </>
   )
 }

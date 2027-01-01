@@ -135,6 +135,7 @@ export const LOG_ACTION_LABELS: Record<string, string> = {
   referral_attach: 'Code de parrainage rattaché',
   man_referral_grant: 'Bonus de parrain versé',
   man_referral_refuse: 'Bonus de parrain refusé',
+  welcome_message_clear: 'Message d’accueil effacé',
 }
 
 /** Parrainage des hommes : pourquoi pas de bonus, ou pourquoi c'est à revoir (raisons écrites par le serveur) */

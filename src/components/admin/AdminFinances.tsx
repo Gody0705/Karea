@@ -8,6 +8,7 @@ import type { AdminFemaleTaskStats, AdminFinanceMarginPeriod, AdminFinanceStats,
 import { AdminReferrals } from './AdminReferrals'
 import { AdminSaspayPayments } from './AdminSaspayPayments'
 import { AdminWelcomeBonuses } from './AdminWelcomeBonuses'
+import { AdminNewMen } from './AdminNewMen'
 import { CashAlert, CashTile } from './cash'
 import { DailyColumnChart } from './charts'
 import { BTN_GHOST, CARD, ErrorBox, PageHeader, StatTile, Toast } from './ui'
@@ -239,6 +240,9 @@ export function AdminFinances() {
 
           {/* Parrainages : qui a invité qui, statut et crédits versés (parrainage_admin.sql) */}
           <AdminReferrals />
+
+          {/* Nouveaux hommes : minute offerte et messages d'accueil (minute_offerte_hommes.sql, messages_accueil_femmes.sql) */}
+          <AdminNewMen />
 
           {/* Historique de l'argent disponible */}
           <section className={`${CARD} p-4 sm:p-5`} data-testid="cash-history">

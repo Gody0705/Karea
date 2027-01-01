@@ -2,7 +2,7 @@
 
 import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   BadgeCheck,
   Bell,
@@ -33,7 +33,8 @@ import { needsVerification } from '@/lib/verification'
 import { fetchSupportWhatsapp, whatsappHref } from '@/lib/support'
 import { loadWithdrawalRateUsd } from '@/lib/currency'
 import { useInstall } from '@/components/install/InstallButton'
-import type { Profile } from '@/types/database'
+import { PROFILE_EDIT_BIO_PATH, fetchMyWelcomeMessage } from '@/lib/newMen'
+import type { MyWelcomeMessage, Profile } from '@/types/database'
 import { LEGAL_PATHS } from '@/content/legal/constants'
 
 /**
@@ -75,6 +76,23 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
   // Valeur d'un crédit au retrait (app_config) : valeur en dollars sur la carte des crédits
   const [withdrawalRateUsd, setWithdrawalRateUsd] = useState<number | null>(null)
   const [supportNumber, setSupportNumber] = useState<string | null>(null)
+  // Message d'accueil et ce qui manque au profil (bio, message d'accueil), décidés par le serveur
+  const [welcome, setWelcome] = useState<MyWelcomeMessage | null>(null)
+  // Chaque nouvelle valeur ouvre la case du message d'accueil (bandeau, notification de rappel)
+  const [welcomeEditRequest, setWelcomeEditRequest] = useState(0)
+  // Arrivée par la notification de rappel ou un lien (/profile?edit=welcome), même si le Profil est déjà ouvert :
+  // useSearchParams suit aussi les navigations internes. La demande est comptée une fois par arrivée (pendant le
+  // rendu), puis l'adresse est nettoyée.
+  const searchParams = useSearchParams()
+  const editParam = searchParams.get('edit')
+  const [seenEditParam, setSeenEditParam] = useState<string | null>(null)
+  if (editParam !== seenEditParam) {
+    setSeenEditParam(editParam)
+    if (editParam === 'welcome') setWelcomeEditRequest((n) => n + 1)
+  }
+  useEffect(() => {
+    if (editParam === 'welcome') router.replace('/profile', { scroll: false })
+  }, [editParam, router])
   const [isLoading, setIsLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -147,6 +165,11 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
               return
             }
             setRatingAverage(data.enough ? data.average : null)
+          })
+          // Message d'accueil : carte du profil et bandeau « Ajoute ta bio / ton message d'accueil »
+          void fetchMyWelcomeMessage(supabase).then((data) => {
+            if (!isMounted || !data) return
+            setWelcome(data)
           })
           // Illisible : la carte montre seulement le nombre de crédits, sans valeur en dollars
           void loadWithdrawalRateUsd(supabase)
@@ -245,6 +268,11 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
           onChatSettings={() => router.push('/parametres-chat')}
           onInvite={() => router.push('/inviter')}
           onToast={showToast}
+          welcome={welcome}
+          welcomeEditRequest={welcomeEditRequest}
+          onWelcomeSaved={setWelcome}
+          onCompleteBio={() => router.push(PROFILE_EDIT_BIO_PATH)}
+          onCompleteWelcome={() => setWelcomeEditRequest((n) => n + 1)}
         />
       ) : (
         <>

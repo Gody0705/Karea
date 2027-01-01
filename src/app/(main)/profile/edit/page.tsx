@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Eye, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { BottomNav } from '@/components/navigation/BottomNav'
@@ -18,12 +18,40 @@ import type { Profile } from '@/types/database'
 
 /** « Modifier mon profil » : photo de profil, galerie de photos et « À propos » (déplacés depuis la page Profil). */
 export default function EditProfilePage() {
+  // useSearchParams (case de la bio ouverte par le bandeau) : dans un Suspense, comme la page Messages
+  return (
+    <Suspense fallback={<EditProfileLoading />}>
+      <EditProfileContent />
+    </Suspense>
+  )
+}
+
+function EditProfileLoading() {
+  const { t, locale, dir } = useI18n()
+  return (
+    <div
+      lang={locale}
+      dir={dir}
+      role="status"
+      className="min-h-screen bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col items-center justify-center gap-3"
+    >
+      <Loader2 aria-hidden="true" className="h-10 w-10 animate-spin text-[var(--app-primary)]" />
+      <p className="text-base text-[var(--app-text-muted)]">{t('me.loading')}</p>
+    </div>
+  )
+}
+
+function EditProfileContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const supabase = useMemo(() => createClient(), [])
   const { t, locale, dir } = useI18n()
 
   const [profile, setProfile] = useState<Profile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  // Arrivée par le bandeau « Ajoute ta bio » du profil ou par le rappel (/profile/edit?edit=bio) : case de la bio ouverte.
+  // Lu par useSearchParams : juste après une navigation interne, window.location n'a pas encore la nouvelle adresse.
+  const openBio = searchParams.get('edit') === 'bio'
   const { verification, refresh: refreshVerification } = useMyVerification(profile?.gender === 'female')
 
   useEffect(() => {
@@ -77,19 +105,7 @@ export default function EditProfilePage() {
     [profileId]
   )
 
-  if (isLoading || !profile) {
-    return (
-      <div
-        lang={locale}
-        dir={dir}
-        role="status"
-        className="min-h-screen bg-[var(--app-bg)] text-[var(--app-text-primary)] flex flex-col items-center justify-center gap-3"
-      >
-        <Loader2 aria-hidden="true" className="h-10 w-10 animate-spin text-[var(--app-primary)]" />
-        <p className="text-base text-[var(--app-text-muted)]">{t('me.loading')}</p>
-      </div>
-    )
-  }
+  if (isLoading || !profile) return <EditProfileLoading />
 
   const isFemale = profile.gender === 'female'
   const displayName = profile.first_name || t('gallery.noName')
@@ -139,7 +155,11 @@ export default function EditProfilePage() {
           onPhotosChange={isFemale ? () => void refreshVerification() : undefined}
         />
 
-        <ProfileAboutEditor profile={profile} onSaved={(patch) => setProfile((prev) => (prev ? { ...prev, ...patch } : prev))} />
+        <ProfileAboutEditor
+          profile={profile}
+          autoEdit={openBio}
+          onSaved={(patch) => setProfile((prev) => (prev ? { ...prev, ...patch } : prev))}
+        />
       </div>
 
       <BottomNav />

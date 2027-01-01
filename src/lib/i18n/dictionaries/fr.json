@@ -822,7 +822,11 @@
     "retry": "Réessayer",
     "photoBody": "{{name}} t’a envoyé une photo.",
     "videoBody": "{{name}} t’a envoyé une vidéo.",
-    "announcementTitle": "L’équipe Karea"
+    "announcementTitle": "L’équipe Karea",
+    "profileReminderTitle": "Complète ton profil",
+    "profileReminderBio": "Ajoute ta bio : les profils avec une bio reçoivent plus d’appels.",
+    "profileReminderWelcome": "Écris ton message d’accueil : les nouveaux hommes le reçoivent quand tu es en ligne.",
+    "profileReminderBoth": "Ajoute ta bio et ton message d’accueil : les profils complets reçoivent plus d’appels."
   },
   "chat": {
     "contactBlocked": "Pour ta sécurité, les numéros, e-mails, liens et pseudos ne sont pas autorisés dans les messages. Continue la discussion sur Karea.",
@@ -908,5 +912,39 @@
     "header": "Message de Karea",
     "signature": "L’équipe Karea",
     "ok": "J’ai compris"
+  },
+  "freeCall": {
+    "bannerTitleOne": "Ta première minute d’appel est offerte",
+    "bannerTitleMany": "Tes {{minutes}} premières minutes d’appel sont offertes",
+    "bannerText": "Appelle une femme en ligne : c’est Karea qui paie, même sans tokens.",
+    "bannerClose": "Masquer",
+    "womanLimit": "{{name}} a déjà offert toutes ses minutes aujourd’hui : choisis une autre femme pour ta minute offerte.",
+    "inCall": "Minute offerte par Karea",
+    "inCallCountdown": "Minute offerte par Karea",
+    "endedTitle": "Ta minute offerte est terminée",
+    "endedText": "Recharge pour continuer à parler avec {{name}}.",
+    "endedTextNoName": "Recharge pour continuer à appeler."
+  },
+  "greeting": {
+    "label": "Message d’accueil",
+    "listPreview": "Message d’accueil : {{text}}",
+    "cardTitle": "Mon message d’accueil",
+    "cardHint": "Il est envoyé tout seul aux nouveaux hommes quand tu es en ligne, avec l’étiquette « Message d’accueil ».",
+    "cardEmpty": "Tu n’as pas encore écrit de message d’accueil.",
+    "write": "Écrire",
+    "edit": "Modifier",
+    "placeholder": "Coucou, moi c’est {{name}}, appelle-moi !",
+    "rule": "Pas de numéro, d’e-mail, de lien ni de pseudo.",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saved": "Message enregistré",
+    "deleted": "Message effacé",
+    "errorContact": "Ton message contient un numéro, un e-mail, un lien ou un pseudo : retire-le pour l’enregistrer.",
+    "errorLength": "Ton message doit faire entre {{min}} et {{max}} caractères.",
+    "errorGeneric": "Enregistrement impossible. Réessaie dans un instant.",
+    "bannerBio": "Ajoute ta bio : les profils avec une bio reçoivent plus d’appels",
+    "bannerBioAction": "Ajouter ma bio",
+    "bannerWelcome": "Écris ton message d’accueil : les nouveaux hommes le reçoivent quand tu es en ligne",
+    "bannerWelcomeAction": "Écrire mon message"
   }
 }

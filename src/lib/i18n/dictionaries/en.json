@@ -822,7 +822,11 @@
     "retry": "Try again",
     "photoBody": "{{name}} sent you a photo.",
     "videoBody": "{{name}} sent you a video.",
-    "announcementTitle": "The Karea team"
+    "announcementTitle": "The Karea team",
+    "profileReminderTitle": "Complete your profile",
+    "profileReminderBio": "Add your bio: profiles with a bio get more calls.",
+    "profileReminderWelcome": "Write your welcome message: new men receive it while you are online.",
+    "profileReminderBoth": "Add your bio and your welcome message: complete profiles get more calls."
   },
   "chat": {
     "contactBlocked": "For your safety, phone numbers, emails, links and usernames aren’t allowed in messages. Keep chatting on Karea.",
@@ -908,5 +912,39 @@
     "header": "Message from Karea",
     "signature": "The Karea team",
     "ok": "Got it"
+  },
+  "freeCall": {
+    "bannerTitleOne": "Your first call minute is free",
+    "bannerTitleMany": "Your first {{minutes}} call minutes are free",
+    "bannerText": "Call a woman who is online: Karea pays, even if you have no tokens.",
+    "bannerClose": "Hide",
+    "womanLimit": "{{name}} has already given away all her free minutes today: choose another woman for your free minute.",
+    "inCall": "Free minute from Karea",
+    "inCallCountdown": "Free minute from Karea",
+    "endedTitle": "Your free minute is over",
+    "endedText": "Top up to keep talking with {{name}}.",
+    "endedTextNoName": "Top up to keep calling."
+  },
+  "greeting": {
+    "label": "Welcome message",
+    "listPreview": "Welcome message: {{text}}",
+    "cardTitle": "My welcome message",
+    "cardHint": "It is sent automatically to new men while you are online, with the “Welcome message” label.",
+    "cardEmpty": "You haven’t written a welcome message yet.",
+    "write": "Write",
+    "edit": "Edit",
+    "placeholder": "Hi, I’m {{name}}, call me!",
+    "rule": "No phone number, email, link or username.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Message saved",
+    "deleted": "Message deleted",
+    "errorContact": "Your message contains a phone number, email, link or username: remove it to save.",
+    "errorLength": "Your message must be between {{min}} and {{max}} characters.",
+    "errorGeneric": "Couldn’t save. Please try again in a moment.",
+    "bannerBio": "Add your bio: profiles with a bio get more calls",
+    "bannerBioAction": "Add my bio",
+    "bannerWelcome": "Write your welcome message: new men receive it while you are online",
+    "bannerWelcomeAction": "Write my message"
   }
 }

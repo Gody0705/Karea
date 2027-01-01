@@ -822,7 +822,11 @@
     "retry": "Andramo indray",
     "photoBody": "Nandefa sary ho anao i {{name}}.",
     "videoBody": "Nandefa horonantsary ho anao i {{name}}.",
-    "announcementTitle": "Ny ekipan’i Karea"
+    "announcementTitle": "Ny ekipan’i Karea",
+    "profileReminderTitle": "Fenoy ny mombamomba anao",
+    "profileReminderBio": "Ampio ny momba anao: mahazo antso bebe kokoa ny mombamomba misy fanazavana.",
+    "profileReminderWelcome": "Soraty ny hafatra fandraisanao: raisin’ireo lehilahy vaovao izany rehefa mifandray ianao.",
+    "profileReminderBoth": "Ampio ny momba anao sy ny hafatra fandraisanao: mahazo antso bebe kokoa ny mombamomba feno."
   },
   "chat": {
     "contactBlocked": "Ho fiarovana anao, tsy azo apetraka ao anaty hafatra ny laharana finday, ny mailaka, ny rohy ary ny anarana mpampiasa. Tohizo ao amin’ny Karea ny resaka.",
@@ -908,5 +912,39 @@
     "header": "Hafatra avy amin’i Karea",
     "signature": "Ny ekipan’i Karea",
     "ok": "Azoko"
+  },
+  "freeCall": {
+    "bannerTitleOne": "Maimaim-poana ny minitra voalohany amin’ny antsonao",
+    "bannerTitleMany": "Maimaim-poana ny minitra {{minutes}} voalohany amin’ny antsonao",
+    "bannerText": "Antsoy ny vehivavy iray mifandray: i Karea no mandoa, na dia tsy manana tokens aza ianao.",
+    "bannerClose": "Afeno",
+    "womanLimit": "Efa nomen’i {{name}} avokoa ny minitra maimaim-poana anio: mifidiana vehivavy hafa ho an’ny minitra maimaim-poanao.",
+    "inCall": "Minitra atolotr’i Karea",
+    "inCallCountdown": "Minitra atolotr’i Karea",
+    "endedTitle": "Tapitra ny minitra maimaim-poanao",
+    "endedText": "Hameno raha te hanohy hiresaka amin’i {{name}}.",
+    "endedTextNoName": "Hameno raha te hanohy hiantso."
+  },
+  "greeting": {
+    "label": "Hafatra fandraisana",
+    "listPreview": "Hafatra fandraisana: {{text}}",
+    "cardTitle": "Ny hafatra fandraisako",
+    "cardHint": "Alefa ho azy amin’ireo lehilahy vaovao izy rehefa mifandray ianao, miaraka amin’ny marika “Hafatra fandraisana”.",
+    "cardEmpty": "Mbola tsy nanoratra hafatra fandraisana ianao.",
+    "write": "Soraty",
+    "edit": "Ovay",
+    "placeholder": "Salama, izaho i {{name}}, antsoy aho!",
+    "rule": "Tsy misy laharana finday, mailaka, rohy na anarana mpampiasa.",
+    "cancel": "Aoka ihany",
+    "save": "Tehirizo",
+    "saved": "Voatahiry ny hafatra",
+    "deleted": "Voafafa ny hafatra",
+    "errorContact": "Misy laharana, mailaka, rohy na anarana mpampiasa ao amin’ny hafatrao: esory izany vao tehirizina.",
+    "errorLength": "Tokony ho eo anelanelan’ny {{min}} sy {{max}} ny isan’ny litera ao amin’ny hafatrao.",
+    "errorGeneric": "Tsy voatahiry. Andramo indray afaka kelikely.",
+    "bannerBio": "Ampio ny momba anao: mahazo antso bebe kokoa ny mombamomba misy fanazavana",
+    "bannerBioAction": "Hanampy ny momba ahy",
+    "bannerWelcome": "Soraty ny hafatra fandraisanao: raisin’ireo lehilahy vaovao izany rehefa mifandray ianao",
+    "bannerWelcomeAction": "Hanoratra ny hafatrako"
   }
 }

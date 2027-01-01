@@ -11,6 +11,7 @@ import { fetchAgoraToken } from '@/lib/agora/token'
 import { PresenceProvider } from '@/contexts/PresenceContext'
 import { subscribeAvatarChanges } from '@/lib/photos/avatarSync'
 import { AccountGuard } from '@/components/account/AccountGuard'
+import { WelcomeMessagesReceiver } from '@/components/messaging/WelcomeMessagesReceiver'
 import { VerificationApprovedNotice } from '@/components/verification/VerificationApprovedNotice'
 import { PostCallReportPrompt } from '@/components/reports/PostCallReportPrompt'
 import { CallRatingPrompt } from '@/components/rating/CallRatingPrompt'
@@ -416,6 +417,9 @@ export function MainAppShell({
 
       {/* Notifications : appareil enregistré, notification touchée, fenêtre « Active les notifications » */}
       <PushBridge userId={currentUser?.id ?? null} ready={onboardingGate === 'ok' && !!currentUser} suspended={!!activeCall || !!incomingCall} />
+
+      {/* Nouvel homme : messages d'accueil de femmes en ligne, par vagues (décidé par le serveur, rien d'affiché) */}
+      <WelcomeMessagesReceiver userId={currentUser?.id ?? null} gender={currentProfile?.gender} ready={onboardingGate === 'ok' && !!currentUser} />
 
       {/* Admin › Vue d'ensemble : Karea installé sur cet appareil (une fois par compte et par appareil, rien d'affiché) */}
       <InstallTracker userId={currentUser?.id ?? null} ready={onboardingGate === 'ok' && !!currentUser} />

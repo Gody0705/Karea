@@ -78,6 +78,7 @@ import { AdminUserLevel } from './AdminUserLevel'
 import { AdminUserReferral } from './AdminUserReferral'
 import { AdminUserManReferral } from './AdminManReferral'
 import { AdminUserVerification } from './AdminUserVerification'
+import { AdminUserWelcomeMessage } from './AdminUserWelcomeMessage'
 
 type Photo = Detail['photos'][number]
 type Dialog =
@@ -843,6 +844,9 @@ export function AdminUserDetail({ userId }: { userId: string }) {
 
         {/* Notation (femmes) : moyenne, badges, notes récentes (vraies notes des hommes, non modifiables) */}
         {isFemale && <AdminUserRatings userId={userId} />}
+
+        {/* Message d'accueil (femmes) : texte envoyé aux nouveaux hommes, « Effacer » avec motif (messages_accueil_femmes.sql) */}
+        {isFemale && <AdminUserWelcomeMessage userId={userId} onChanged={flash} />}
 
         {/* Parrainage (femmes) : sa marraine ou son parrain, ses filleules, ses bonus, « Rattacher un code oublié » (parrainage_admin.sql) */}
         {isFemale && (

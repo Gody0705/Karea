@@ -20,6 +20,9 @@ import { useI18n } from '@/components/i18n/I18nProvider'
 import type { MessageKey } from '@/lib/i18n/translate'
 import { VerificationBanner } from '@/components/verification/VerificationBanner'
 import { InstallBanner } from '@/components/install/InstallBanner'
+import { FreeCallBanner } from '@/components/gallery/FreeCallBanner'
+import { useMyFreeCall } from '@/lib/hooks/useMyFreeCall'
+import { isFreeCallWomanLimitError, isInsufficientBalanceError } from '@/lib/newMen'
 import { getVerificationErrorCode, isListedInGallery, needsVerification } from '@/lib/verification'
 import { fetchCoverPhotoUrls } from '@/lib/photos/profilePhotos'
 import { subscribeAvatarChanges, withAvatar } from '@/lib/photos/avatarSync'
@@ -126,6 +129,9 @@ export default function DiscoverGalleryPage() {
   useEffect(() => {
     currentUserRef.current = currentUser
   }, [currentUser])
+
+  // Minute d'appel offerte d'un nouvel homme (décidée par le serveur) : bandeau et appel sans tokens
+  const { freeCall, refresh: refreshFreeCall } = useMyFreeCall(myProfile?.gender === 'male')
 
   // Présence temps réel : identifiants des utilisateurs actuellement connectés
   const onlineIds = useOnlineIds()
@@ -499,8 +505,13 @@ export default function DiscoverGalleryPage() {
     const currentTokens = Number(myProfile.token_balance ?? 0)
 
     if (myProfile.gender === 'male' && currentTokens < requiredTokens) {
-      router.push('/recharge')
-      return
+      // Nouvel homme qui a encore sa minute offerte : il appelle quand même (le serveur le revérifie).
+      // Lecture manquante ou périmée : redemandée au serveur avant de l'envoyer vers la boutique.
+      const latest = freeCall?.available ? freeCall : await refreshFreeCall()
+      if (!latest?.available) {
+        router.push('/recharge')
+        return
+      }
     }
 
     if (activeCall || isCalling) return
@@ -542,6 +553,17 @@ export default function DiscoverGalleryPage() {
       })
     } catch (err: any) {
       console.error('Erreur appel:', err)
+      // Minute offerte : cette femme a déjà offert toutes ses minutes aujourd'hui, il en choisit une autre
+      if (isFreeCallWomanLimitError(err?.message)) {
+        showToast(t('freeCall.womanLimit', { name: calleeName }))
+        return
+      }
+      // Plus de minute offerte (déjà servie, autre appareil…) et pas assez de tokens : la boutique, comme avant
+      if (myProfile.gender === 'male' && isInsufficientBalanceError(err?.message)) {
+        void refreshFreeCall()
+        router.push('/recharge')
+        return
+      }
       const verificationCode = getVerificationErrorCode(err?.message)
       showToast(
         isAccountRestrictedError(err?.message)
@@ -810,6 +832,9 @@ export default function DiscoverGalleryPage() {
 
       {/* Rappel de vérification (femmes non vérifiées uniquement) */}
       {needsVerification(myProfile) && <VerificationBanner className="mx-3 mb-2" />}
+
+      {/* Minute d'appel offerte (nouvel homme, tant qu'elle n'a pas servi) */}
+      {isMan && <FreeCallBanner freeCall={freeCall} className="mx-3 mb-2" />}
 
       {/* Installer Karea : juste après l'inscription on arrive ici (caché si Karea est déjà installé) */}
       <InstallBanner className="mx-3 mb-2" />

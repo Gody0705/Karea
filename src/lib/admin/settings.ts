@@ -12,6 +12,7 @@ export type ConfigGroup =
   | 'man_referral'
   | 'payment'
   | 'welcome'
+  | 'new_men'
   | 'bonus'
   | 'other'
 
@@ -22,6 +23,10 @@ export interface ConfigMeta {
   hint?: string
   /** Calculée automatiquement (non modifiable directement) */
   derived?: boolean
+  /** Texte à la place de « calculée » pour une valeur non modifiable (ex. « fixée ») */
+  readOnlyLabel?: string
+  /** Date et heure (affichée lisiblement) */
+  datetime?: boolean
   /** Présente dans app_config mais lue par aucun code pour l'instant */
   unused?: boolean
   /** Bornes contrôlées dès la saisie (la base les contrôle aussi) */
@@ -68,6 +73,12 @@ export const CONFIG_GROUPS: { key: ConfigGroup; title: string; description?: str
     key: 'welcome',
     title: 'Bonus de bienvenue des femmes',
     description: 'Lus par le serveur à la validation du visage d’une nouvelle femme : place réservée, contrôle du visage par Face++ (liste privée), puis crédits versés. Suivi et décisions dans Finances › « Bonus de bienvenue ».',
+  },
+  {
+    key: 'new_men',
+    title: 'Nouveaux hommes : minute offerte et messages d’accueil',
+    description:
+      'Lus par le serveur : au décrochage d’un appel direct (minute offerte, payée par Karea, la femme est payée normalement) et quand un nouvel homme ouvre l’appli (messages d’accueil). Seuls les comptes créés après la date de mise en ligne sont concernés. Suivi dans Finances › « Nouveaux hommes ».',
   },
   { key: 'bonus', title: 'Bonus quotidien' },
   { key: 'other', title: 'Autres réglages' },
@@ -216,6 +227,80 @@ export const CONFIG_META: Record<string, ConfigMeta> = {
     max: 1000000,
     integer: true,
     hint: 'Diminue de 1 à chaque place réservée ; une place est rendue si le bonus est bloqué ou refusé. 0 = plus de bonus pour les vérifications suivantes.',
+  },
+  new_man_offers_since: {
+    label: 'Date de mise en ligne',
+    group: 'new_men',
+    derived: true,
+    readOnlyLabel: 'fixée',
+    datetime: true,
+    hint: 'Seuls les hommes inscrits après cette date ont la minute offerte et les messages d’accueil. Fixée une fois pour toutes par le serveur (les hommes déjà inscrits ne sont jamais concernés).',
+  },
+  new_man_free_call_minutes: {
+    label: 'Minute(s) d’appel offerte(s)',
+    group: 'new_men',
+    unit: 'minutes',
+    min: 0,
+    max: 5,
+    integer: true,
+    hint: 'Une seule fois par compte et par appareil, même sans tokens. La femme est payée normalement pour ces minutes : c’est Karea qui paie. 0 = coupé.',
+  },
+  free_call_max_per_woman_per_day: {
+    label: 'Minutes offertes par femme et par jour',
+    group: 'new_men',
+    unit: 'minutes',
+    min: 0,
+    max: 100,
+    integer: true,
+    hint: 'Heure de Kinshasa. Au-delà, l’homme est invité à choisir une autre femme. 0 = plus aucune minute offerte.',
+  },
+  welcome_msg_enabled: {
+    label: 'Messages d’accueil activés',
+    group: 'new_men',
+    hint: 'Oui : un nouvel homme reçoit le message d’accueil de femmes en ligne qui l’ont écrit. Non : plus aucun message d’accueil envoyé (ceux déjà reçus restent).',
+  },
+  welcome_msg_max_per_man: {
+    label: 'Messages d’accueil par nouvel homme',
+    group: 'new_men',
+    unit: 'messages',
+    min: 0,
+    max: 3,
+    integer: true,
+    hint: 'Au total, jamais deux fois de la même femme. 0 = aucun.',
+  },
+  welcome_msg_wave_minutes: {
+    label: 'Temps entre deux vagues',
+    group: 'new_men',
+    unit: 'minutes',
+    min: 1,
+    max: 1440,
+    integer: true,
+    hint: 'S’il n’y a pas assez de femmes en ligne à son arrivée, il reçoit la suite plus tard, au plus une vague pendant ce temps.',
+  },
+  welcome_msg_new_man_days: {
+    label: 'Durée des messages d’accueil',
+    group: 'new_men',
+    unit: 'jours',
+    min: 1,
+    max: 30,
+    integer: true,
+    hint: 'Comptés depuis son inscription : ensuite, plus aucun message d’accueil pour lui.',
+  },
+  profile_reminder_enabled: {
+    label: 'Rappel « Complète ton profil »',
+    group: 'new_men',
+    hint: 'Oui : une notification aux femmes vérifiées dont la bio ou le message d’accueil est vide, chaque jour à 17 h 30 (heure de Kinshasa), au plus une fois par période ci-dessous.',
+    warning:
+      'Ne mettre Oui qu’une fois la nouvelle appli en ligne : l’ancienne version du site ne sait pas envoyer ce type de notification.',
+  },
+  profile_reminder_interval_days: {
+    label: 'Rappel au plus tous les',
+    group: 'new_men',
+    unit: 'jours',
+    min: 7,
+    max: 90,
+    integer: true,
+    hint: 'Par femme, tant que sa bio ou son message d’accueil est vide.',
   },
   message_translation_enabled: {
     label: 'Traduction automatique des messages (DeepL)',

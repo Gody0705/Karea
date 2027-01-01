@@ -17,6 +17,7 @@ import {
   Flag,
   MessageCircle,
   MessageCircleOff,
+  Gift as GiftIcon,
 } from 'lucide-react'
 import type { Profile, CallSession, Gift } from '@/types/database'
 import Image from 'next/image'
@@ -33,6 +34,7 @@ import { getVerificationErrorCode } from '@/lib/verification'
 import { isAccountRestrictedError } from '@/lib/account'
 import { fetchAgoraToken } from '@/lib/agora/token'
 import { announceCallEnd, type CallEndReason } from '@/components/video/CallEndNotice'
+import { fetchCallFreeMinutes } from '@/lib/newMen'
 
 interface VideoCallRoomProps {
   session: CallSession
@@ -169,6 +171,9 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
   const [isEndingByServer, setIsEndingByServer] = useState(false)
   // Boutique ouverte par-dessus l'appel : l'appel continue derrière
   const [isShopOpen, setIsShopOpen] = useState(false)
+  // Minutes offertes par Karea dans cet appel (nouvel homme, appel direct) : lues sur le serveur après le décrochage
+  const [freeMinutes, setFreeMinutes] = useState(0)
+  const freeMinutesRef = useRef(0)
 
   // --- Gestion du CHAT pendant l'appel vidéo ---
   const [liveMessages, setLiveMessages] = useState<LiveChatMessage[]>([])
@@ -710,11 +715,18 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
         }
         if (!data || isLeavingRef.current) return
 
-        // Fin décidée par le serveur : solde insuffisant (homme), l'autre absente, appel déjà terminé
+        // Fin décidée par le serveur : solde insuffisant (homme), l'autre absente, appel déjà terminé.
+        // Juste après la minute offerte : « Ta minute offerte est terminée » (avec « Recharger »).
         if (data.should_hangup || (data.success === false && data.reason === 'call_ended')) {
+          const free = freeMinutesRef.current
+          const endedAfterFree =
+            free > 0 &&
+            (Number(data.current_minute) === free + 1 || (data.current_minute == null && callDurationRef.current <= free * 60 + 15))
           const reason: CallEndReason =
             data.reason === 'insufficient_balance' && isMan
-              ? 'balance'
+              ? endedAfterFree
+                ? 'free_ended'
+                : 'balance'
               : data.reason === 'partner_absent'
                 ? 'partner_absent'
                 : 'ended'
@@ -761,6 +773,32 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
       }
     }
   }, [isJoined, hasRemoteUser, session.status, session.id, supabase, endCallWithNotice, renewAgoraToken, isMan])
+
+  // 4.c bis Minute offerte : lue une fois l'appel décroché (la base la réserve au décrochage), homme qui appelle seulement.
+  //        Rien n'est calculé ici : le serveur a décidé et paie la femme pour cette minute.
+  const isCallConnected = isJoined && (session.status === 'in_progress' || hasRemoteUser)
+  useEffect(() => {
+    if (!isMan || !isCaller || session.call_type === 'random' || !isCallConnected) return
+    let cancelled = false
+    let retry: ReturnType<typeof setTimeout> | null = null
+    const read = async (again: boolean) => {
+      const minutes = await fetchCallFreeMinutes(supabase, session.id)
+      if (cancelled) return
+      if (minutes > 0) {
+        freeMinutesRef.current = minutes
+        setFreeMinutes(minutes)
+      } else if (again) {
+        // Décrochage tout juste enregistré : une seconde lecture un peu plus tard
+        retry = setTimeout(() => void read(false), 4000)
+      }
+    }
+    void read(true)
+    return () => {
+      cancelled = true
+      if (retry) clearTimeout(retry)
+    }
+  }, [isMan, isCaller, session.call_type, session.id, isCallConnected, supabase])
+  const isFreeMinuteNow = freeMinutes > 0 && callDuration < freeMinutes * 60 && !isEndingByServer
 
   // 4.d Compte à rebours de l'homme : son solde ne couvre plus la minute suivante.
   //     Fin de la minute payée donnée par le serveur (Hasard compris : minutes à 0:30, 1:30…).
@@ -1206,6 +1244,7 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
             className="pointer-events-auto w-full max-w-sm rounded-3xl border border-amber-200/70 bg-gradient-to-br from-amber-500/95 via-orange-500/95 to-rose-600/95 p-3 shadow-2xl shadow-black/60 backdrop-blur-xl text-white flex items-center gap-3 animate-in fade-in zoom-in-95 duration-300"
             role="alert"
             data-testid="call-low-balance"
+            data-free={isFreeMinuteNow ? 'true' : undefined}
           >
             <div className="relative w-14 h-14 shrink-0">
               <svg viewBox="0 0 56 56" className="absolute inset-0 w-14 h-14 -rotate-90" aria-hidden>
@@ -1231,7 +1270,10 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
               </span>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-semibold leading-tight text-white/90">{t('call.lowBalance')}</p>
+              <p className="text-[11px] font-semibold leading-tight text-white/90 flex items-center gap-1">
+                {isFreeMinuteNow && <GiftIcon aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />}
+                {isFreeMinuteNow ? t('freeCall.inCallCountdown') : t('call.lowBalance')}
+              </p>
               <p className="text-sm font-black leading-tight mt-0.5">{t('call.timeLeft', { seconds: secondsLeft })}</p>
             </div>
             <button
@@ -1243,6 +1285,20 @@ export const VideoCallRoom: React.FC<VideoCallRoomProps> = ({
               <Coins className="w-4 h-4" />
               {t('call.recharge')}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* MINUTE OFFERTE (homme qui a aussi des tokens) : petite pastille, l'appel continue ensuite normalement */}
+      {isFreeMinuteNow && !isLowBalance && !isShopOpen && (
+        <div className="absolute inset-x-0 top-[176px] sm:top-[220px] z-30 px-4 flex justify-center pointer-events-none">
+          <div
+            className="rounded-full border border-white/20 bg-black/60 px-3.5 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur-md flex items-center gap-1.5"
+            role="status"
+            data-testid="call-free-minute"
+          >
+            <GiftIcon aria-hidden="true" className="w-3.5 h-3.5 text-amber-300" />
+            {t('freeCall.inCall')}
           </div>
         </div>
       )}

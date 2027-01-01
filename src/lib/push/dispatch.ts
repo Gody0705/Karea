@@ -4,6 +4,7 @@ import { getMessages } from '@/lib/i18n/server'
 import { createTranslator, type Translator } from '@/lib/i18n/translate'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@/lib/i18n/config'
 import { ANNOUNCEMENT_PUSH_URL, announcementPushBody, pickAnnouncementText } from '@/lib/announcements'
+import { PROFILE_EDIT_BIO_PATH, PROFILE_WELCOME_PATH } from '@/lib/newMen'
 import { PUSH_VAPID_SUBJECT, type PushKind, type PushPayload } from './config'
 
 /**
@@ -97,6 +98,18 @@ export function buildPushPayload(push: Pick<ClaimedPush, 'kind' | 'data' | 'tag'
       // Toucher la notification ouvre le Profil, où la fenêtre de l'annonce s'affiche.
       const picked = pickAnnouncementText(data.body as Record<string, unknown> | undefined, locale)
       return { ...base, title: t('push.announcementTitle'), body: picked ? announcementPushBody(picked.text) : '', url: ANNOUNCEMENT_PUSH_URL }
+    }
+    case 'profile_reminder': {
+      // Rappel de la semaine (femmes, _profile_reminder_run) : bio et/ou message d'accueil vides.
+      // La toucher ouvre directement la case à remplir (la bio d'abord si les deux manquent).
+      const missing = data.missing === 'bio' || data.missing === 'welcome' || data.missing === 'both' ? data.missing : 'both'
+      return {
+        ...base,
+        title: t('push.profileReminderTitle'),
+        body: t(missing === 'bio' ? 'push.profileReminderBio' : missing === 'welcome' ? 'push.profileReminderWelcome' : 'push.profileReminderBoth'),
+        url: missing === 'welcome' ? PROFILE_WELCOME_PATH : PROFILE_EDIT_BIO_PATH,
+        renotify: false,
+      }
     }
   }
 }
