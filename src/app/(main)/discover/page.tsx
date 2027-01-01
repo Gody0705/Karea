@@ -28,6 +28,7 @@ import { isAccountRestricted, isAccountRestrictedError } from '@/lib/account'
 import { isCallsDisabledError } from '@/lib/femaleLevels'
 import { announceCallEnd } from '@/components/video/CallEndNotice'
 import { countryName, toCountryCode } from '@/lib/utils/country'
+import { getSessionUser, knownGender, readMyProfile } from '@/lib/auth/currentAccount'
 
 interface ActiveCallState {
   session: CallSession
@@ -116,6 +117,10 @@ export default function DiscoverGalleryPage() {
   const activeCallRef = useRef<ActiveCallState | null>(null)
   activeCallRef.current = activeCall
 
+  // Nettoyage des appels (reset_my_call_state) puis passage « en ligne » : lancés à l'ouverture sans retarder la
+  // liste. Un appel lancé d'ici les attend toujours (le nettoyage termine tous mes appels en cours).
+  const callStateReadyRef = useRef<Promise<void>>(Promise.resolve())
+
   // Référence toujours à jour de l'utilisateur (évite la valeur figée à null dans les écouteurs)
   const currentUserRef = useRef<SupabaseUser | null>(null)
   useEffect(() => {
@@ -157,9 +162,8 @@ export default function DiscoverGalleryPage() {
 
     async function initSessionAndPresence() {
       try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
+        // Session lue sur le téléphone (partagée avec la coquille, sans aller-retour au serveur)
+        const user = await getSessionUser(supabase)
 
         if (!isMounted) return
 
@@ -170,12 +174,27 @@ export default function DiscoverGalleryPage() {
 
         setCurrentUser(user)
 
-        // Récupérer le profil connecté
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .maybeSingle<Profile>()
+        // Profils du genre opposé (hors profil personnel). Promise.resolve : la requête part tout de suite
+        // (une requête Supabase ne part qu'au moment où on l'attend)
+        const listFor = (gender: NonNullable<Profile['gender']>) =>
+          Promise.resolve(
+            supabase
+              .from('profiles')
+              .select('*')
+              .eq('gender', gender === 'male' ? 'female' : 'male')
+              .neq('id', user.id)
+          )
+
+        // En même temps : mon profil à jour (lecture partagée avec la coquille si elle est en cours), les profils
+        // suivis (onglet « Suivis » : un homme suit des femmes vérifiées, une femme suit des hommes, règle de la
+        // base : suivre_hommes_femmes_verifiees.sql puis suivre_femmes_hommes.sql) et, si mon sexe est déjà connu
+        // (profil lu par la coquille), la liste des profils
+        const profileRead = readMyProfile(supabase, user.id)
+        const followsRead = Promise.resolve(supabase.from('follows').select('following_id').eq('follower_id', user.id))
+        const earlyGender = knownGender(user.id)
+        const earlyList = earlyGender ? listFor(earlyGender) : null
+
+        const { data: profile } = await profileRead
 
         if (!isMounted) return
 
@@ -193,43 +212,35 @@ export default function DiscoverGalleryPage() {
           router.replace('/discover', { scroll: false })
         }
 
-        // Nettoyage des appels orphelins éventuels et passage à online
-        try {
-          await supabase.rpc('reset_my_call_state')
-        } catch {
-          // Fallback direct
-        }
+        // Nettoyage des appels orphelins éventuels puis passage à online (même ordre qu'avant), sans retarder la
+        // liste ; un appel lancé depuis la Galerie attend qu'ils soient terminés (handleCallClick)
+        callStateReadyRef.current = (async () => {
+          try {
+            await supabase.rpc('reset_my_call_state')
+          } catch {
+            // Fallback direct
+          }
+          try {
+            await supabase
+              .from('profiles')
+              .update({
+                status: 'online',
+                in_call: false,
+                last_seen_at: new Date().toISOString(),
+              })
+              .eq('id', user.id)
+          } catch {
+            // Ignorer : le battement de présence de la coquille repasse « en ligne »
+          }
+        })()
 
-        await supabase
-          .from('profiles')
-          .update({
-            status: 'online',
-            in_call: false,
-            last_seen_at: new Date().toISOString(),
-          })
-          .eq('id', user.id)
-
-        // Charger les profils suivis (onglet « Suivis ») : un homme suit des femmes vérifiées, une femme suit des
-        // hommes (règle de la base : suivre_hommes_femmes_verifiees.sql puis suivre_femmes_hommes.sql)
-        const { data: followsData } = await supabase
-          .from('follows')
-          .select('following_id')
-          .eq('follower_id', user.id)
+        const listRead = earlyList && earlyGender === profile.gender ? earlyList : listFor(profile.gender)
+        const [{ data: followsData }, { data: oppositeProfiles }] = await Promise.all([followsRead, listRead])
 
         if (isMounted && followsData) {
           const ids = new Set<string>(followsData.map((f: { following_id: string }) => f.following_id))
           setFollowedUserIds(ids)
         }
-
-        // Déterminer le genre opposé
-        const oppositeGender = profile.gender === 'male' ? 'female' : 'male'
-
-        // Charger les profils du genre opposé (hors profil personnel)
-        const { data: oppositeProfiles } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('gender', oppositeGender)
-          .neq('id', user.id)
 
         if (isMounted) {
           setProfiles(sortProfiles((oppositeProfiles || []).filter(isListedInGallery)))
@@ -497,6 +508,10 @@ export default function DiscoverGalleryPage() {
     setIsCalling(true)
 
     try {
+      // 0. Nettoyage des appels et passage « en ligne » de l'ouverture terminés d'abord (comme avant, où la Galerie
+      //    ne s'affichait qu'après eux) : le nettoyage ne peut jamais couper un appel lancé d'ici
+      await callStateReadyRef.current
+
       // 1. Appel RPC
       const { data: sessionData, error: sessionError } = await supabase.rpc(
         'start_direct_call',

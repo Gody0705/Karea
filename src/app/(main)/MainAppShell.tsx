@@ -20,6 +20,7 @@ import { CreatorCharterNotice } from '@/components/legal/CreatorCharterNotice'
 import { AnnouncementNotice } from '@/components/announcements/AnnouncementNotice'
 import { InstallTracker } from '@/components/install/InstallTracker'
 import { LOGIN_PATH_SIGNED_OUT_ELSEWHERE, isSigningOut } from '@/lib/auth/signOut'
+import { getSessionUser, readMyProfile, scheduleSessionCheck } from '@/lib/auth/currentAccount'
 import {
   fetchOnboardingVerification,
   isOnboardingPostponed,
@@ -78,9 +79,9 @@ export function MainAppShell({
     let handleVisibilityChange: (() => void) | null = null
 
     async function initUser() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
+      // Session lue sur le téléphone (sans aller-retour au serveur) : la vérification par le serveur est lancée
+      // plus tard (1 bis), le proxy l'a déjà faite pour cette page
+      const user = await getSessionUser(supabase)
 
       if (!isMounted) return
 
@@ -91,11 +92,8 @@ export function MainAppShell({
 
       setCurrentUser(user)
 
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle<Profile>()
+      // Lecture partagée : la Galerie qui en a besoin en même temps attend la même réponse
+      const { data: profile, error: profileError } = await readMyProfile(supabase, user.id)
 
       if (!isMounted) return
 
@@ -189,9 +187,13 @@ export function MainAppShell({
     }
     document.addEventListener('visibilitychange', checkSessionOnReturn)
 
+    // À l'ouverture : la même question au serveur, un peu plus tard pour ne pas retarder le premier affichage
+    const cancelSessionCheck = scheduleSessionCheck(supabase, () => !isSigningOut())
+
     return () => {
       subscription.unsubscribe()
       document.removeEventListener('visibilitychange', checkSessionOnReturn)
+      cancelSessionCheck()
     }
   }, [supabase, router])
 

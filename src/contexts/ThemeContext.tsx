@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { SESSION_CHECK_DELAY_MS, getVerifiedUser } from '@/lib/auth/currentAccount'
 import {
   ThemeId,
   ThemeOption,
@@ -94,12 +95,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     applyThemeToDOM(getThemeById(initialThemeId))
     setIsLoaded(true)
 
-    // 2. Synchroniser avec le compte utilisateur Supabase (indépendant du type de profil)
+    // 2. Synchroniser avec le compte utilisateur Supabase (indépendant du type de profil).
+    //    Un peu après l'ouverture, avec la vérification de session partagée avec la coquille : une demande au
+    //    serveur garde la session verrouillée, elle ne doit pas retarder le premier affichage.
     async function syncWithUserAccount() {
       try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
+        const user = await getVerifiedUser(supabase)
 
         if (!user) return
 
@@ -127,7 +128,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     }
 
-    syncWithUserAccount()
+    const syncTimer = setTimeout(syncWithUserAccount, SESSION_CHECK_DELAY_MS)
 
     // 3. Écoute des changements d'authentification (connexion / reconnexion)
     const {
@@ -148,6 +149,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     })
 
     return () => {
+      clearTimeout(syncTimer)
       subscription.unsubscribe()
     }
   }, [supabase])

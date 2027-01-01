@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LayoutGrid, MessageCircle, Shuffle, UserRound, type LucideIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { getSessionUser } from '@/lib/auth/currentAccount'
 import { useUnreadMessagesCount } from '@/lib/hooks/useUnreadMessagesCount'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import type { MessageKey } from '@/lib/i18n/translate'
@@ -33,12 +34,11 @@ export function BottomNav({ unreadMessagesCount }: { unreadMessagesCount?: numbe
   const { t, locale, dir } = useI18n()
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
 
+  // Session lue sur le téléphone (partagée, sans aller-retour au serveur) : la pastille se met à jour tout de suite
   useEffect(() => {
-    createClient()
-      .auth.getUser()
-      .then(({ data: { user } }) => {
-        if (user) setCurrentUserId(user.id)
-      })
+    void getSessionUser(createClient()).then((user) => {
+      if (user) setCurrentUserId(user.id)
+    })
   }, [])
 
   const liveUnreadCount = useUnreadMessagesCount(currentUserId)

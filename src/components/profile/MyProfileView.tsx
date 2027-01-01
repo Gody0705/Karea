@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { getSessionUser } from '@/lib/auth/currentAccount'
 import { BottomNav } from '@/components/navigation/BottomNav'
 import { SignOutButton } from '@/components/auth/SignOutButton'
 import { CountryFlag } from '@/components/gallery/CountryFlag'
@@ -100,9 +101,8 @@ export function MyProfileView({ isAdmin }: { isAdmin: Promise<boolean> }) {
 
     async function load() {
       try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
+        // Session lue sur le téléphone (partagée, sans aller-retour au serveur) : les 4 lectures partent tout de suite
+        const user = await getSessionUser(supabase)
         if (!user) {
           router.push('/login')
           return

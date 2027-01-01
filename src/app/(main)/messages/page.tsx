@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ChevronRight, Eye, Headset, LayoutGrid, Loader2, MessageCircle, UserRound, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { getSessionUser } from '@/lib/auth/currentAccount'
 import { BottomNav } from '@/components/navigation/BottomNav'
 import { ConversationRow } from '@/components/messaging/ConversationRow'
 import { useI18n } from '@/components/i18n/I18nProvider'
@@ -146,16 +147,32 @@ function MessagesContent() {
 
     async function init() {
       try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
+        // Session lue sur le téléphone (partagée, sans aller-retour au serveur)
+        const user = await getSessionUser(supabase)
         if (!user) {
           isLeaving = true
           router.push('/login')
           return
         }
 
-        const { data: myProfile } = await supabase.from('profiles').select('gender').eq('id', user.id).maybeSingle()
+        // Contrôle du sexe et, en même temps, les discussions, les visiteurs et le numéro du service client.
+        // Sauf en venant d'un profil (« Écrire ») : le contrôle, puis la discussion s'ouvre, comme avant.
+        // (Promise.resolve : la requête part tout de suite, une requête Supabase ne part qu'au moment où on l'attend)
+        const genderRead = Promise.resolve(supabase.from('profiles').select('gender').eq('id', user.id).maybeSingle())
+        const partnerToOpen = partnerParam && partnerParam !== user.id ? partnerParam : null
+        const opensConversation = partnerToOpen !== null
+        const startLists = () => {
+          fetchMyVisitors(supabase, VISITOR_FACES)
+            .then(({ visitors: faces, total }) => isMounted && setVisitors({ faces, total }))
+            .catch((err) => console.error('[messages] Visiteurs indisponibles :', err))
+          fetchSupportWhatsapp(supabase).then((digits) => isMounted && setSupportNumber(digits))
+          return loadConversations(user.id)
+        }
+        const earlyLists = opensConversation ? null : startLists()
+        // Une erreur reste traitée plus bas (await), sans avertissement « promesse rejetée » en attendant
+        earlyLists?.catch(() => {})
+
+        const { data: myProfile } = await genderRead
         if (!myProfile?.gender) {
           isLeaving = true
           router.push('/onboarding')
@@ -166,9 +183,9 @@ function MessagesContent() {
         setIsMan(myProfile.gender === 'male')
 
         // Venir d'un profil (« Écrire ») : créer ou retrouver la discussion, puis l'ouvrir
-        if (partnerParam && partnerParam !== user.id) {
+        if (partnerToOpen) {
           setIsCreatingConv(true)
-          const { data: convId, error } = await supabase.rpc('get_or_create_conversation', { p_other_user_id: partnerParam })
+          const { data: convId, error } = await supabase.rpc('get_or_create_conversation', { p_other_user_id: partnerToOpen })
           if (!error && convId) {
             router.replace(`/messages/${convId}`)
             return
@@ -176,12 +193,7 @@ function MessagesContent() {
           if (isMounted) setIsCreatingConv(false)
         }
 
-        fetchMyVisitors(supabase, VISITOR_FACES)
-          .then(({ visitors: faces, total }) => isMounted && setVisitors({ faces, total }))
-          .catch((err) => console.error('[messages] Visiteurs indisponibles :', err))
-        fetchSupportWhatsapp(supabase).then((digits) => isMounted && setSupportNumber(digits))
-
-        await loadConversations(user.id)
+        await (earlyLists ?? startLists())
       } catch (err) {
         console.error('[messages] Démarrage impossible :', err)
       } finally {
